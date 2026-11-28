@@ -121,13 +121,11 @@ function renderGame(now) {
     placeOnView(ghost, G.gfr.x, G.gfr.y);
   }
   $('viewport').classList.toggle('frozen', ghostFrozen());
-  // Cat png (update 3.1), hanging on to your pointer wherever it has dragged it.
+  // Cat png (update 3.1): the real photo, hanging on to your pointer wherever it has dragged it. It's
+  // placed so its raised paws (near the top middle of the picture) are on the pointer.
   const cat = $('catpng');
   cat.hidden = !G.cat.active || G.powerOut;
-  if (!cat.hidden) {
-    setHtml(cat, drawingHtml(SPRITES.cat.png, 'c-cat'));
-    placeOnView(cat, aim.fx - 0.03, aim.fy - 0.05);
-  }
+  if (!cat.hidden) placeOnView(cat, aim.fx - 55 / viewW, aim.fy - 8 / viewH);
   for (const [id, n] of [['pbCornerL', 1], ['pbCornerR', 2]]) {
     $(id).hidden = G.pbb.onScreen < n;
     if (!$(id).hidden) setHtml($(id), drawingHtml(SPRITES.pbb.corner, 'c-pbb'));

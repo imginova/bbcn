@@ -149,7 +149,7 @@ The owner's list, sorted into rarities by Claude, using the higher tiers more (s
 | Rarity | Character | As built |
 |---|---|---|
 | Uncommon | Withered Chica | Every `WCHICA_WAIT` she gets stuck in a random vent (`G.wch.vent`); while she's stuck `updateWChica` keeps the fan off and `toggleFan` refuses (the button says VENT JAMMED). The VENTS tab shows WC STUCK in her vent and a note; clicking that vent (`playLure`, before the lure checks) frees her and pays a coin. She makes the VENTS tab show (`ventsOn`). Never attacks |
-| Uncommon | Cat png (bonus) | Every `CAT_WAIT` it grabs the pointer and drags it (`G.cat.dx/dy`, `CAT_DRAG` px/s in a random direction): input.js keeps the real pointer (`lastPointer`) and aims at it plus the drag (`aimAt`, `reAim` every frame), so the flashlight and clicks go where the cat pulls them. The cat is drawn there (`#catpng`). Shaking the mouse at `CAT_SHAKE` px/s over a tenth of a second (`shakeSpots`) calls `catLetGo`. Never attacks |
+| Uncommon | Cat png (bonus) | **A real photo, on purpose** (on request: "just a cat png that breaks any stylistic cohesion", from a stock image so nothing is stolen): "Cat Stretch.png" by Lisafern on Wikimedia Commons, CC0 (public domain), the 330 px version saved as `img/cat-stretch.png` (the game's only picture file; `CAT_PHOTO`). It's shown over the view (`<img id="catpng">`, its raised paws on the dragged pointer) and as its card icon (`iconHtml`). Every `CAT_WAIT` it grabs the pointer and drags it (`G.cat.dx/dy`, `CAT_DRAG` px/s in a random direction): input.js keeps the real pointer (`lastPointer`) and aims at it plus the drag (`aimAt`, `reAim` every frame), so the flashlight and clicks go where the cat pulls them. The cat is drawn there (`#catpng`). Shaking the mouse at `CAT_SHAKE` px/s over a tenth of a second (`shakeSpots`) calls `catLetGo`. Never attacks |
 | Rare | M.X.E.S. | In `SHOCKABLE` (brings the Shock button). Every `MXES_WAIT` he turns up in a yard (`G.mxs.side`, `MXES_SPOT`, seen with the light on); shocking that yard's camera sends him off (`shock`); `MXES_TIME` (12 s) or he gets you |
 | Rare | Toy cupcake (bonus) | A clicker along the back desk's front (`TCUP_ROW`, written by `renderBack`): every click there counts (`clickBack`). The target is `TCUP_PER_MINUTE` (75) per minute of night, capped at the 6-minute amount (150 on a 2-minute night, 450 at most). `update` checks it at 6 AM: short, and `lose(TCUPCAKE)` instead of `win` |
 | Epic | Neon insects (bonus) | `away` → their glowing `hive` in one yard (`NEON_SPOTS`, `.neon`, seen even in the dark) for `NEON_STAY` → gone, unless that yard's light stays on it for `NEON_ANGER` (1 s; a quick look is safe) → a `swarm` at that back window (`SPRITES.nin.window`, cracks spreading over it, `neonCracks`): `NEON_SWATS` (8) clicks on that window (`clickBack`) within `NEON_BREAK` (6 s), or they break through and get you |
@@ -173,7 +173,7 @@ The owner's list, sorted into rarities by Claude, using the higher tiers more (s
 
 ## Publishing (the private Artifact link)
 
-Publish `file_path: index.html` with every other file in `files` (`style.css` and all eleven `js/*.js`, each mapped to the same path). From a new session, first `read` the artifact by its URL, then publish with that `url`.
+Publish `file_path: index.html` with every other file in `files` (`style.css`, all eleven `js/*.js` and `img/cat-stretch.png`, each mapped to the same path). From a new session, first `read` the artifact by its URL, then publish with that `url`.
 
 ## Testing
 
