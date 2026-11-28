@@ -121,6 +121,13 @@ function renderGame(now) {
     placeOnView(ghost, G.gfr.x, G.gfr.y);
   }
   $('viewport').classList.toggle('frozen', ghostFrozen());
+  // Cat png (update 3.1), hanging on to your pointer wherever it has dragged it.
+  const cat = $('catpng');
+  cat.hidden = !G.cat.active || G.powerOut;
+  if (!cat.hidden) {
+    setHtml(cat, drawingHtml(SPRITES.cat.png, 'c-cat'));
+    placeOnView(cat, aim.fx - 0.03, aim.fy - 0.05);
+  }
   for (const [id, n] of [['pbCornerL', 1], ['pbCornerR', 2]]) {
     $(id).hidden = G.pbb.onScreen < n;
     if (!$(id).hidden) setHtml($(id), drawingHtml(SPRITES.pbb.corner, 'c-pbb'));
@@ -161,7 +168,7 @@ function renderGame(now) {
   $('btnFan').classList.toggle('on', G.fan);
   $('btnFan').setAttribute('aria-pressed', String(G.fan));
   $('btnFan').disabled = off;
-  $('stFan').textContent = off ? 'NO POWER' : G.fan ? 'ON' : 'OFF';
+  $('stFan').textContent = off ? 'NO POWER' : G.wch.stuck ? 'VENT JAMMED' : G.fan ? 'ON' : 'OFF';   // Withered Chica (update 3.1)
   // The Shock button only shows on nights with Springtrap or Circus Baby.
   $('btnShock').hidden = !shockOn();
   $('btnShock').disabled = off;
@@ -233,6 +240,22 @@ function renderBack(now) {
     const screen = T.on && T.sum !== null ? `${T.sum} = ${T.typed}_` : T.on ? 'H.E.L.P.I' : '';
     write(g, ...TABLET_SCREEN, screen.padEnd(12).slice(0, 12),
       'c-hpi' + (T.sum !== null && T.deadline - G.t < 3 ? ' acc-red blink' : ''));
+    // The Neon insects' swarm at a back window (update 3.1): cracks spreading across the glass as it gives,
+    // and the crew pressed up against it (they glow, so they show without the light).
+    const N = G.nin;
+    if (N.phase === 'swarm') {
+      const [r0, c0] = BACK_WINDOWS[N.side], cracks = Math.ceil(neonCracks() * BACK_WIN_W * BACK_WIN_H);
+      sprite(g, r0, c0, SPRITES.nin.window, 'c-nin neon' + (N.deadline - G.t < 2 ? ' blink' : ''));
+      // The cracks go on top, spreading across the window (over the bugs) as the glass gives.
+      let n = 0;
+      for (let r = r0; r < r0 + BACK_WIN_H; r++) for (let c = c0; c < c0 + BACK_WIN_W; c++) if (n++ < cracks) g[r][c] = { ch: n % 2 ? '/' : '\\', cls: 'acc-white' };
+    }
+    // The Toy cupcake's clicker along the back desk's front (update 3.1): your clicks and the high score.
+    const TC = G.tcp;
+    if (TC.on) {
+      const beat = TC.clicks >= TC.target;
+      write(g, TCUP_ROW, 2, ` {^} TOY CUPCAKE  ${TC.clicks} / ${TC.target}${beat ? '  BEAT IT!' : ''}`.padEnd(40), 'c-tcp' + (beat ? ' order' : ''));
+    }
     // H.E.L.P.I himself pops up beside his tablet while a sum is waiting for its answer.
     if (T.on && T.sum !== null) sprite(g, ...HELPI_SPOT, SPRITES.hpi.peek, 'c-hpi');
     // Nightmare Helpy on the back desk, shaking more the more you've hit him.
@@ -434,7 +457,10 @@ function renderFeed(now) {
         if (Y.on && Y.side === ySide && Y.stage < 3) sprite(g, ...YARD_SLOTS[Y.stage], SPRITES[id].yard[Y.stage], `c-${id}` + (id === 'twf' ? ' faint' : ''));
       }
       if (G.tfx.on && G.tfx.phase === 'mound' && G.tfx.side === ySide) sprite(g, ...MOUND_SPOTS[ySide], SPRITES.tfx.mound, 'c-tfx');
+      if (G.mxs.side === ySide) sprite(g, ...MXES_SPOT, SPRITES.mxs.yard, 'c-mxs');   // M.X.E.S. (update 3.1)
     }
+    // The Neon insects' hive glows, so it shows even with the yard dark (update 3.1).
+    if (G.nin.phase === 'hive' && G.nin.side === ySide) sprite(g, ...NEON_SPOTS[ySide], SPRITES.nin.hive, 'c-nin neon');
   } else if (now < G.staticUntil) {
     // Static: random characters.
     const chars = ' .:;*#%';
@@ -531,6 +557,8 @@ function renderVents() {
     const tags = CRAWLERS
       .filter(c => c !== BB && G[c.id].on && !G[c.id].present && G[c.id].room === n)   // BB never shows here
       .map(c => `<b class="c-${c.id}">${VENT_TAGS[c.id]}</b>`);
+    // Withered Chica stuck in this vent (update 3.1): click it to free her.
+    if (G.wch.stuck && G.wch.vent === n) tags.push('<b class="c-wch blink">WC STUCK</b>');
     const lured = G.lure && G.lure.room === n;
     const picked = G.ventSel === n ? ' picked' : '';   // the arrow keys' choice
     html += `<button type="button" class="vent${lured ? ' lured' : ''}${picked}" data-vent="${n}" style="grid-area:v${n}">` +
@@ -539,7 +567,9 @@ function renderVents() {
   }
   html += '<span class="vent-office" style="grid-area:you">YOUR<br>OFFICE</span>';
   setHtml($('ventMap'), html);
-  $('ventNote').textContent = G.t < G.lureReady
-    ? 'Lure recharging...'
-    : 'Click a vent (or pick one with the arrow keys and press Enter) to play an audio lure there.';
+  $('ventNote').textContent = G.wch.stuck
+    ? `Withered Chica is stuck in V${G.wch.vent} (your fan won't work): click it to free her.`
+    : G.t < G.lureReady
+      ? 'Lure recharging...'
+      : 'Click a vent (or pick one with the arrow keys and press Enter) to play an audio lure there.';
 }

@@ -472,3 +472,43 @@ const TFOXY_WAIT = [22, 34];
 const TFOXY_MOUND = [8, 12];
 const TFOXY_TIME = 7;
 const TFOXY_FLASH = 0.4;
+
+// =====================================================================
+// Update 3.1 (2026-11-27): Neon insects, M.X.E.S., Withered Chica, Toy cupcake and Cat png.
+// =====================================================================
+
+// ---------- Neon insects (bonus, epic) ----------
+// Every NEON_WAIT seconds a glowing hive turns up in one yard for NEON_STAY seconds (it glows: you can see
+// it without the light). The yard's light makes them hostile: NEON_ANGER seconds of light on that yard (a
+// quick look is safe). Then the swarm goes to that yard's back window and cracks the glass: turn round and
+// swat them with NEON_SWATS clicks within NEON_BREAK seconds, or they break through and get you.
+const NEON_WAIT = [26, 40];
+const NEON_STAY = [16, 22];
+const NEON_ANGER = 1;
+const NEON_BREAK = 6;
+const NEON_SWATS = 8;
+
+// ---------- M.X.E.S. (rare) ----------
+// Every MXES_WAIT seconds he turns up in a yard (seen with its light on). Shock that yard's camera within
+// MXES_TIME seconds.
+const MXES_WAIT = [24, 36];
+const MXES_TIME = 12;
+
+// ---------- Withered Chica (uncommon) ----------
+// Every WCHICA_WAIT seconds she tries to crawl through the vents and gets stuck in one: while she's stuck
+// the fan doesn't work. Click her vent on the VENTS tab to free her. (She never attacks; the heat does.)
+const WCHICA_WAIT = [28, 42];
+
+// ---------- Toy cupcake (bonus, rare) ----------
+// A cupcake clicker on the back desk. Click it enough times to beat its high score by 6 AM, or it gets
+// you: TCUP_PER_MINUTE clicks for each minute of the night, but never more than for a 6-minute night
+// (the 1-hour and 6-hour nights would be impossible otherwise).
+const TCUP_PER_MINUTE = 75;
+
+// ---------- Cat png (bonus, uncommon) ----------
+// Every CAT_WAIT seconds it grabs your pointer and drags it away (your aim and your clicks go where it
+// drags them, CAT_DRAG pixels a second). Shake the mouse fast (CAT_SHAKE pixels a second, for at least a
+// moment) to make it let go. It never attacks.
+const CAT_WAIT = [18, 30];
+const CAT_DRAG = 60;
+const CAT_SHAKE = 1500;

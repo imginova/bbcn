@@ -135,6 +135,11 @@ const ICONS = {
   twf: ['/\\ /\\', '(o o)', '\\VVV/'],        // Twisted Wolf
   dbr: ['[===]', '(o o)', '-|=|-'],          // Dreadbear: bolts in his neck
   tfx: ['/\\ /\\', '(O O)', '_/:\\_'],        // Twisted Foxy: coming out of the ground
+  wch: [' \\|/ ', '(o>o)', '(===)'],          // Withered Chica: a bit too round for the vents
+  mxs: ['[==]', '(XX)', '/##\\'],             // M.X.E.S.: a steel bot with X eyes
+  nin: [' ^ ^ ', '(=8=)', ' $$$ '],          // Neon insects: shades, stripes and a gold chain
+  tcp: [' {^} ', '(o o)', ' VVV '],          // Toy cupcake: a cupcake with teeth
+  cat: ['/\\_/\\', '(o.o)', '> ^ <'],         // Cat png
 };
 // A text with every character escaped for HTML (see esc above).
 const escText = s => Array.from(s).map(esc).join('');
@@ -188,6 +193,11 @@ const ICON_ACCENTS = {
   twf: ['', ' y y', ' www'],              // Twisted Wolf: yellow eyes, white teeth
   dbr: ['', ' g g', 'G   G'],             // Dreadbear: green eyes, grey bolts
   tfx: ['', ' y y', 'nnnnn'],             // Twisted Foxy: yellow eyes, brown earth
+  wch: ['', ' vov'],                      // Withered Chica: violet eyes, an orange beak
+  mxs: ['', ' rr', ' xx'],                // M.X.E.S.: red X eyes
+  nin: [' b r', 'bxyxr', ' kkk'],         // Neon insects: the crew's colors, black shades, a gold chain
+  tcp: [' r', ' c c', ' www'],            // Toy cupcake: a red cherry, blue eyes, white teeth
+  cat: ['', ' g g', '  p'],               // Cat png: green eyes, a pink nose
 };
 // One line of text as HTML, with the characters its accent mask marks wrapped in their color.
 const accentText = (line, mask = '') => Array.from(line).map((ch, k) =>
@@ -1989,3 +1999,92 @@ const SHOPKEEPER = art(String.raw`
 tintBox(SHOPKEEPER, 1, 1, 0, 99, 'k', '@');
 tintBox(SHOPKEEPER, 4, 4, 0, 99, 'k', '$');
 const COIN_ART = '(c)';
+
+// =====================================================================
+// Update 3.1 (2026-11-27): Neon insects, M.X.E.S., Withered Chica, Toy cupcake and Cat png.
+// =====================================================================
+
+// ----- Neon insects: FNAF World's insect Bytes (the blue Gnat, the yellow-and-black Neon Bee and the red
+// Neon Wasp: chubby round bugs with black faces, ball-tipped antennae, see-through wings and stingers),
+// turned into a gang on request: shades, bandanas, gold chains, and their crew's tag (NB) sprayed on their
+// hive, their hideout. The hive glows, so it shows even with the yard dark. -----
+SPRITES.nin = {
+  hive: art(String.raw`
+  .-~~-.
+ ( NB! )
+ (=====)
+ (=====)
+  '-~~-'`),
+  // At a back window (7 x 3): the crew pressed against the glass, shades on.
+  window: ['o^ o^ o', '(=)(=)(', '>8 >8 >'],
+  scare: art(String.raw`
+     o o        o o        o o
+     \ /        \ /        \ /
+    .-^-.      .-^-.      .-^-.
+   ( === )    ( === )    ( === )
+   /#####\    /#####\    /#####\
+  ( 8 8 8 )> ( 8 8 8 )> ( 8 8 8 )>
+   '-$-$-'    '-$-$-'    '-$-$-'
+     ~~~        ~~~        ~~~`),
+};
+// The hive: neon green, their tag in gold.
+tintBox(SPRITES.nin.hive, 1, 1, 0, 99, 'k', 'NB!');
+// The crew's colors, bug by bug (blue Gnat, yellow Bee, red Wasp): each bug's columns get its color.
+for (const [d, cols] of [[SPRITES.nin.window, [[0, 1], [3, 4], [6, 6]]], [SPRITES.nin.scare, [[0, 10], [11, 21], [22, 33]]]]) {
+  ['b', 'y', 'r'].forEach((color, i) => tintBox(d, 0, 99, cols[i][0], cols[i][1], color));
+  tintBox(d, 0, 99, 0, 99, 'x', '=');    // black shades
+  tintBox(d, 0, 99, 0, 99, 'k', '$');    // gold chains
+  tintBox(d, 0, 99, 0, 99, 'G', '~');    // see-through wings
+}
+// Where the hive hangs in each yard ([row, column]: under the tree on that yard's outer side).
+const NEON_SPOTS = { L: [5, 1], R: [5, 31] };
+
+// ----- M.X.E.S.: a heavy steel security bot with a visor of X eyes, out in the yards. -----
+SPRITES.mxs = {
+  yard: art(String.raw`
+ [==]
+ (XX)
+/|##|\
+ /  \ `),
+  scare: art(String.raw`
+       .==========.
+       |  X    X  |
+       |   ____   |
+       |  |####|  |
+       '=========='
+      /|  M.X.E.S.|\
+     / |__________| \
+        ||      || `),
+};
+tintBox(SPRITES.mxs.yard, 1, 1, 0, 99, 'r', 'X');
+tintBox(SPRITES.mxs.scare, 1, 1, 0, 99, 'r', 'X');
+tintBox(SPRITES.mxs.scare, 3, 3, 0, 99, 'x', '#');
+tintBox(SPRITES.mxs.scare, 5, 5, 0, 99, 'y', 'MXES.');
+const MXES_SPOT = [5, 23];   // where he stands in a yard
+
+// ----- Toy cupcake: the pink cupcake with a face, sitting in his clicker on the back desk. The clicker
+// itself (score and high score) is written along the desk's front by render.js (TCUP_ROW). -----
+SPRITES.tcp = {
+  scare: art(String.raw`
+          ,
+         {^}
+     .---------.
+    (  O     O  )
+    (  VVVVVVV  )
+     \ AAAAAAA /
+      '-------'`),
+};
+tintBox(SPRITES.tcp.scare, 0, 1, 0, 99, 'r');
+tintBox(SPRITES.tcp.scare, 3, 3, 0, 99, 'c', 'O');
+tintBox(SPRITES.tcp.scare, 4, 5, 0, 99, 'w', 'VA');
+const TCUP_ROW = 12;   // the back desk's front, where the clicker is (clicks anywhere along it count)
+
+// ----- Cat png: a cat grabbing your pointer (drawn over the view, where your pointer has been dragged). -----
+SPRITES.cat = {
+  png: art(String.raw`
+ /\_/\
+( o.o )
+ > ^ <`),
+};
+tintBox(SPRITES.cat.png, 1, 1, 0, 99, 'g', 'o');
+tintBox(SPRITES.cat.png, 2, 2, 0, 99, 'p', '^');

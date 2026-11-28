@@ -80,6 +80,11 @@
   --c-twf: #a6adb6;   /* Twisted Wolf: grey */
   --c-dbr: #8fbf6a;   /* Dreadbear: monster green */
   --c-tfx: #d9844a;   /* Twisted Foxy: rusty orange */
+  --c-wch: #e8c64a;   /* Withered Chica: faded yellow */
+  --c-mxs: #9fb4c8;   /* M.X.E.S.: steel */
+  --c-nin: #9dff5a;   /* Neon insects: neon green (each bug in its crew color) */
+  --c-tcp: #ff8fc0;   /* Toy cupcake: frosting pink */
+  --c-cat: #e8d3b0;   /* Cat png: tan */
   --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   /* The size of the ASCII pictures: the office row is 68 characters wide (two 12-wide doors and the
@@ -193,6 +198,10 @@ pre.art, .viewport, .hud, .controls, .map, .feed-head, .wind, .icon, .cards, .lv
 .c-nsb { color: var(--c-nsb); } .c-grw { color: var(--c-grw); }
 .c-fch { color: var(--c-fch); } .c-gfr { color: var(--c-gfr); } .c-rsb { color: var(--c-rsb); } .c-hlp { color: var(--c-hlp); }
 .c-hpi { color: var(--c-hpi); } .c-twf { color: var(--c-twf); } .c-dbr { color: var(--c-dbr); } .c-tfx { color: var(--c-tfx); }
+.c-wch { color: var(--c-wch); } .c-mxs { color: var(--c-mxs); } .c-nin { color: var(--c-nin); } .c-tcp { color: var(--c-tcp); }
+.c-cat { color: var(--c-cat); }
+/* The Neon insects' hive glows in the dark yard. */
+.neon { text-shadow: 0 0 6px #9dff5a, 0 0 2px #9dff5a; }
 /* Shadow Bonnie is black: a thin white glow outlines each character, or he'd vanish on the dark screen. */
 .c-sbn { text-shadow: 0 0 1px #fff, 0 0 1px #fff, 0 0 2px #fff; }
 /* [class*="c-"] means "any element whose class contains c-": every character's drawing is bold. */
@@ -546,3 +555,5 @@ pre.ghost { position: absolute; left: 0; top: 0; will-change: transform; z-index
 .mini-card.pickable { cursor: pointer; opacity: .4; }
 .mini-card.pickable.on { opacity: 1; box-shadow: inset 0 0 0 1px var(--rc); }
 #customGroups { display: flex; flex-direction: column; gap: 8px; }
+/* Cat png (update 3.1): drawn where it has dragged your pointer; clicks go through it. */
+pre.catpng { position: absolute; left: 0; top: 0; will-change: transform; z-index: 8; pointer-events: none; text-shadow: 0 0 6px rgba(232,211,176,.6); }
