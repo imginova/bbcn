@@ -260,7 +260,7 @@ const BB = {
   interval: BB_INTERVAL,
 };
 const MANGLE = {
-  id: 'mgl', name: 'Mangle', rarity: 'rare', where: 'CAMERAS',
+  id: 'mgl', name: 'Mangle', rarity: 'epic', where: 'CAMERAS',
   desc: 'Gets onto a camera with a burst of static, and you can\'t see her there. Flip through the cameras and listen: her static is loudest on her camera. Shock it in time.',
   how: 'crawled out of the static',
 };
@@ -321,20 +321,47 @@ const TFOXY = {
   how: 'dug his way in',
 };
 
+// ----- update 3.1 (2026-11-27), sorted into rarities by Claude (using the higher tiers more, as the owner
+// asked after 3.0). Neon insects, Toy cupcake and Cat png are bonus, as the owner listed them. -----
+const WCHICA = {
+  id: 'wch', name: 'Withered Chica', rarity: 'uncommon', where: 'VENTS',
+  desc: 'Tries to crawl through the vents and gets stuck: while she\'s stuck your fan doesn\'t work. Click her vent on the VENTS tab to free her. Never attacks; the heat does.',
+};
+const MXES = {
+  id: 'mxs', name: 'M.X.E.S.', rarity: 'rare', where: 'YARDS',
+  desc: 'Turns up in one of the yards (switch on its light to see him). Shock that yard\'s camera before time runs out.',
+  how: 'got in from the yard',
+};
+const NEONBUGS = {
+  id: 'nin', name: 'Neon insects', rarity: 'epic', bonus: true, where: 'YARDS',
+  desc: 'A glowing hive sometimes turns up in a yard. Don\'t keep that yard\'s light on it: it makes them angry. Angry, they swarm that back window and crack the glass: turn round and swat them (click them) before it breaks.',
+  how: 'broke through the glass',
+};
+const TCUPCAKE = {
+  id: 'tcp', name: 'Toy cupcake', rarity: 'rare', bonus: true, where: 'BACK DESK',
+  desc: 'A cupcake clicker on the back desk. Turn round and click the cupcake enough to beat its high score by 6 AM (the longer the night, the higher the score), or it gets you.',
+  how: 'kept the high score',
+};
+const CATPNG = {
+  id: 'cat', name: 'Cat png', rarity: 'uncommon', bonus: true, where: 'SCREEN',
+  desc: 'Sometimes grabs your mouse pointer and drags it away: your aim and clicks go where it pulls them. Shake the mouse fast to make it let go. Never attacks.',
+};
+
 // Every character that can be picked, in roster order (grouped by rarity, the bonus ones last). The pick
 // screen offers only these.
 const ROSTER = [FREDDY, BONNIE, CHICA, TBONNIE, TCHICA, PUPPET, NFREDDY, TRASH, LOLBIT, FCHICA,
-  FOXY, GOLDEN, TFREDDY, NBONNIE, BONNET, BB, RBONNIE,
-  WBONNIE, WFOXY, SPRING, NCHICA, BABY, MANGLE, NBB, DREADBEAR,
-  SBONNIE, PLUSH, FFREDDY,
+  FOXY, GOLDEN, TFREDDY, NBONNIE, BONNET, BB, RBONNIE, WCHICA,
+  WBONNIE, WFOXY, SPRING, NCHICA, BABY, NBB, DREADBEAR, MXES,
+  SBONNIE, PLUSH, FFREDDY, MANGLE,
   WFREDDY, FFOXY, NFREDBEAR,
   SALVAGE, WMCHICA, HANDUNIT, BOUNCEPOT, MUNCHIE, COOKIE, FENDO, PLUSHBABY, NSTAFFBOT, GRAVEWEED,
-  GFREDDY, NHELPY, HELPI, TWOLF, TFOXY];
+  GFREDDY, NHELPY, HELPI, TWOLF, TFOXY,
+  NEONBUGS, TCUPCAKE, CATPNG];
 // Find a character by its id, for example byId('fre') is FREDDY.
 const byId = id => ROSTER.find(c => c.id === id);
 // The ones the controlled shock is for (it shows on nights with any of them): Springtrap and Circus Baby
 // come through the cameras, and Mangle hides on one.
-const SHOCKABLE = [SPRING, BABY, MANGLE];
+const SHOCKABLE = [SPRING, BABY, MANGLE, MXES];   // (M.X.E.S. too, out in the yards: update 3.1)
 
 // Funtime Freddy's lines. The two that send him to a door, and the ones that are just talk.
 const FFR_SAME_SIDE = 'Bon-Bon, go get \'em!';

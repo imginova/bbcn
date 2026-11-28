@@ -184,9 +184,31 @@ $('howto').addEventListener('click', e => { if (e.target.id === 'howto') closeHo
 const view = $('viewport');
 const AIM_AREAS = [['office', 'officeArt', OFFICE_W, OFFICE_H], ['feed', 'feed', 40, 11],   // [name, element id, columns, rows]
   ['doorL', 'doorL', 12, 16], ['doorR', 'doorR', 12, 16]];                               // the doorways (doorLit in game.js)
+// Where the mouse really is (clientX, clientY), kept so the aim can be worked out again without a move:
+// Cat png (update 3.1) drags the aim away from it a little more every frame (reAim).
+let lastPointer = null;
+// The pointer's recent positions, to tell when you're shaking the mouse fast enough to free it from Cat png.
+let shakeSpots = [];
 function updateAim(e) {
   // Ghost Freddy froze your pointer (update 3.0): the aim stays where it was until it thaws.
   if (currentScreen === 'game' && ghostFrozen()) return;
+  lastPointer = { x: e.clientX, y: e.clientY };
+  // Cat png has your pointer: shake it off. Speed = distance over the last tenth of a second.
+  if (currentScreen === 'game' && G && G.cat.active) {
+    const now = performance.now();
+    shakeSpots = [...shakeSpots.filter(p => now - p.t <= 100), { x: e.clientX, y: e.clientY, t: now }];
+    let dist = 0;
+    for (let i = 1; i < shakeSpots.length; i++) dist += Math.hypot(shakeSpots[i].x - shakeSpots[i - 1].x, shakeSpots[i].y - shakeSpots[i - 1].y);
+    if (shakeSpots.length > 3 && dist / 0.1 >= CAT_SHAKE) { shakeSpots = []; catLetGo(); }
+  }
+  aimAt(e.clientX, e.clientY);
+}
+// Work the aim out again from where the mouse last was (called by Cat png every frame while it drags).
+function reAim() { if (lastPointer) aimAt(lastPointer.x, lastPointer.y); }
+// Aim at screen position (x, y), plus however far Cat png has dragged it.
+function aimAt(x, y) {
+  if (currentScreen === 'game' && G && G.cat.active) { x += G.cat.dx; y += G.cat.dy; }
+  const e = { clientX: x, clientY: y };
   const box = view.getBoundingClientRect();
   aim.x = e.clientX - box.left;
   aim.y = e.clientY - box.top;

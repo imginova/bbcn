@@ -74,7 +74,7 @@ const doorLit = side => flashOn() && !G.cam && !G.back && !G.doors[side] && aim.
 // Are you looking at camera `room` right now?
 const onCam = room => camsShowing() && G.camRoom === room;
 // Is the VENTS tab worth showing tonight? Only if a vent crawler is in your lineup.
-const ventsOn = () => CRAWLERS.some(isOn);
+const ventsOn = () => CRAWLERS.some(isOn) || isOn(WCHICA);   // (Withered Chica gets stuck in a vent: update 3.1)
 // Can you see the (front of the) office right now? (Not with the monitor up, the mask over your eyes,
 // or turned around to the back.)
 const seeingOffice = () => !G.cam && !G.mask && !G.back;
@@ -263,6 +263,19 @@ function newGame() {
     // Twisted Foxy: 'away', a 'mound' in one yard (side), or 'digging'; and his clocks.
     tfx: { on: isOn(TFOXY), phase: 'away', side: 'L', timer: waitFrom(TFOXY_WAIT), deadline: 0, flashT: 0 },
 
+    // ----- update 3.1 -----
+    // Neon insects: 'away', their glowing 'hive' in one yard (side), or a 'swarm' at that back window;
+    // how long the light has been on the hive (anger), and the swarm's clock and swats.
+    nin: { on: isOn(NEONBUGS), phase: 'away', side: 'L', timer: waitFrom(NEON_WAIT), stayUntil: 0, anger: 0, deadline: 0, swats: 0, crackT: 0 },
+    // M.X.E.S.: the yard he's in (null: none) and his clock.
+    mxs: { on: isOn(MXES), side: null, deadline: 0, timer: waitFrom(MXES_WAIT) },
+    // Withered Chica: stuck in a vent (which one), and her timer.
+    wch: { on: isOn(WCHICA), stuck: false, vent: 0, timer: waitFrom(WCHICA_WAIT) },
+    // Toy cupcake: clicks so far, and the high score to beat by 6 AM (more for longer nights, up to 6 minutes' worth).
+    tcp: { on: isOn(TCUPCAKE), clicks: 0, target: Math.round(TCUP_PER_MINUTE * Math.min(secs, STRETCH_FROM) / 60) },
+    // Cat png: grabbing your pointer or not, how far it's dragged it (dx, dy in pixels), which way it pulls.
+    cat: { on: isOn(CATPNG), active: false, dx: 0, dy: 0, dirX: 0, dirY: 0, timer: waitFrom(CAT_WAIT) },
+
     // The controlled shock: when it's charged again (G.t), and until when its flash shows (milliseconds).
     shockReady: 0, zapUntil: 0,
   };
@@ -283,7 +296,8 @@ const otherSide = side => side === 'L' ? 'R' : 'L';
 // ---------- the main rule loop ----------
 function update(dt) {
   G.t += dt;
-  if (G.t >= NIGHT_END) return win();   // made it to 6 AM
+  // Made it to 6 AM... unless the Toy cupcake's high score wasn't beaten (update 3.1).
+  if (G.t >= NIGHT_END) return G.tcp.on && G.tcp.clicks < G.tcp.target ? lose(TCUPCAKE) : win();
 
   updatePuppet(dt);   // the music box keeps unwinding even in a power-out
   if (G.over) return;
@@ -307,7 +321,8 @@ function update(dt) {
     updateWitheredFreddy, updateFuntimeFoxy, updateFredbear,
     updateWatermelon, updateHandUnit, updateBouncePot, updateMunchie, updateCookie, updateEndo, updatePlushBabies,
     updateMangle, updateNightmareBB, updateStaffBot, updateGraveWeed,
-    updateCoin, updateGhost, updateRockstar, updateHelpy, updateHelpi, updateDreadbear, updateWolf, updateTwistedFoxy]) {
+    updateCoin, updateGhost, updateRockstar, updateHelpy, updateHelpi, updateDreadbear, updateWolf, updateTwistedFoxy,
+    updateNeon, updateMxes, updateWChica, updateCat]) {
     if (G.over || G.powerOut) return;
     step(dt);
   }
@@ -546,6 +561,15 @@ function moveVentSel(dRow, dCol) {
 // vent does nothing to it.
 function playLure(room) {
   if (!ready()) return;
+  // Withered Chica stuck in this vent (update 3.1): the click sets her free instead (no lure, no waiting).
+  const W = G.wch;
+  if (W.stuck && room === W.vent && G.cam && G.tab === 'vents') {
+    W.stuck = false;
+    W.timer = waitFrom(WCHICA_WAIT);
+    sfx.wchFree();
+    earn();
+    return;
+  }
   if (!G.cam || G.tab !== 'vents' || G.t < G.lureReady) { sfx.deny(); return; }
   G.lure = { room, until: G.t + LURE_SHOW };
   G.lureReady = G.t + LURE_COOLDOWN;
@@ -728,6 +752,11 @@ function powerOutStart() {
   G.dbr.stage = G.twf.stage = 0;
   G.tfx.phase = 'away';
   G.picking = false;
+  // Update 3.1's: the bugs go home, M.X.E.S. leaves, Withered Chica wriggles free, the cat lets go.
+  G.nin.phase = 'away';
+  G.mxs.side = null;
+  G.wch.stuck = false;
+  G.cat.active = false;
   sfx.humOff();
   sfx.powerDown();
   dirty = true;
@@ -756,6 +785,7 @@ function toggleDoor(side) {
 function toggleFan() {
   if (!ready()) return;
   if (!powered()) { sfx.deny(); return; }
+  if (G.wch.stuck) { sfx.deny(); return; }   // Withered Chica is stuck in the vent: the fan won't turn (update 3.1)
   G.fan = !G.fan;
   sfx.fan(G.fan);
   dirty = true;
@@ -1233,6 +1263,8 @@ function shock() {
   const S = G.spr, B = G.bab;
   if (S.on && SPRING.route[S.step] === G.camRoom) { S.step = Math.max(0, S.step - 1); S.timer = around(SPRING_INTERVAL); hit = true; }
   if (B.on && BABY.route[B.step] === G.camRoom) { B.step = 0; B.timer = around(BABY_INTERVAL); hit = true; }
+  const X = G.mxs;   // M.X.E.S., out in the yard on this camera: he's gone (update 3.1)
+  if (X.side && YARDS[X.side] === G.camRoom) { X.side = null; X.timer = waitFrom(MXES_WAIT); hit = true; }
   const M = G.mgl;   // Mangle, hiding on this camera: she's gone
   if (M.room === G.camRoom) { M.room = null; M.timer = waitFrom(MANGLE_WAIT); sfx.mangleOut(); hit = true; }
   sfx.shock(hit);
@@ -1918,6 +1950,26 @@ function clickBack(r, c) {
       return;
     }
   }
+  // The Neon insects' swarm on a back window (update 3.1): each click on that window swats them.
+  const N = G.nin;
+  if (N.phase === 'swarm') {
+    const [wr, wc] = BACK_WINDOWS[N.side];
+    if (r >= wr - 1.5 && r <= wr + BACK_WIN_H + 0.5 && c >= wc - 1.5 && c <= wc + BACK_WIN_W + 0.5) {
+      N.swats++;
+      sfx.swat();
+      if (N.swats >= NEON_SWATS) { N.phase = 'away'; N.timer = waitFrom(NEON_WAIT); earn(); }
+      dirty = true;
+      return;
+    }
+  }
+  // The Toy cupcake's clicker along the back desk's front (update 3.1): every click counts.
+  const T = G.tcp;
+  if (T.on && Math.abs(r - TCUP_ROW) <= 0.8 && c >= 1.5 && c <= OFFICE_W - 2.5) {
+    T.clicks++;
+    sfx.tcpClick();
+    dirty = true;
+    return;
+  }
   pickIngredient(r, c);
 }
 
@@ -2001,6 +2053,8 @@ function banish(id) {
   if (id === 'pbb') for (const spot in S.spots) S.spots[spot] = null;
   if (id === 'tfx') S.phase = 'away';
   if (id === 'dbr' || id === 'twf') S.stage = 0;
+  if (id === 'nin') S.phase = 'away';
+  if (id === 'wch') S.stuck = false;
   dirty = true;
 }
 
@@ -2163,4 +2217,121 @@ function updateTwistedFoxy(dt) {
     }
   } else F.flashT = 0;
   if (G.t >= F.deadline) lose(TFOXY);
+}
+
+// =====================================================================
+// Update 3.1: Neon insects, M.X.E.S., Withered Chica, (Toy cupcake: see update and clickBack) and Cat png.
+// =====================================================================
+
+// ---------- Neon insects (bonus, epic) ----------
+// 'away' -> their glowing 'hive' in one yard for NEON_STAY seconds -> gone again, unless the yard's light
+// stays on it for NEON_ANGER seconds: then a 'swarm' at that back window, cracking the glass. clickBack
+// swats them; NEON_BREAK seconds without enough swats and they break through.
+function updateNeon(dt) {
+  const N = G.nin;
+  if (!N.on) return;
+  if (N.phase === 'away') {
+    N.timer -= dt;
+    if (N.timer > 0) return;
+    N.phase = 'hive';
+    N.side = pick(['L', 'R']);
+    N.stayUntil = G.t + rand(...NEON_STAY);
+    N.anger = 0;
+    sfx.hiveBuzz();
+    dirty = true;
+    return;
+  }
+  if (N.phase === 'hive') {
+    if (yardLit(N.side)) N.anger += dt; else N.anger = 0;   // a quick look is safe; staying on it isn't
+    if (N.anger >= NEON_ANGER) {
+      N.phase = 'swarm';
+      N.deadline = G.t + NEON_BREAK;
+      N.swats = 0;
+      N.crackT = 0;
+      sfx.swarm(N.side);
+      dirty = true;
+    } else if (G.t >= N.stayUntil) {
+      N.phase = 'away';
+      N.timer = waitFrom(NEON_WAIT);
+      dirty = true;
+    }
+    return;
+  }
+  // The swarm, cracking the glass a little more every second.
+  N.crackT -= dt;
+  if (N.crackT <= 0) { N.crackT = 1; sfx.crack(1 - (N.deadline - G.t) / NEON_BREAK); dirty = true; }
+  if (G.t >= N.deadline) lose(NEONBUGS);
+}
+// How cracked that back window's glass is (0 to 1), for render.js.
+const neonCracks = () => G.nin.phase === 'swarm' ? Math.min(1, 1 - (G.nin.deadline - G.t) / NEON_BREAK) : 0;
+
+// ---------- M.X.E.S. (rare) ----------
+// Every MXES_WAIT seconds he turns up in a yard; shock that yard's camera (shock) within MXES_TIME.
+function updateMxes(dt) {
+  const X = G.mxs;
+  if (!X.on) return;
+  if (!X.side) {
+    X.timer -= dt;
+    if (X.timer > 0) return;
+    X.side = pick(['L', 'R']);
+    X.deadline = G.t + MXES_TIME;
+    sfx.mxesIn();
+    dirty = true;
+    return;
+  }
+  if (G.t >= X.deadline) lose(MXES);
+}
+
+// ---------- Withered Chica (uncommon) ----------
+// Every WCHICA_WAIT seconds she gets stuck in a random vent, and while she's stuck the fan stays off
+// (toggleFan won't turn it on). Clicking her vent on the VENTS tab frees her (playLure).
+function updateWChica(dt) {
+  const W = G.wch;
+  if (!W.on) return;
+  if (W.stuck) {
+    if (G.fan) { G.fan = false; dirty = true; }
+    return;
+  }
+  W.timer -= dt;
+  if (W.timer > 0) return;
+  W.stuck = true;
+  W.vent = 1 + Math.floor(Math.random() * VENT_ROWS * VENT_COLS);
+  G.fan = false;
+  sfx.wchStuck();
+  dirty = true;
+}
+
+// ---------- Cat png (bonus, uncommon) ----------
+// Every CAT_WAIT seconds it grabs your pointer and drags it in one direction at CAT_DRAG pixels a second:
+// input.js adds G.cat.dx, dy to where the mouse really is (reAim). Shaking the mouse fast (input.js
+// measures it) calls catLetGo.
+function updateCat(dt) {
+  const C = G.cat;
+  if (!C.on) return;
+  if (!C.active) {
+    C.timer -= dt;
+    if (C.timer > 0) return;
+    const angle = Math.random() * Math.PI * 2;
+    C.active = true;
+    C.dx = C.dy = 0;
+    C.dirX = Math.cos(angle);
+    C.dirY = Math.sin(angle);
+    sfx.meow();
+    dirty = true;
+    return;
+  }
+  // Drag a little further (but not further than about the size of the view).
+  C.dx = Math.max(-600, Math.min(600, C.dx + C.dirX * CAT_DRAG * dt));
+  C.dy = Math.max(-300, Math.min(300, C.dy + C.dirY * CAT_DRAG * dt));
+  reAim();
+}
+function catLetGo() {
+  const C = G.cat;
+  if (!C.active) return;
+  C.active = false;
+  C.dx = C.dy = 0;
+  C.timer = waitFrom(CAT_WAIT);
+  sfx.catOff();
+  reAim();
+  dirty = true;
 }

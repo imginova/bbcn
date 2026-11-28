@@ -429,6 +429,24 @@ const sfx = (() => {
     // Twisted Foxy digging (from the middle: it doesn't say which yard) and his mound appearing.
     dig() { for (let i = 0; i < 4; i++) noise(0.12, { vol: 0.25, freq: 500, delay: i * 0.22 }); },
     moundUp() { noise(0.25, { vol: 0.12, freq: 400 }); },
+
+    // ----- update 3.1 -----
+    // The Neon insects: a low buzz when their hive turns up, an angry swarm when the light sets them off
+    // (from that side), each swat, and the glass cracking (louder as it gives).
+    hiveBuzz() { tone(180, 0.8, { type: 'sawtooth', vol: 0.05, slide: 15 }); },
+    swarm(side) { for (let i = 0; i < 4; i++) tone(220 + i * 30, 0.6, { type: 'sawtooth', vol: 0.09, slide: 40, delay: i * 0.08, pan: panOf(side) }); },
+    swat() { noise(0.06, { vol: 0.25, freq: 2500, type: 'highpass' }); },
+    crack(level) { noise(0.12, { vol: 0.12 + 0.3 * level, freq: 4000, type: 'highpass' }); },
+    // M.X.E.S. turning up in a yard: a heavy metal clank, far away.
+    mxesIn() { tone(90, 0.4, { type: 'square', vol: 0.12, slide: -30 }); noise(0.2, { vol: 0.1, freq: 600 }); },
+    // Withered Chica getting stuck in a vent (a squeaky groan and a thud); set free (a pop and a slide).
+    wchStuck() { tone(260, 0.5, { type: 'sawtooth', vol: 0.12, slide: -120 }); noise(0.2, { vol: 0.2, freq: 300, delay: 0.4 }); },
+    wchFree() { tone(400, 0.25, { type: 'triangle', vol: 0.15, slide: 300 }); },
+    // A click on the Toy cupcake's clicker: a tiny, quiet boop (you'll be clicking a lot).
+    tcpClick() { tone(900, 0.03, { type: 'square', vol: 0.04 }); },
+    // Cat png grabbing your pointer (a meow) and letting go (a hiss).
+    meow() { tone(700, 0.35, { type: 'triangle', vol: 0.12, slide: -250 }); },
+    catOff() { noise(0.25, { vol: 0.1, freq: 3000, type: 'highpass' }); },
     // Munchie grabbing your screen: a scrabble of little claws and a chomp. Flicked off: a whoosh.
     munchieIn() {
       for (let i = 0; i < 5; i++) noise(0.04, { vol: 0.2, freq: 3500, type: 'highpass', delay: i * 0.05 });
