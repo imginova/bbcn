@@ -86,6 +86,9 @@
       <div class="cards" id="offer"></div>
       <!-- How the card you point at works. -->
       <p class="who-box" id="who" aria-live="polite"></p>
+      <!-- The between-night shop: your wallet and an item button each (renderRunShop in screens.js). -->
+      <p class="lab" id="runShopLab">Shop</p>
+      <div class="shop-items run-shop" id="runShop"></div>
       <p class="lab" id="lineupLab">Your lineup</p>
       <div class="mini-roster lineup" id="lineup"></div>
       <p class="score" id="tonightLine"></p>
@@ -94,7 +97,7 @@
         <button id="btnHowPick" type="button">How to play</button>
         <button id="btnTitle" type="button">Title</button>
       </div>
-      <p class="keys">Point at a card to see how it works · 1–5 take or put back a card · Enter starts the night · Esc goes to the title</p>
+      <p class="keys">Point at a card to see how it works · 1–5 take or put back a card · R rerolls · Enter starts the night · Esc goes to the title</p>
     </section>
 
     <!-- GAME -->
@@ -271,6 +274,10 @@
       <h2>CUSTOM NIGHT</h2>
       <!-- How many are on, what they're worth and your best, filled by renderCustom() in screens.js. -->
       <p class="run-status" id="customStatus"></p>
+      <!-- The challenges: set lineups with a set night length; a ✓ once beaten (renderCustom). -->
+      <p class="lab" id="challengeLab">Challenges</p>
+      <div class="diffs challenges" id="challenges"></div>
+      <p class="flavor" id="challengeFlavor"></p>
       <!-- One group per rarity, filled by renderCustom(). -->
       <div id="customGroups"></div>
       <p class="who-box" id="customWho" aria-live="polite"></p>

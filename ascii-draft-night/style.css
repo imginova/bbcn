@@ -265,6 +265,15 @@ pre [class*="c-"] { font-weight: 600; }
 .diffs button small { color: var(--dim); font-size: 11px; }
 .diffs button[aria-pressed="true"] { background: var(--rc); color: var(--bg); font-weight: 600; }
 .diffs button[aria-pressed="true"] small { color: inherit; }
+/* The custom night challenges reuse the difficulty buttons' look, in the plain text color, with a green ✓. */
+.challenges button { --rc: var(--fg); }
+.challenges .tick { color: #7dff7d; }
+.challenges button[aria-pressed="true"] .tick { color: inherit; }
+.flavor { color: var(--dim); font-style: italic; font-size: 13px; margin: 6px 0 4px; }
+/* The between-night shop on the pick screen, and the 6 AM screen's pay line. */
+.run-shop { margin-bottom: 6px; }
+.coins, .pay b { color: #ffc94a; }
+.pay { display: inline-block; margin-top: 6px; color: var(--dim); }
 .best { color: var(--dim); }
 .best b { color: var(--fg); font-weight: 600; }
 

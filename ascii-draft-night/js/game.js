@@ -108,7 +108,7 @@ const crawler = c => ({ on: isOn(c), room: VENT_START, timer: around(c.interval)
 function newGame() {
   // The night length setting (run.js): how long an in-game hour lasts tonight, when 6 AM is, and how much
   // longer the characters' waits are (this has to be set first: the timers below use it).
-  const secs = NIGHT_LENGTHS[nightLength].secs;
+  const secs = NIGHT_LENGTHS[tonightLength()].secs;   // a challenge sets its own length (run.js)
   HOUR_SECONDS = secs / NIGHT_HOURS;
   NIGHT_END = secs;
   stretch = Math.max(1, secs / STRETCH_FROM);
@@ -117,6 +117,9 @@ function newGame() {
     // How fast the power drains and the heat rises compared with a 2-minute night: half as fast on a
     // 4-minute night, twice as fast on a 1-minute one, so they last the same share of any night.
     drainScale: BASE_NIGHT / secs,
+    // The between-night shop's upgrades (run.js; a run's nights only): Power saver and Cool fan.
+    powerMul: hasUpgrade('saver') ? SAVER_DRAIN : 1,
+    heatMul: hasUpgrade('cool') ? COOL_HEAT : 1,
     power: 100,                    // percent
     heat: HEAT_START,              // the office heat in percent (see updateHeat); 100 = you pass out
     hotWarns: 0,                   // how many of the HOT_WARN marks the heat is past (for the warning breaths)
@@ -240,8 +243,9 @@ function newGame() {
     // ----- update 3.0 -----
     // Fazcoins (they start at 0 every night), the coin lying on a camera right now (room: null for none),
     // how many of each item the shop has left tonight, and whether the death coin's "use on whom?" list is open.
-    coins: 0,
-    coin: { room: null, spot: null, timer: waitFrom(COIN_WAIT) },
+    coins: headStart('pocket') ? POCKET_COINS : 0,   // Pocket coins from the between-night shop (run.js)
+    freeDeath: headStart('freedc') ? 1 : 0,     // free death coins left tonight (the shop's head start)
+    coin: { room: null, spot: null, timer: coinWait() },
     stock: Object.fromEntries(Object.entries(SHOP).map(([key, item]) => [key, item.stock])),
     picking: false,
     gone: [],                       // ids got rid of with a death coin tonight
@@ -333,7 +337,7 @@ function update(dt) {
 const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn() + G.fan;
 
 function updatePower(dt) {
-  G.power -= UNIT_DRAIN * G.drainScale * powerUnits() * dt;   // drainScale: see newGame
+  G.power -= UNIT_DRAIN * G.drainScale * G.powerMul * powerUnits() * dt;   // drainScale and powerMul: see newGame
   if (G.power <= 0) powerOutStart();
 }
 
@@ -343,7 +347,7 @@ function updatePower(dt) {
 // (to FAN_SLOW of it); if it reaches 100% while he's here, he gets the blame.
 function updateHeat(dt) {
   const endo = G.fen.present;
-  const rise = HEAT_RISE * G.drainScale + (endo ? ENDO_HEAT : 0);   // the normal rise scales with the night length
+  const rise = HEAT_RISE * G.drainScale * G.heatMul + (endo ? ENDO_HEAT : 0);   // the normal rise scales with the night length
   if (!G.fan) G.heat += rise * dt;
   else if (endo) G.heat += rise * FAN_SLOW * dt;
   else G.heat = Math.max(0, G.heat - FAN_COOL * dt);
@@ -873,7 +877,7 @@ function win() {
   G.over = true;
   sfx.humOff();
   const powerLeft = Math.max(0, Math.ceil(G.power));
-  const outcome = nightSurvived();   // run.js: on to the next night, or the whole run is won
+  const outcome = nightSurvived(G.coins, powerLeft);   // run.js: on to the next night, or the whole run is won
   if (outcome.result === 'won') sfx.fanfare(); else sfx.chime();
   showWin(outcome, powerLeft);
 }
@@ -1980,6 +1984,8 @@ function earn(n = FEND_COINS) {
   sfx.coin();
   dirty = true;
 }
+// The wait for the next coin: COIN_WAIT, shorter with the between-night shop's Coin finder (run.js).
+const coinWait = () => waitFrom(COIN_WAIT) * (hasUpgrade('finder') ? FINDER_WAIT : 1);
 // Every COIN_WAIT seconds a coin turns up on a random camera, at one of its hiding spots, until you
 // click it there.
 function updateCoin(dt) {
@@ -1999,14 +2005,16 @@ function grabCoin(r, c) {
   const [row, col] = C.spot;
   if (Math.abs(r - row) > 0.8 || c < col - 0.8 || c > col + 2.8) return false;
   C.room = null;
-  C.timer = waitFrom(COIN_WAIT);
+  C.timer = coinWait();
   earn(COIN_VALUE);
   return true;
 }
 
 // ---------- the shop (the SHOP tab on the monitor) ----------
 // An item's price tonight: Funtime Chica puts up the price of everything but Rockstar Bonnie's guitar.
-const priceOf = key => key !== 'guitar' && G.fch.on ? Math.ceil(SHOP[key].price * PRICE_UP) : SHOP[key].price;
+// A free death coin from the between-night shop (G.freeDeath) makes the next death coin cost nothing.
+const priceOf = key => key === 'death' && G.freeDeath > 0 ? 0
+  : key !== 'guitar' && G.fch.on ? Math.ceil(SHOP[key].price * PRICE_UP) : SHOP[key].price;
 // Can you buy it right now? It has to be in stock and you need the coins (and the guitar only matters
 // with Rockstar Bonnie here and not bought yet).
 function canBuy(key) {
@@ -2025,6 +2033,7 @@ function buy(key) {
 }
 function pay(key) {
   G.coins -= priceOf(key);
+  if (key === 'death' && G.freeDeath > 0) G.freeDeath--;   // the free one is used up
   G.stock[key]--;
   sfx.buy();
   dirty = true;

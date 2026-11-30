@@ -120,15 +120,89 @@ function customAll(all) {
   renderCustom();
 }
 function startCustom() {
-  custom = { ids: customPick.filter(byId) };
+  const ch = matchingChallenge();
+  custom = { ids: customPick.filter(byId), challenge: ch ? ch.id : null };
   startNight();
 }
-// The custom night reached 6 AM (nightSurvived passes it here): keep the best.
+// The custom night reached 6 AM (nightSurvived passes it here): keep the best, and tick a challenge.
 function customSurvived() {
   const points = pointsOfIds(custom.ids);
   const best = points > (records.customBest || 0);
   if (best) { records.customBest = points; saveRecords(); }
-  return { result: 'custom', points, best };
+  const ch = custom.challenge && CHALLENGES.find(x => x.id === custom.challenge);
+  const firstClear = !!ch && !beaten.includes(ch.id);
+  if (firstClear) { beaten.push(ch.id); store.set('challenges', beaten); }
+  return { result: 'custom', points, best, challenge: ch || null, firstClear };
+}
+
+// ---------- the custom night challenges (on request, 2026-11-29) ----------
+// CHALLENGES (data.js) are set lineups with a set night length. Clicking one in the custom night menu
+// switches on exactly its characters; while the picks match a challenge exactly, the night is that
+// challenge (at its own length), and surviving it ticks it. `beaten` holds the ids of the ones you've
+// beaten. RULE: only ever added to (an id this version doesn't know stays saved).
+const beaten = store.get('challenges', []) || [];
+// The challenge whose lineup is exactly who's switched on, or undefined. (Ids this version doesn't know are
+// left out of the comparison, so an old unknown pick doesn't stop a match.)
+function matchingChallenge() {
+  const on = customPick.filter(byId);
+  return CHALLENGES.find(ch => ch.ids.length === on.length && ch.ids.every(id => on.includes(id)));
+}
+// Click a challenge: switch on its lineup (the unknown ids in your picks are kept).
+function pickChallenge(id) {
+  const ch = CHALLENGES.find(x => x.id === id);
+  if (!ch) return;
+  const known = ROSTER.map(c => c.id);
+  customPick = [...customPick.filter(x => !known.includes(x)), ...ch.ids];
+  store.set('customPick', customPick);
+  sfx.pickCard(true);
+  renderCustom();
+}
+// Tonight's night length (an index into NIGHT_LENGTHS): a challenge's own, or the slider's.
+function tonightLength() {
+  const ch = custom && custom.challenge && CHALLENGES.find(x => x.id === custom.challenge);
+  return ch ? ch.length : nightLength;
+}
+
+// ---------- the between-night shop (on request, 2026-11-29) ----------
+// A run keeps a wallet of coins (run.coins), filled each night you survive (see nightSurvived) and spent in
+// the SHOP on the pick screen (RUN_SHOP in config.js). Runs saved before the shop have none of these
+// fields, so each one is read with a fallback:
+//   coins     the wallet
+//   upgrades  the upgrades bought this run, like ['saver']
+//   head      the head starts for the next night, like { pocket: true } (kept until that night is survived)
+//   bought    the `once` items bought on this pick screen
+//   rerolls   how many times the cards were rerolled on this pick screen
+const wallet = () => (run && run.coins) || 0;
+const hasUpgrade = key => !!run && !custom && (run.upgrades || []).includes(key);
+const headStart = key => !!run && !custom && !!(run.head || {})[key];
+// What an item costs right now (a reroll costs REROLL_STEP more each time on the same pick screen).
+const runPrice = key => RUN_SHOP[key].price + (key === 'reroll' ? REROLL_STEP * (run.rerolls || 0) : 0);
+// Why an item can't be bought right now ('' if it can): already bought, lives full, or not enough coins.
+function cantBuy(key) {
+  const item = RUN_SHOP[key];
+  if (item.upgrade && (run.upgrades || []).includes(key)) return 'Owned';
+  if (item.once && (run.bought || []).includes(key)) return 'Bought';
+  if (key === 'life' && run.lives >= MAX_LIVES) return 'Lives full';
+  if (key === 'reroll' && !run.offer.length) return 'No cards';
+  if (wallet() < runPrice(key)) return 'Not enough';
+  return '';
+}
+function buyRun(key) {
+  if (!run || !RUN_SHOP[key] || cantBuy(key)) { sfx.deny(); return; }
+  run.coins = wallet() - runPrice(key);
+  const item = RUN_SHOP[key];
+  if (item.once) run.bought = [...(run.bought || []), key];
+  if (item.upgrade) run.upgrades = [...(run.upgrades || []), key];
+  if (key === 'life') run.lives++;
+  if (key === 'pocket' || key === 'freedc') run.head = { ...(run.head || {}), [key]: true };
+  if (key === 'reroll') {
+    run.rerolls = (run.rerolls || 0) + 1;
+    run.picked = [];                          // the cards you'd taken go back with the rest
+    run.offer = makeOffer(run.lineup);
+  }
+  sfx.buy();
+  saveRun();
+  renderPick();
 }
 
 // The characters in a list of ids. An id this version of the game doesn't know (from a newer or
@@ -173,7 +247,8 @@ function makeOffer(owned) {
 // Start a brand new run (throwing away the one in progress, if any).
 function newRun() {
   custom = null;
-  run = { night: 1, lives: LIVES, lineup: [], offer: makeOffer([]), picked: [], diff: difficulty };
+  run = { night: 1, lives: LIVES, lineup: [], offer: makeOffer([]), picked: [], diff: difficulty,
+    coins: 0, upgrades: [], head: {}, bought: [], rerolls: 0 };   // the between-night shop's (see above)
   records.runs++;
   saveRecords();
   saveRun();
@@ -201,9 +276,9 @@ function beginNight() {
   startNight();
 }
 
-// You made it to 6 AM (called by win() in game.js). Returns what happened, for the win screen:
-// 'won' (the whole run), or 'next' (on to the next pick screen).
-function nightSurvived() {
+// You made it to 6 AM (called by win() in game.js, with the Fazcoins and power you had left). Returns what
+// happened, for the win screen: 'won' (the whole run), or 'next' (on to the next pick screen).
+function nightSurvived(coinsLeft = 0, powerLeft = 0) {
   if (custom) return customSurvived();   // a custom night isn't part of a run
   const points = pointsOfIds(run.lineup);
   records.bestNight = Math.max(records.bestNight, run.night);
@@ -223,11 +298,18 @@ function nightSurvived() {
     return { result: 'won', run: done, points, emblems: fresh };
   }
   saveRecords();
+  // The wallet: leftover Fazcoins, a night's pay and a power bonus (numbers in config.js).
+  const pay = { left: coinsLeft, pay: PAY_BASE + Math.floor(points / PAY_POINTS), power: Math.floor(powerLeft / POWER_PER_COIN) };
+  pay.total = pay.left + pay.pay + pay.power;
+  run.coins = wallet() + pay.total;
   run.night++;
   run.offer = makeOffer(run.lineup);
   run.picked = [];
+  run.bought = [];      // a new pick screen: the once-a-screen items are back in stock
+  run.rerolls = 0;
+  run.head = {};        // the head starts were for the night just survived
   saveRun();
-  return { result: 'next', run, points };
+  return { result: 'next', run, points, pay };
 }
 
 // You got caught (called by the lose functions in game.js). One life gone; at 0 the run is over.

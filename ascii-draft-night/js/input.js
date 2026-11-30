@@ -153,6 +153,17 @@ $('emblemGroups').addEventListener('pointerover', e => {
   if (who !== hoverEmblem) { hoverEmblem = who; renderEmblems(); }
 });
 $('emblemGroups').addEventListener('pointerleave', () => { hoverEmblem = null; renderEmblems(); });
+// The between-night shop on the pick screen: each item is a button with data-buy="its key".
+$('runShop').addEventListener('click', e => {
+  const item = e.target.closest('[data-buy]');
+  if (item) buyRun(item.dataset.buy);
+});
+// The custom night challenges: clicking one switches on exactly its lineup.
+$('challenges').addEventListener('click', e => {
+  const b = e.target.closest('[data-challenge]');
+  if (b) pickChallenge(b.dataset.challenge);
+});
+
 // The custom night menu: clicking a character switches it on or off; pointing at one shows how it works.
 $('customGroups').addEventListener('click', e => {
   const card = e.target.closest('[data-id]');
@@ -289,7 +300,8 @@ document.addEventListener('keydown', e => {
   // Game over is showing (but not during the jumpscare itself).
   if (!$('scare').hidden) {
     if ($('scareMsg').hidden) return;
-    if (k === 'Enter') { e.preventDefault(); $(run ? 'btnRetry' : 'btnNewRunLose').click(); }
+    // (A custom night always retries: it has no lives, so there's no run to end.)
+    if (k === 'Enter') { e.preventDefault(); $(run || custom ? 'btnRetry' : 'btnNewRunLose').click(); }
     else if (k === 'Escape') { hideScare(); show('title'); }
     return;
   }
@@ -309,6 +321,7 @@ document.addEventListener('keydown', e => {
     // 1 to 5 take or put back the card with that number.
     if (/^[1-5]$/.test(k) && run && run.offer[Number(k) - 1]) togglePick(run.offer[Number(k) - 1]);
     else if (k === 'Enter') { e.preventDefault(); beginNight(); }
+    else if (k === 'r') buyRun('reroll');   // the between-night shop's reroll
     else if (k === 'Escape') show('title');
     else if (k === 'h') openHowto();
 

@@ -88,7 +88,8 @@ function renderTitle() {
   $('recordLine').innerHTML = (r.runs
     ? `Runs: <b>${r.runs}</b> · won: <b>${r.wins}</b> · best night: <b>${r.bestNight}</b> · most points survived: <b>${r.bestPoints}</b>` +
       (wins.length ? `<br>Wins: ${wins.join(' · ')}` : '') + `<br>Emblems: <b>${emblemCount()}</b> of ${EMBLEM_TOTAL}`
-    : 'No runs yet.') + (r.customBest ? `<br>Custom night best: <b>${r.customBest}</b> points survived` : '');
+    : 'No runs yet.') + (r.customBest ? `<br>Custom night best: <b>${r.customBest}</b> points survived` : '') +
+    (beaten.length ? ` · challenges: <b>${CHALLENGES.filter(x => beaten.includes(x.id)).length}</b> of ${CHALLENGES.length}` : '');
   // The night length slider: its position and the length it stands for.
   $('nightLen').value = nightLength;
   $('lenText').textContent = NIGHT_LENGTHS[nightLength].label;
@@ -99,9 +100,19 @@ function renderTitle() {
 // how it works. The status line says how many are on, what they're worth and your best.
 let hoverCustom = null;   // the id of the card the mouse is over
 function renderCustom() {
-  const on = customPick.filter(byId);
-  $('customStatus').innerHTML = `<b>${on.length}</b> on · worth <b>${pointsOfIds(on)}</b> points · night length <b>${NIGHT_LENGTHS[nightLength].label}</b>` +
+  const on = customPick.filter(byId), ch = matchingChallenge();
+  // A challenge plays at its own length; anything else at the slider's.
+  const len = NIGHT_LENGTHS[ch ? ch.length : nightLength].label;
+  $('customStatus').innerHTML = (ch ? `Challenge: <b>${ch.name}</b> · ` : '') +
+    `<b>${on.length}</b> on · worth <b>${pointsOfIds(on)}</b> points · night length <b>${len}</b>` +
     (records.customBest ? ` · your best: <b>${records.customBest}</b> points survived` : '');
+  // The challenge buttons: aria-pressed marks the one that matches your picks, ✓ the ones you've beaten.
+  $('challengeLab').textContent = `Challenges ${CHALLENGES.filter(x => beaten.includes(x.id)).length}/${CHALLENGES.length}`;
+  setHtml($('challenges'), CHALLENGES.map(x =>
+    `<button type="button" data-challenge="${x.id}" aria-pressed="${ch === x}">` +
+    `${beaten.includes(x.id) ? '<span class="tick">✓</span> ' : ''}${x.name}` +
+    `<small>${x.ids.length} · ${pointsOfIds(x.ids)} pts · ${NIGHT_LENGTHS[x.length].label}</small></button>`).join(''));
+  $('challengeFlavor').textContent = ch ? ch.flavor : 'Pick a challenge to switch on its lineup, or pick anyone you like below.';
   setHtml($('customGroups'), RARITY_ORDER.map(r =>
     `<p class="lab ${RARITIES[r].cls}">${RARITIES[r].name}</p><div class="mini-roster">` +
     ROSTER.filter(c => c.rarity === r).map(c => miniCard(c).replace('mini-card', `mini-card pickable${on.includes(c.id) ? ' on' : ''}`)).join('') +
@@ -143,6 +154,7 @@ function renderPick() {
     }).join('')
     : '<p class="dim">You already have everyone. Brave.</p>');
   renderWho();
+  renderRunShop();
   // The lineup so far (with tonight's picks marked as new).
   const ids = tonightIds();
   $('lineupLab').textContent = `Your lineup (${ids.length})`;
@@ -154,6 +166,21 @@ function renderPick() {
     (pts >= goal ? '<b class="r-legendary">Survive this night to WIN THE RUN!</b>'
       : ids.length ? `${goal - pts} more to go.` : 'an empty night is safe, but it gets you nowhere.');
   $('btnBegin').innerHTML = `Start night ${run.night} <kbd>Enter</kbd>`;
+}
+
+// The between-night shop (run.js): your wallet, then a button per item with its price, what it does and,
+// when it can't be bought, why. Upgrades you own and head starts waiting for tonight are listed too.
+function renderRunShop() {
+  const ups = (run.upgrades || []).map(k => RUN_SHOP[k] && RUN_SHOP[k].name).filter(Boolean);
+  const heads = Object.keys(run.head || {}).filter(k => run.head[k] && RUN_SHOP[k]).map(k => RUN_SHOP[k].name);
+  $('runShopLab').innerHTML = `Shop · wallet <b class="coins">${wallet()}</b> coin${wallet() === 1 ? '' : 's'}` +
+    (ups.length ? ` · upgrades: ${ups.join(', ')}` : '') + (heads.length ? ` · tonight: ${heads.join(', ')}` : '');
+  setHtml($('runShop'), Object.keys(RUN_SHOP).map(k => {
+    const item = RUN_SHOP[k], why = cantBuy(k);
+    return `<button type="button" class="shop-item${why ? ' cant' : ''}" data-buy="${k}">` +
+      `<b>${item.name}</b><span class="price">${why === 'Owned' || why === 'Bought' ? why : runPrice(k) + ' coins'}` +
+      `${item.upgrade ? ' · upgrade' : ''}</span><small>${item.desc}</small></button>`;
+  }).join(''));
 }
 
 // The info box under the cards: the card the mouse is over, or a hint.
@@ -236,12 +263,14 @@ function showWin(outcome, powerLeft) {
   if (outcome.result === 'custom') {
     // A custom night: just how you did, and your best.
     const ids = custom.ids;
-    $('winEyebrow').textContent = 'Custom night complete';
-    $('winBig').textContent = '6:00 AM';
-    $('winMsg').innerHTML = `You survived a custom night against ${ids.length} character${ids.length === 1 ? '' : 's'} worth ` +
+    const ch = outcome.challenge;
+    $('winEyebrow').textContent = ch ? 'Challenge complete' : 'Custom night complete';
+    $('winBig').textContent = ch ? '✓ ' + ch.name.toUpperCase() : '6:00 AM';
+    $('winMsg').innerHTML = `You survived ${ch ? 'the challenge' : 'a custom night'} against ${ids.length} character${ids.length === 1 ? '' : 's'} worth ` +
       `<b>${outcome.points}</b> points, with ${powerLeft}% power left.`;
     setHtml($('winLineup'), charsOf(ids).map(miniCard).join(''));
-    $('winRecord').innerHTML = outcome.best ? '<b>Your best custom night yet.</b>' : '';
+    $('winRecord').innerHTML = [outcome.firstClear ? `<b>${ch.name} beaten for the first time!</b>` : '',
+      outcome.best ? '<b>Your best custom night yet.</b>' : ''].filter(Boolean).join('<br>');
     $('winEmblems').hidden = true;
     $('btnNext').hidden = $('btnNewRunWin').hidden = true;
     show('win');
@@ -255,7 +284,10 @@ function showWin(outcome, powerLeft) {
   $('winBig').textContent = won ? 'YOU WIN' : '6:00 AM';
   $('winMsg').innerHTML = won
     ? `You survived night ${night} with a lineup worth <b>${outcome.points}</b> points (the goal on ${D.name} was ${D.goal}), with ${powerLeft}% power left and ${heartsText(R.lives)} lives to spare.`
-    : `You made it to morning with ${powerLeft}% power left. Your lineup is worth <b>${outcome.points}</b> of ${D.goal} points: pick more characters for night ${R.night}.`;
+    : `You made it to morning with ${powerLeft}% power left. Your lineup is worth <b>${outcome.points}</b> of ${D.goal} points: pick more characters for night ${R.night}.` +
+      // What the night paid into the wallet for the between-night shop (nightSurvived in run.js).
+      (outcome.pay ? `<br><span class="pay">+<b>${outcome.pay.total}</b> coins: ${outcome.pay.left} left over · ${outcome.pay.pay} night's pay · ` +
+        `${outcome.pay.power} for power left. Wallet: <b>${wallet()}</b>.</span>` : '');
   setHtml($('winLineup'), charsOf(R.lineup).map(miniCard).join(''));
   $('winRecord').innerHTML = won && diffRecord(d).fastestWin === night ? `<b>Your fastest ${D.name} win yet.</b>` : '';
   // The emblems this win earned: the cards of everyone who just got this difficulty's medal.

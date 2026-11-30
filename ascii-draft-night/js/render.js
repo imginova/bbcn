@@ -430,7 +430,7 @@ function renderShop() {
   setHtml($('shopItems'), keys.map(k => {
     const item = SHOP[k], left = G.stock[k], ok = canBuy(k) || (k === 'death' && G.picking);
     return `<button type="button" class="shop-item${ok ? '' : ' cant'}${k === 'death' && G.picking ? ' on' : ''}" data-item="${k}">` +
-      `<b>${item.name}</b><span class="price">${priceOf(k)} coins · ${left} left</span><small>${item.desc}</small></button>`;
+      `<b>${item.name}</b><span class="price">${priceOf(k) ? priceOf(k) + ' coins' : 'FREE'} · ${left} left</span><small>${item.desc}</small></button>`;
   }).join(''));
   $('shopPick').hidden = !G.picking;
   if (G.picking) setHtml($('shopPick'), '<p class="lab">Use the death coin on:</p>' +

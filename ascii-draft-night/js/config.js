@@ -424,6 +424,31 @@ const SHOP = {
 const BATTERY_POWER = 10;     // percent of power a battery pack gives back
 const PRICE_UP = 1.5;         // Funtime Chica: the death coin and the battery pack cost this many times more
 
+// ---------- the between-night shop (on request, 2026-11-29) ----------
+// A run keeps a WALLET of coins between nights. Each night you survive pays into it: your leftover
+// Fazcoins, a night's pay (PAY_BASE, plus 1 for every PAY_POINTS points your lineup is worth) and a power
+// bonus (1 coin for every POWER_PER_COIN % of power left). A lost night pays nothing. You spend the wallet
+// in the SHOP on the pick screen. `once` items can be bought once per pick screen; `upgrade` items once per
+// run, and they last the whole run (custom nights don't get them).
+const PAY_BASE = 5;
+const PAY_POINTS = 25;
+const POWER_PER_COIN = 5;
+const RUN_SHOP = {
+  life:   { name: 'Extra life',      price: 40, once: true,    desc: '+1 life (up to 5)' },
+  reroll: { name: 'Reroll',          price: 6,                 desc: 'Deal new cards (the ones you took go back). Costs 3 more each time' },
+  pocket: { name: 'Pocket coins',    price: 8,  once: true,    desc: 'Start the next night with 10 Fazcoins' },
+  freedc: { name: 'Free death coin', price: 12, once: true,    desc: 'Your first death coin next night costs nothing' },
+  saver:  { name: 'Power saver',     price: 30, upgrade: true, desc: 'Power drains 15% slower for the rest of the run' },
+  cool:   { name: 'Cool fan',        price: 25, upgrade: true, desc: 'The heat rises 20% slower for the rest of the run' },
+  finder: { name: 'Coin finder',     price: 25, upgrade: true, desc: 'Coins turn up on the cameras 40% sooner for the rest of the run' },
+};
+const MAX_LIVES = 5;          // an extra life can't take you past this
+const REROLL_STEP = 3;        // each reroll on the same pick screen costs this much more
+const POCKET_COINS = 10;      // Fazcoins the pocket coins give at the start of the night
+const SAVER_DRAIN = 0.85;     // Power saver: the power drains this many times as fast
+const COOL_HEAT = 0.8;        // Cool fan: the heat rises this many times as fast
+const FINDER_WAIT = 0.6;      // Coin finder: the wait for the next coin is this many times as long
+
 // ---------- the yard cameras ----------
 // Holding the light on a yard camera uses power like the flashlight (it IS the flashlight controls).
 
