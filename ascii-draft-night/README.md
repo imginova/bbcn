@@ -4,9 +4,9 @@ A roguelite fan game in the style of Five Nights at Freddy's, drawn in ASCII art
 
 There are 51 characters: 25 from the main list, 8 more obscure, gimmicky BONUS ones, a third list of 5 (BB, Mangle, Nightmare BB, and two more bonus ones: Grave weed and the Nightmare staff bot), update 3.0's 8 and update 3.1's 5, all mixed into the same rarities. Each works its own way (the rules are in the game's **How to play**, and on each card).
 
-The office has two doors, two windows, a flashlight that works in the doorways and on the cameras too, a mask, a desk fan (the office heats up all night), a controlled shock, a monitor with 10 cameras (two of them outside, in the yards), a vent map with audio lures and a shop, and a battery that drains whenever you use anything. Press Shift to turn around: the back of the office has two more windows, a shelf and a tablet. Fazcoins (on the cameras, and for sending characters away) buy things in the shop. The title screen has a night length slider (1 minute to 6 hours) and a custom night: pick anyone you like for one practice night.
+The office has two doors, two windows, a flashlight that works in the doorways and on the cameras too, a mask, a desk fan (the office heats up all night), a controlled shock, a monitor with 10 cameras (two of them outside, in the yards), a vent map with audio lures and a shop, and a battery that drains whenever you use anything. Press Shift to turn around: the back of the office has two more windows, a shelf and a tablet. Fazcoins (on the cameras, and for sending characters away) buy things in the shop. The title screen has a night length slider (1 minute to 6 hours) and a custom night: pick anyone you like for one practice night, or one of its challenges (set lineups with a set night length; beat one for a ✓). Between nights, each night you survive pays coins into your run's wallet (leftover Fazcoins, a night's pay and a bonus for power left) to spend in the shop on the pick screen: an extra life, a reroll of the cards, head starts for the next night and upgrades for the rest of the run.
 
-> **A fan game.** ASCII FNAF: Draft Night is not affiliated with Scott Cawthon or Five Nights at Freddy's. The characters belong to their creator. The game is free and must stay free: no price, no ads, no donations. All the drawings and sounds were made from scratch for this game.
+> **A fan game.** ASCII FNAF: Draft Night is not affiliated with Scott Cawthon or Five Nights at Freddy's. The characters belong to their creator. The game is free and must stay free: no price, no ads, no donations. All the drawings and sounds were made from scratch for this game, except one photo used on purpose: Cat png is "Cat Stretch.png" by Lisafern on Wikimedia Commons, which is in the public domain (CC0).
 
 ## Playing it
 
@@ -26,12 +26,13 @@ The game is split into files by job, the same way as the other ASCII FNAF games.
 | `js/data.js` | The rooms, the vents, the rarities and the characters |
 | `js/sound.js` | Every sound effect, generated in code (there are no sound files) |
 | `js/art.js` | The ASCII pictures: rooms, the office and every character's drawings |
-| `js/run.js` | The run: lives, your lineup, dealing the cards for the pick screen, winning and losing a run |
+| `js/run.js` | The run: lives, your lineup, dealing the cards for the pick screen, the between-night shop and wallet, the custom night and its challenges, winning and losing a run |
 | `js/game.js` | The rules of a night: what each character does, doors, power, heat, lures |
 | `js/render.js` | Draws the night onto the screen (never changes the rules) |
 | `js/screens.js` | Switching screens: the title, the pick screen, the 6 AM screen, game over, pause, How to play |
 | `js/input.js` | Mouse and keyboard controls, including aiming the flashlight |
 | `js/main.js` | The game loop and start-up |
+| `img/cat-stretch.png` | The only picture file: Cat png's photo ("Cat Stretch.png" by Lisafern, Wikimedia Commons, public domain / CC0). It's a real photo on purpose, to clash with the ASCII |
 
 The scripts are loaded in that order at the bottom of `index.html`, and **the order matters**: each file can use what the files above it made.
 

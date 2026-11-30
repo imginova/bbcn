@@ -30,6 +30,8 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 fs.copyFileSync(path.join(root, 'style.css'), path.join(dist, 'style.css'));
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
 for (const file of scripts) fs.copyFileSync(path.join(root, file), path.join(dist, file));
+// And the img/ folder: the game's only picture files (Cat png's photo, added in update 3.1).
+if (fs.existsSync(path.join(root, 'img'))) fs.cpSync(path.join(root, 'img'), path.join(dist, 'img'), { recursive: true });
 
 // The fragment starts with <meta>, <title> and <link> tags (the page's "head" material) and then has
 // the visible page. Split it at the first <div: everything before goes in <head>, the rest in <body>.

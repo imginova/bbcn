@@ -204,7 +204,10 @@ const accentText = (line, mask = '') => Array.from(line).map((ch, k) =>
   ACCENT[mask[k]] ? `<span class="${ACCENT[mask[k]]}">${esc(ch)}</span>` : esc(ch)).join('');
 const iconLines = id => ICONS[id].map((line, i) => accentText(line, (ICON_ACCENTS[id] || [])[i]));
 // The 3-line icon as HTML, in the character's color.
-const iconHtml = (c, extra = '') => `<span class="icon c-${c.id}${extra}" title="${c.name}">${iconLines(c.id).join('\n')}</span>`;
+const iconHtml = (c, extra = '') => c.id === 'cat'
+  // Cat png's "icon" is its photo (see CAT_PHOTO below): it doesn't fit in on purpose.
+  ? `<span class="icon c-cat${extra}" title="${c.name}"><img class="icon-photo" src="${CAT_PHOTO}" alt="${c.name}"></span>`
+  : `<span class="icon c-${c.id}${extra}" title="${c.name}">${iconLines(c.id).join('\n')}</span>`;
 // Just the face line (the middle one), for places with room for only one line.
 const faceHtml = c => `<span class="face-mini c-${c.id}" title="${c.name}">${iconLines(c.id)[1]}</span>`;
 
@@ -2079,12 +2082,8 @@ tintBox(SPRITES.tcp.scare, 3, 3, 0, 99, 'c', 'O');
 tintBox(SPRITES.tcp.scare, 4, 5, 0, 99, 'w', 'VA');
 const TCUP_ROW = 12;   // the back desk's front, where the clicker is (clicks anywhere along it count)
 
-// ----- Cat png: a cat grabbing your pointer (drawn over the view, where your pointer has been dragged). -----
-SPRITES.cat = {
-  png: art(String.raw`
- /\_/\
-( o.o )
- > ^ <`),
-};
-tintBox(SPRITES.cat.png, 1, 1, 0, 99, 'g', 'o');
-tintBox(SPRITES.cat.png, 2, 2, 0, 99, 'p', '^');
+// ----- Cat png: not ASCII at all, on purpose (on request): a real photo of a cat stretching up with its
+// paws raised, which clashes with everything else. It's "Cat Stretch.png" by Lisafern on Wikimedia
+// Commons, released into the public domain (CC0), saved as img/cat-stretch.png. index.html shows it over
+// the view (#catpng), and iconHtml (above) uses it as its card icon too.
+const CAT_PHOTO = 'img/cat-stretch.png';

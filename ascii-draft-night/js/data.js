@@ -359,6 +359,36 @@ const ROSTER = [FREDDY, BONNIE, CHICA, TBONNIE, TCHICA, PUPPET, NFREDDY, TRASH, 
   NEONBUGS, TCUPCAKE, CATPNG];
 // Find a character by its id, for example byId('fre') is FREDDY.
 const byId = id => ROSTER.find(c => c.id === id);
+
+// The custom night challenges (on request, 2026-11-29): set lineups with a set night length (`length` is an
+// index into NIGHT_LENGTHS in config.js: 1 is 2 minutes, 2 is 3 minutes). Beat one to get a ✓ on its button
+// (saved by `id` in store key `challenges`, so renaming one keeps its ✓). The names are our own.
+// "Four Layers Down" is everyone whose way of being stopped matches a character in the fan game Five Nights
+// at Frickbear's 3 (+ Four Layers Down), checked against its fan wiki: some by the same name (Freddy's
+// laughs, Foxy's cove, the Puppet's music box on CAM 6...), some by the same idea under another name
+// (Plush babies are its Nightmare Freddy's Freddles, Munchie its Bonnet, H.E.L.P.I its Happy Frog's sums,
+// Cookie Freddy its Dreadbear's candy, Toy cupcake its Toy Freddy's high score...).
+const CHALLENGES = [
+  { id: 'fb3', name: 'Four Layers Down', length: 2,
+    flavor: 'Everyone who\'d feel at home in Frickbear\'s 3. Turn around, check the windows, mind the shop.',
+    ids: ['fre', 'bon', 'chi', 'fox', 'gol', 'wfr', 'wbn', 'tbn', 'tch', 'pup', 'bb', 'sbn', 'plu', 'nfr', 'pbb',
+      'nbn', 'mun', 'mxs', 'spr', 'bab', 'nch', 'ffx', 'ffr', 'ckf', 'dbr', 'twf', 'tcp', 'fch', 'rsb', 'hpi', 'hlp'] },
+  { id: 'behind', name: 'Behind You', length: 1,
+    flavor: 'Everything happens at your back tonight. Keep turning round.',
+    ids: ['ckf', 'hlp', 'hpi', 'tcp', 'twf', 'dbr', 'tfx', 'mxs', 'nin'] },
+  { id: 'bunny', name: 'Bunny Hop', length: 1,
+    flavor: 'Every rabbit in the building, all at once.',
+    ids: ['bon', 'tbn', 'wbn', 'nbn', 'sbn', 'spr', 'plu', 'bnt', 'rsb'] },
+  { id: 'chicken', name: 'Chicken Dinner', length: 2,
+    flavor: 'Every Chica. Somebody order cupcakes?',
+    ids: ['chi', 'tch', 'wch', 'nch', 'wmc', 'fch'] },
+  { id: 'hands', name: 'Hands Off', length: 1,
+    flavor: 'Your mouse pointer is not safe tonight.',
+    ids: ['bpt', 'grw', 'mun', 'gfr', 'cat', 'lol', 'bnt'] },
+  { id: 'lights', name: 'Lights Out', length: 2,
+    flavor: 'Bring a good flashlight. And spare batteries.',
+    ids: ['fox', 'nfr', 'nbn', 'sbn', 'plu', 'pbb', 'nbb'] },
+];
 // The ones the controlled shock is for (it shows on nights with any of them): Springtrap and Circus Baby
 // come through the cameras, and Mangle hides on one.
 const SHOCKABLE = [SPRING, BABY, MANGLE, MXES];   // (M.X.E.S. too, out in the yards: update 3.1)

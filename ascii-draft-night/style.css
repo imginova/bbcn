@@ -265,6 +265,15 @@ pre [class*="c-"] { font-weight: 600; }
 .diffs button small { color: var(--dim); font-size: 11px; }
 .diffs button[aria-pressed="true"] { background: var(--rc); color: var(--bg); font-weight: 600; }
 .diffs button[aria-pressed="true"] small { color: inherit; }
+/* The custom night challenges reuse the difficulty buttons' look, in the plain text color, with a green ✓. */
+.challenges button { --rc: var(--fg); }
+.challenges .tick { color: #7dff7d; }
+.challenges button[aria-pressed="true"] .tick { color: inherit; }
+.flavor { color: var(--dim); font-style: italic; font-size: 13px; margin: 6px 0 4px; }
+/* The between-night shop on the pick screen, and the 6 AM screen's pay line. */
+.run-shop { margin-bottom: 6px; }
+.coins, .pay b { color: #ffc94a; }
+.pay { display: inline-block; margin-top: 6px; color: var(--dim); }
 .best { color: var(--dim); }
 .best b { color: var(--fg); font-weight: 600; }
 
@@ -555,5 +564,10 @@ pre.ghost { position: absolute; left: 0; top: 0; will-change: transform; z-index
 .mini-card.pickable { cursor: pointer; opacity: .4; }
 .mini-card.pickable.on { opacity: 1; box-shadow: inset 0 0 0 1px var(--rc); }
 #customGroups { display: flex; flex-direction: column; gap: 8px; }
-/* Cat png (update 3.1): drawn where it has dragged your pointer; clicks go through it. */
-pre.catpng { position: absolute; left: 0; top: 0; will-change: transform; z-index: 8; pointer-events: none; text-shadow: 0 0 6px rgba(232,211,176,.6); }
+/* Cat png (update 3.1): a real photo (img/cat-stretch.png), drawn where it has dragged your pointer, its
+   raised paws on the pointer. It's meant to clash with the ASCII look. Clicks go through it. */
+/* Tilted with a drop shadow, like a photo pasted on top of the game. */
+img.catpng { position: absolute; left: 0; top: 0; width: 110px; height: auto; rotate: -6deg; box-shadow: 2px 4px 10px rgba(0,0,0,.6); will-change: transform; z-index: 8; pointer-events: none; }
+/* Its card icon is the photo too. */
+.icon-photo { display: inline-block; height: 4.2em; width: auto; vertical-align: middle; }
+.icon.big .icon-photo, .icon-photo.big { height: 5.4em; }
