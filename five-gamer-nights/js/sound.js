@@ -1,0 +1,373 @@
+/* =====================================================================
+   sound.js: every sound in the game.
+
+   Two kinds of sound:
+   1. SOUND EFFECTS, made from scratch in code. The browser's Web Audio
+      API lets us build sounds out of two raw ingredients:
+        tone()   a pure note from an "oscillator" (like a synthesizer key)
+        noise()  random hiss, filtered to sound like thuds, static or rumble
+      Each effect below (door slam, knock, scream...) is a recipe that
+      mixes a few tones and noises. None of them copies a sound or song
+      from the real games.
+   2. VOICES: the owner's own recordings (death lines, Freddy's laugh,
+      the phone calls), packed into js/voices.js. sfx.voice() plays one
+      through a made-up "old animatronic speaker", so they sound like
+      they come out of a worn-out robot (see "the voices" below).
+
+   Everything goes through one "master" volume knob, which is how the
+   mute button works.
+
+   Other files just call things like sfx.door('L') or sfx.scream().
+   ===================================================================== */
+
+const sfx = (() => {
+  // This whole file is wrapped in (() => { ... })(), a function that runs
+  // once straight away. Variables inside it (ctx, master...) are private:
+  // other files can only use what we `return` at the bottom.
+
+  let ctx = null;       // the audio engine; browsers only allow it after a click or key press
+  let master = null;    // the master volume knob
+  let hum = null;       // the background electrical hum while you play
+  let noiseBuf = null;  // 2 seconds of random hiss, made once and reused
+  let muted = store.get('muted', false);
+  const VOL = 0.6;      // master volume when not muted
+
+  // Start the audio engine. Called on the first click or key press.
+  function init() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume();
+      return;
+    }
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : VOL;
+      master.connect(ctx.destination);   // destination = your speakers
+      unpackVoices();
+    } catch {
+      ctx = null;                        // no audio support: the game simply stays silent
+    }
+  }
+
+  // Send a sound to the speakers, optionally panned left (-1) or right (+1).
+  function out(node, pan) {
+    if (pan && ctx.createStereoPanner) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      node.connect(panner).connect(master);
+    } else {
+      node.connect(master);
+    }
+  }
+
+  // Play one note.
+  //   freq   pitch in Hz (higher = higher note; 440 is the A above middle C)
+  //   dur    seconds
+  //   type   the wave shape: 'sine' is smooth, 'square' and 'sawtooth' are buzzy
+  //   vol    loudness, 0 to 1
+  //   slide  how far the pitch bends during the note (negative = down)
+  //   delay  seconds to wait before playing
+  //   pan    -1 left ... 0 middle ... +1 right
+  function tone(freq, dur, { type = 'square', vol = 0.2, slide = 0, delay = 0, pan = 0 } = {}) {
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), t + dur);
+    // Start loud and fade to (almost) silence: that fade is what makes it sound like a "hit".
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    out(gain, pan);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  // The 2 seconds of random hiss that noise() and the voices' static are cut from.
+  function hiss() {
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
+  }
+
+  // Play a burst of filtered hiss.
+  //   freq + type choose the filter: 'lowpass' keeps the deep part (thuds, rumble),
+  //   'highpass' keeps the sharp part (static, crackle).
+  function noise(dur, { vol = 0.2, freq = 1000, type = 'lowpass', delay = 0, pan = 0 } = {}) {
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    src.buffer = hiss();
+    filter.type = type;
+    filter.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter).connect(gain);
+    out(gain, pan);
+    src.start(t);
+    src.stop(t + dur + 0.05);
+  }
+
+  // Which speaker a door's sounds come from.
+  const panOf = side => side === 'L' ? -0.8 : 0.8;
+
+  // ---------- the voices ----------
+  // js/voices.js holds every recording as base64 text (VOICE_FILES). When the audio engine starts,
+  // each one is turned back into bytes and "decoded" (unpacked from mp3 into raw sound the engine can
+  // play). Decoding happens in the background, so a recording is ready a moment later.
+  const voices = {};   // name -> the decoded recording (an AudioBuffer)
+  const voiceNames = () => typeof VOICE_FILES === 'undefined' ? [] : Object.keys(VOICE_FILES);
+  function unpackVoices() {
+    for (const name of voiceNames()) {
+      // atob() turns base64 text back into a "binary string": one character per byte.
+      const bin = atob(VOICE_FILES[name]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      ctx.decodeAudioData(bytes.buffer).then(buf => { voices[name] = buf; }).catch(() => {});
+    }
+  }
+
+  // The crunch: a "wave shaper" bends the sound's shape so loud parts get squashed flat, which is what
+  // an overdriven speaker does. curve[i] says what each input level comes out as. k is how hard it bends.
+  const curves = {};
+  function crunchCurve(amount) {
+    if (curves[amount]) return curves[amount];
+    const k = amount * 40, n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1) * 2 - 1;   // from -1 to +1
+      curve[i] = (1 + k) * x / (1 + k * Math.abs(x));
+    }
+    return (curves[amount] = curve);
+  }
+
+  // Play recording `name` through the animatronic speaker. VOICE_FX (config.js) is the speaker, and
+  // `style` changes some of its settings (VOICE_STYLE has one per character). `vol` and `pan` are
+  // extra loudness and left/right, and `offset` starts that many seconds in (to carry on after a pause).
+  // The chain the sound goes through, like guitar pedals in a row:
+  //   recording -> cut the deep bass -> cut the high treble -> a honky middle boost -> crunch -> volume
+  //   (+ an echo, + a little static underneath) -> speakers
+  // Returns a handle with stop(), or null if the recording isn't there (or isn't unpacked yet).
+  function voice(name, { style = {}, vol = 1, pan = 0, offset = 0 } = {}) {
+    const buf = voices[name];
+    if (!ctx || !buf) return null;
+    const fx = { ...VOICE_FX, ...style };   // the speaker's settings, with this style's changes on top
+    const from = offset * fx.pitch;          // seconds into the recording (a slower voice is further behind)
+    if (from >= buf.duration) return null;
+    const t = ctx.currentTime, length = (buf.duration - from) / fx.pitch;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = fx.pitch;
+    const lowCut = ctx.createBiquadFilter(); lowCut.type = 'highpass'; lowCut.frequency.value = fx.low;
+    const highCut = ctx.createBiquadFilter(); highCut.type = 'lowpass'; highCut.frequency.value = fx.high;
+    const honk = ctx.createBiquadFilter(); honk.type = 'peaking'; honk.frequency.value = 1800; honk.gain.value = 5;
+    const crunch = ctx.createWaveShaper(); crunch.curve = crunchCurve(fx.crunch);
+    const level = ctx.createGain(); level.gain.value = fx.vol * vol / (1 + fx.crunch);   // crunch makes it louder, so turn it down to match
+    const bus = ctx.createGain();   // where everything meets before the speakers
+    src.connect(lowCut).connect(highCut).connect(honk).connect(crunch).connect(level).connect(bus);
+    out(bus, pan);
+
+    const extras = [];   // other sound sources to stop along with the voice
+    // The wobble: a slow wave nudging the pitch up and down, like a worn-out tape.
+    if (fx.wobble && src.detune) {
+      const lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lfo.frequency.value = 5;
+      depth.gain.value = fx.wobble;
+      lfo.connect(depth).connect(src.detune);
+      lfo.start(t);
+      extras.push(lfo);
+    }
+    // The echo: a copy, a quarter of a second later and quieter, fed back into itself.
+    if (fx.echo) {
+      const delay = ctx.createDelay(1), feedback = ctx.createGain();
+      delay.delayTime.value = 0.24;
+      feedback.gain.value = fx.echo;
+      level.connect(delay).connect(feedback).connect(delay);
+      feedback.connect(bus);
+    }
+    // The static: a quiet hiss for as long as the voice plays.
+    if (fx.hiss) {
+      const n = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = hiss();
+      n.loop = true;
+      band.type = 'bandpass';
+      band.frequency.value = 2500;
+      g.gain.value = fx.hiss * vol;
+      n.connect(band).connect(g).connect(bus);
+      n.start(t);
+      n.stop(t + length + 0.1);
+      extras.push(n);
+    }
+    src.start(t, from);
+    src.onended = () => { for (const e of extras) { try { e.stop(); } catch {} } };
+    return {
+      length,
+      stop() { try { src.stop(); } catch {} },
+    };
+  }
+  // How long recording `name` plays for, in seconds, in a given style (0 if it isn't unpacked yet).
+  const voiceLength = (name, style = {}) => voices[name] ? voices[name].duration / ({ ...VOICE_FX, ...style }).pitch : 0;
+
+  // Everything below is what other files can use: sfx.init(), sfx.door('L'), ...
+  return {
+    init,
+    voice,
+    voiceLength,
+    get muted() { return muted; },
+    // Put the audio engine to sleep while the page is hidden (another tab or window is in front),
+    // and wake it when you come back. A sleeping engine uses no computer power.
+    sleep() { if (ctx && ctx.state === 'running') ctx.suspend(); },
+    wake() { if (ctx && ctx.state === 'suspended') ctx.resume(); },
+    toggleMute() {
+      muted = !muted;
+      store.set('muted', muted);
+      if (master) master.gain.value = muted ? 0 : VOL;
+    },
+
+    // One of character `id`'s death lines (recordings named like fre_kill1, fre_kill2...), picked at
+    // random, in that character's voice. Returns its handle, or null if none are recorded.
+    deathLine(id) {
+      const lines = voiceNames().filter(n => n.startsWith(id + '_kill'));
+      return lines.length ? voice(pick(lines), { style: VOICE_STYLE[id], vol: 1.2 }) : null;
+    },
+
+    // ----- menus and controls -----
+    click() { tone(900, 0.03, { vol: 0.05 }); },
+    deny() { tone(120, 0.15, { type: 'sawtooth', vol: 0.12 }); },          // "can't do that"
+    door(side) {
+      noise(0.25, { vol: 0.55, freq: 420, pan: panOf(side) });
+      tone(75, 0.25, { type: 'sine', vol: 0.5, slide: -35, pan: panOf(side) });
+    },
+    cam() { tone(1500, 0.04, { vol: 0.07 }); noise(0.14, { vol: 0.1, freq: 3200, type: 'highpass' }); },
+    stat() { noise(0.3, { vol: 0.09, freq: 2600, type: 'highpass' }); },   // camera static
+    // Putting the mask on (muffled thump) or taking it off (lighter click).
+    mask(on) { on ? noise(0.15, { vol: 0.35, freq: 300 }) : tone(600, 0.05, { vol: 0.08 }); },
+
+    // ----- doors -----
+    // Something ran into a shut door and gave up: a cartoon BONK. It starts a moment after the door
+    // slam (delay), so you hear it clearly even when you shut the door right as it arrives.
+    bonk(side) {
+      const pan = panOf(side), d = 0.15;
+      noise(0.04, { vol: 0.5, freq: 3000, type: 'highpass', delay: d, pan });       // the hit
+      tone(700, 0.12, { type: 'sine', vol: 0.6, slide: -380, delay: d, pan });       // "bo-"
+      tone(350, 0.3, { type: 'triangle', vol: 0.5, slide: -150, delay: d + 0.03, pan });   // "-onk"
+    },
+    // Something in a doorway, trying to get in: a thud, a rattling handle and a creak.
+    arrive(side, pitch = 110) {
+      const pan = panOf(side);
+      tone(60, 0.22, { type: 'sine', vol: 0.8, pan });                       // thud
+      for (let i = 0; i < 4; i++) {                                           // rattle, rattle...
+        noise(0.05, { vol: 0.45, freq: 2500, type: 'highpass', delay: 0.12 + i * 0.07, pan });
+      }
+      tone(pitch * 2, 0.5, { type: 'sawtooth', vol: 0.18, slide: pitch * 2, delay: 0.1, pan });   // creak
+    },
+    // Walking a room closer. progress goes from 0 (at the stage) to 1 (at your door):
+    // quiet and centered far away, loud and to one side when close.
+    step(progress, side, pitch = 90) {
+      const vol = Math.min(1, 0.04 + 0.55 * progress * progress);
+      const pan = panOf(side) * progress;
+      tone(pitch, 0.18, { type: 'sine', vol, slide: -pitch * 0.3, pan });
+      noise(0.08, { vol: vol * 0.6, freq: 250 + 600 * progress, pan });
+    },
+    // Bonnie waiting behind the shut left door: two knocks.
+    knock(side) {
+      const pan = panOf(side);
+      for (let i = 0; i < 2; i++) {
+        tone(95, 0.1, { type: 'sine', vol: 0.6, slide: -30, delay: i * 0.17, pan });
+        noise(0.06, { vol: 0.35, freq: 700, delay: i * 0.17, pan });
+      }
+    },
+
+    // ----- Freddy -----
+    // His laugh as he moves, from the side he's heading to. n = 1, 2 or 3: each one is louder and
+    // further to that side, so you can tell how close he is. It's the owner's recording (fre_laugh) if
+    // there is one, otherwise a made-up "ho-ho-ho".
+    laugh(n, side) {
+      const dir = side === 'L' ? -1 : 1;
+      if (voice('fre_laugh', { style: VOICE_STYLE.fre, vol: 0.3 + n * 0.25, pan: dir * 0.3 * n })) return;
+      const vol = 0.1 + n * 0.12, pan = dir * 0.3 * n;
+      for (let i = 0; i < 3; i++) {
+        tone(150 - i * 12, 0.2, { type: 'sawtooth', vol, slide: -50, delay: i * 0.22, pan });
+        tone(75 - i * 6, 0.2, { type: 'sine', vol: vol * 0.8, delay: i * 0.22, pan });
+      }
+    },
+    // Freddy pushing at a shut door: the shutter shaking in its frame.
+    rattle(side) {
+      const pan = panOf(side);
+      tone(55, 0.3, { type: 'sine', vol: 0.5, pan });
+      for (let i = 0; i < 5; i++) noise(0.05, { vol: 0.3, freq: 1800, type: 'highpass', delay: i * 0.06, pan });
+    },
+    // Freddy in your office. Through a shut door (`forced`), first a metal screech as he gets past it.
+    freddyIn(forced) {
+      const d = forced ? 0.35 : 0;
+      if (forced) { tone(900, 0.35, { type: 'sawtooth', vol: 0.12, slide: -500 }); noise(0.3, { vol: 0.4, freq: 2500, type: 'highpass' }); }
+      noise(0.5, { vol: 0.4, freq: 300, delay: d });
+      tone(48, 1.0, { type: 'sawtooth', vol: 0.3, slide: 12, delay: d });
+      tone(96, 0.7, { type: 'square', vol: 0.06, delay: d + 0.2 });
+    },
+    // Fooled by the mask: a disappointed grumble as he goes back to the stage.
+    freddyOut() {
+      tone(110, 0.3, { type: 'sawtooth', vol: 0.18, slide: -30 });
+      tone(90, 0.45, { type: 'sawtooth', vol: 0.18, slide: -40, delay: 0.3 });
+    },
+
+    // ----- Foxy -----
+    // Leaving the cove: fast, heavy running steps toward the left door.
+    run() { for (let i = 0; i < 8; i++) noise(0.07, { vol: 0.15 + i * 0.06, freq: 600, delay: i * 0.3, pan: -0.3 - i * 0.07 }); },
+    // Slamming into the shut left door.
+    bang() {
+      noise(0.4, { vol: 0.9, freq: 300, pan: -0.8 });
+      tone(55, 0.4, { type: 'sine', vol: 0.7, slide: -20, pan: -0.8 });
+      for (let i = 0; i < 3; i++) noise(0.08, { vol: 0.5, freq: 1500, type: 'highpass', delay: 0.15 + i * 0.12, pan: -0.8 });
+    },
+    // Flashed back behind the curtain: a quick swish.
+    foxyBack() { noise(0.25, { vol: 0.2, freq: 1800, type: 'highpass' }); tone(500, 0.2, { type: 'triangle', vol: 0.08, slide: -250 }); },
+
+    // ----- the Puppet's music box -----
+    // Winding it all the way up in one go: a fast run of ticks.
+    windUp() { for (let i = 0; i < 8; i++) tone(2000 + i * 60, 0.025, { vol: 0.06, delay: i * 0.035 }); },
+    boxWarn() {
+      tone(1568, 0.25, { type: 'triangle', vol: 0.12 });
+      tone(1175, 0.3, { type: 'triangle', vol: 0.12, delay: 0.2 });
+    },
+    // The box running out: a tinny tune that speeds up and gets louder, right before the Puppet comes.
+    boxTune() {
+      const notes = [523, 659, 784, 659, 523, 587, 698, 587, 523, 494, 523, 392];
+      let t = 0;
+      notes.forEach((freq, i) => {
+        tone(freq, 0.3, { type: 'triangle', vol: 0.1 + i * 0.02, delay: t });
+        t += 0.42 - i * 0.022;   // each gap a little shorter than the last
+      });
+    },
+
+    // ----- big moments -----
+    powerDown() { tone(440, 1.8, { type: 'sawtooth', vol: 0.14, slide: -400 }); },
+    scream() {
+      tone(880, 1.3, { type: 'sawtooth', vol: 0.32, slide: -520 });
+      tone(935, 1.3, { type: 'square', vol: 0.18, slide: -610 });
+      noise(1.3, { vol: 0.45, freq: 5000 });
+    },
+    chime() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.7, { type: 'triangle', vol: 0.2, delay: i * 0.22 })); },
+
+    // ----- background hum (the office lights) -----
+    humOn() {
+      if (!ctx || hum) return;
+      const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 60;     // 60 Hz: the buzz of mains electricity
+      filter.type = 'lowpass';
+      filter.frequency.value = 170;
+      gain.gain.value = 0.035;
+      osc.connect(filter).connect(gain).connect(master);
+      osc.start();
+      hum = osc;
+    },
+    humOff() {
+      if (hum) { try { hum.stop(); } catch {} hum = null; }
+    },
+  };
+})();

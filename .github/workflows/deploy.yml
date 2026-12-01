@@ -57,9 +57,15 @@ jobs:
         run: |
           node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
 
-      # Build all five games, and put the four ASCII FNAF games inside the site's dist/ folder, so they
-      # go online at .../bbcn/ascii-fnaf/, .../bbcn/ascii-fnaf-2/, .../bbcn/ascii-fnaf-simulator/ and
-      # .../bbcn/ascii-draft-night/ next to Bare Bones Custom Night.
+      # And for Five Gamer Nights (story nights with the owner's voice acting), in its own folder too.
+      - name: Syntax check (Five Gamer Nights)
+        working-directory: five-gamer-nights
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # Build all six games, and put the other five inside the site's dist/ folder, so they go online at
+      # .../bbcn/ascii-fnaf/, .../bbcn/ascii-fnaf-2/, .../bbcn/ascii-fnaf-simulator/,
+      # .../bbcn/ascii-draft-night/ and .../bbcn/five-gamer-nights/ next to Bare Bones Custom Night.
       - name: Build the site
         run: |
           node tools/build.js
@@ -71,6 +77,8 @@ jobs:
           cp -r ascii-fnaf-simulator/dist dist/ascii-fnaf-simulator
           node ascii-draft-night/tools/build.js
           cp -r ascii-draft-night/dist dist/ascii-draft-night
+          node five-gamer-nights/tools/build.js
+          cp -r five-gamer-nights/dist dist/five-gamer-nights
 
       - uses: actions/upload-pages-artifact@v3
         with:
