@@ -120,7 +120,6 @@ function newGame() {
     powerOut: false, outTimer: 0,
     over: false, paused: false,
     staticUntil: 0,                // camera shows static until this time (milliseconds)
-    call: null,                    // the phone call playing at the start of a story night (see startCall)
 
     // Freddy: `step` counts his laughs on this trip and `side` is the door he's heading for. At the
     // door, `push` is how far he's got pushing through it; `inside` means he's in your office, where
@@ -142,7 +141,6 @@ function newGame() {
 // ---------- the main rule loop ----------
 function update(dt) {
   G.t += dt;
-  updateCall();
   if (G.t >= HOUR_SECONDS * NIGHT_HOURS) return win();   // made it to 6 AM
 
   updatePuppet(dt);   // the music box keeps unwinding even in a power-out
@@ -392,54 +390,6 @@ function windBox() {
   dirty = true;
 }
 
-// ---------- the phone call ----------
-// A story night starts with a call (CALLS in data.js). Its lines show one at a time as subtitles,
-// timed by the night's clock (so pausing pauses them too). If the call has a recording, it plays
-// through the phone-line filter, and the lines are spread over the recording's length: a longer line
-// gets a longer share. Without a recording, each line gets enough time to read it.
-const readTime = line => Math.max(2.5, line.split(' ').length * 0.36 + 1);
-function startCall(n) {
-  const lines = CALLS[n - 1];
-  if (!lines) return;
-  G.call = { name: 'call_night' + n, lines, start: G.t, ends: [], voice: null };
-  callTimes();
-  playCall();
-}
-// Work out when each line ends (seconds after the call started), from the recording's length if it
-// has one. `ends` is a running total: [3.1, 7.4, 10.2, ...].
-function callTimes() {
-  const C = G.call;
-  const length = sfx.voiceLength(C.name, VOICE_STYLE.call);
-  const weights = C.lines.map(line => length ? line.length : readTime(line));
-  const scale = length ? length / weights.reduce((a, b) => a + b, 0) : 1;
-  let total = 0;
-  C.ends = weights.map(w => (total += w * scale));
-}
-// Start (or restart, after a pause) the recording from where the call has got to.
-function playCall() {
-  const C = G.call;
-  if (!C || C.voice) return;
-  C.voice = sfx.voice(C.name, { style: VOICE_STYLE.call, offset: G.t - C.start });
-}
-function updateCall() {
-  const C = G.call;
-  if (!C) return;
-  const elapsed = G.t - C.start;
-  // The recording may still have been unpacking when the call began (sound.js does that in the
-  // background). If it turns up within the first second, start it after all.
-  if (!C.voice && elapsed < 1 && sfx.voiceLength(C.name)) { callTimes(); playCall(); }
-  const line = C.ends.findIndex(end => elapsed < end);   // -1 once every line is over
-  if (line < 0) { endCall(); return; }
-  if (line !== C.line) { C.line = line; dirty = true; }
-}
-// Hang up: the call is over, or you pressed Mute call.
-function endCall() {
-  if (!G || !G.call) return;
-  if (G.call.voice) G.call.voice.stop();
-  G.call = null;
-  dirty = true;
-}
-
 // ---------- power-out ----------
 // Power hit 0%: doors open, the monitor and the flashlight die, everyone else gives up, and Freddy
 // comes for you in the dark. (The music box keeps unwinding, though.)
@@ -510,14 +460,8 @@ function setPaused(p) {
   if (!G || G.over) return;
   G.paused = p;
   showPause(p);
-  if (p) {
-    sfx.humOff();
-    // The call's recording stops, and picks up where it left off when you unpause.
-    if (G.call && G.call.voice) { G.call.voice.stop(); G.call.voice = null; }
-  } else {
-    if (!G.powerOut) sfx.humOn();
-    playCall();
-  }
+  if (p) sfx.humOff();
+  else if (!G.powerOut) sfx.humOn();
   if (!p) wakeLoop();   // the loop stops while paused (main.js), so start it again
 }
 
@@ -539,7 +483,6 @@ function startNight(which = mode === 'story' ? nightNo : 'custom') {
   showPause(false);
   show('game');
   sfx.humOn();
-  if (mode === 'story') startCall(nightNo);
   dirty = true;
   wakeLoop();   // start the game loop (main.js); it stops by itself when the night ends
 }
@@ -547,7 +490,6 @@ function startNight(which = mode === 'story' ? nightNo : 'custom') {
 // ---------- how a night ends ----------
 function win() {
   G.over = true;
-  endCall();
   sfx.humOff();
   sfx.chime();
   if (mode === 'story') {
@@ -578,7 +520,6 @@ function win() {
 // it got you some other way. `dark` is true when the power had run out.
 function lose(c, side = null, dark = false) {
   G.over = true;
-  endCall();
   sfx.humOff();
   sfx.scream();
   const when = clockLabel(G.t);

@@ -153,10 +153,12 @@ pre [class*="c-"] { font-weight: 600; }
 /* ---------- title ---------- */
 .title { display: flex; flex-direction: column; gap: 18px; padding-block: 24px; }
 .title .tag-line { font-size: 16px; max-width: 46ch; }
-/* "In this building since day 1" under the big title, in the display font. */
-.title .line-tag { font-family: var(--font-display); font-size: clamp(20px, 5vw, 30px); letter-spacing: .14em; color: var(--dim); margin-top: -10px; text-wrap: balance; }
 .trio { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .trio .icon { font-size: 16px; }
+/* A group's name ("In this building since day 1"), over its faces on the title and its cards on the
+   custom night screen. grid-column: 1 / -1 stretches it across the whole row of cards. */
+.title-groups { display: flex; flex-direction: column; gap: 8px; }
+.group-name { color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; grid-column: 1 / -1; text-wrap: balance; }
 .menu { display: flex; flex-wrap: wrap; gap: 10px; }
 /* The row of story night buttons; the locked ones are greyed out. */
 .menu.nights button { padding: 6px 12px; font-size: 12px; }
@@ -208,12 +210,6 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .hud { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; font-variant-numeric: tabular-nums; }
 .clock { font-family: var(--font-display); font-size: 44px; line-height: 1; }
 .night-tag { color: var(--dim); font-size: 11px; letter-spacing: .16em; }
-/* The phone call's subtitles, under the HUD. */
-.call { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); background: var(--fg-soft); }
-.call-who { color: var(--dim); font-size: 11px; letter-spacing: .16em; flex: none; }
-.call-who::before { content: "\25CF  "; color: var(--fg); animation: blink 1s steps(2) infinite; }
-.call-line { flex: 1; min-width: 0; font-size: 13px; }
-.call button { flex: none; padding: 5px 10px; font-size: 11px; }
 .meter { display: flex; align-items: baseline; gap: 8px; font-size: 13px; letter-spacing: .06em; }
 .meter .lab { color: var(--dim); font-size: 11px; letter-spacing: .14em; }
 .meter b { font-family: var(--font-display); font-size: 30px; font-weight: 400; min-width: 4ch; text-align: right; }
@@ -333,5 +329,5 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 }
 /* Some players turn on "reduce motion" in their system settings; respect it by switching off shaking and blinking. */
 @media (prefers-reduced-motion: reduce) {
-  .shake, .rec::before, .call-who::before, .blink, .warn { animation: none; }
+  .shake, .rec::before, .blink, .warn { animation: none; }
 }

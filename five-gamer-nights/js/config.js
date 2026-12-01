@@ -90,12 +90,14 @@ const PUPPET_DELAY = 4.5;    // seconds from the box running out to the Puppet g
 //   echo        how loud an echo repeats it (0 none)
 //   vol         how loud the voice plays
 // (vol was 1.3; the owner found it "a tad loud", so it went down about a third.)
+// KEEP pitch AT 1 AND wobble AT 0 for every voice (on request): the owner sets each recording's pitch
+// themselves before sending it (Freddy is already 4 semitones down) and doesn't want it changed.
+// Freddy used to play at 0.9, the Puppet at 0.96, and Bonnie and Chica wobbled.
 const VOICE_FX = { low: 220, high: 3600, crunch: 0.35, hiss: 0.02, pitch: 1, wobble: 0, echo: 0, vol: 0.9 };
 const VOICE_STYLE = {
-  fre:  { pitch: 0.9, crunch: 0.45 },              // Freddy: deeper and heavier
-  bon:  { wobble: 25 },                            // Bonnie: a zany, wavering voice
-  chi:  { wobble: 12, high: 3200 },                // Chica: a bit wobbly and muffled
+  fre:  { low: 60, crunch: 0.45 },                 // Freddy: heavier, and his deep voice isn't cut off
+  bon:  {},                                        // Bonnie: the plain speaker
+  chi:  { high: 3200 },                            // Chica: a bit muffled
   fox:  { crunch: 0.7, hiss: 0.035 },              // Foxy: the most broken speaker of the lot
-  pup:  { echo: 0.45, crunch: 0.2, pitch: 0.96 },  // the Puppet: far away, with an echo
-  call: { low: 380, high: 3000, crunch: 0.15, hiss: 0.015, vol: 0.85 },  // the phone calls: a phone line
+  pup:  { echo: 0.45, crunch: 0.2 },               // the Puppet: far away, with an echo
 };

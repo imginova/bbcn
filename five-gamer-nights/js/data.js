@@ -1,8 +1,7 @@
 /* =====================================================================
-   data.js: the WORLD. Rooms, cameras, the characters, the story nights,
-   the phone calls and the ready-made challenges. Only descriptions
-   here, no rules: game.js reads these to know where things are and
-   what they're called.
+   data.js: the WORLD. Rooms, cameras, the characters, the story nights
+   and the ready-made challenges. Only descriptions here, no rules:
+   game.js reads these to know where things are and what they're called.
    ===================================================================== */
 
 // ---------- rooms and cameras ----------
@@ -59,60 +58,27 @@ const PUPPET = {
 // NEW CHARACTERS GO AT THE END, so levels saved by older versions still line up.
 const SETUP = [FREDDY, BONNIE, CHICA, FOXY, PUPPET];
 
+// The groups the characters belong to, shown as a heading over their faces on the title and over
+// their cards on the custom night screen. "In this building since day 1" is the owner's name for these
+// five (not a tagline for the game). Later groups (the salvage locations' animatronics) go after it.
+const GROUPS = [
+  { name: 'In this building since day 1', members: [FREDDY, BONNIE, CHICA, FOXY, PUPPET] },
+];
+
 // lv({ fre: 10, bon: 5 }) turns a list of levels by id into the full list, with 0 for everyone else.
 const lv = byId => SETUP.map(c => byId[c.id] || 0);
 const everyone = level => lv(Object.fromEntries(SETUP.map(c => [c.id, level])));
 
 // ---------- the story: Nights 1 to 5 ----------
-// Played in order. Each night sets everyone's level (like a challenge you can't change) and starts
-// with a phone call that explains what's new. After Night 5 come the salvage locations (on their way).
+// Played in order. Each night sets everyone's level (like a challenge you can't change). There are no
+// phone calls (the owner took them out: players know how this works). After Night 5 come the salvage
+// locations (on their way).
 const NIGHTS = [
   lv({ bon: 2, chi: 2, pup: 1 }),                              // Night 1: Bonnie, Chica and the music box
   lv({ bon: 4, chi: 4, fox: 3, pup: 3 }),                      // Night 2: Foxy wakes up
   lv({ fre: 3, bon: 6, chi: 6, fox: 5, pup: 5 }),              // Night 3: Freddy joins in
   lv({ fre: 6, bon: 9, chi: 9, fox: 8, pup: 7 }),              // Night 4
   lv({ fre: 10, bon: 12, chi: 12, fox: 11, pup: 10 }),         // Night 5
-];
-
-// The phone call at the start of each night. Each call is a list of lines, shown one at a time as
-// subtitles. If its recording exists (call_night1, call_night2... in voice/, see VOICE-SCRIPT.md), it
-// plays too, and the lines are spread over its length. Without one, each line stays up long enough
-// to read.
-const CALLS = [
-  [
-    'Hey hey! Welcome to your first night. Yeah, this building has been here since day one.',
-    'The band still walks around at night. Totally normal. Probably a gamer thing.',
-    'Bonnie likes the left door. Shut it and KEEP it shut until you hear him bonk off. He\'s stubborn.',
-    'Chica goes for the right door... usually. Sometimes she cuts across to the left. Watch the cams.',
-    'Oh, and the music box on CAM 7. Tap Wind now and then. Trust me on that one.',
-    'Doors, cams and the flashlight all eat power, so don\'t go crazy. Good luck, gamer!',
-  ],
-  [
-    'Hey, you made it! Night two. Easy mode is over.',
-    'Foxy is awake now. He\'s in Pirate Cove, CAM 3. Shine your flashlight on the curtain to push him back.',
-    'If he makes a run for it, slam the left door. He\'ll bang on it, and that costs power.',
-    'Keep winding that music box. I can\'t stress that enough.',
-    'Alright, I\'m gonna go play some ranked. Later!',
-  ],
-  [
-    'Night three! Okay, the big guy is up. Freddy.',
-    'Listen for the laugh. It comes from the side he\'s heading to, and it gets louder as he gets closer.',
-    'Here\'s the thing: the door doesn\'t stop him. It just slows him down. He WILL get in.',
-    'When he\'s in the office, put the mask on and keep it on till he leaves. Don\'t ask me why that works.',
-    'Anyway. GG, see you tomorrow. Hopefully.',
-  ],
-  [
-    'Uh, hey. Night four. They\'ve been really... active lately.',
-    'Quick tips: Bonnie needs the door shut longer than you think. Chica fakes left. Foxy hates the light.',
-    'And Freddy? Shut the door to buy time, then mask up. Don\'t panic.',
-    'If I don\'t call tomorrow... it\'s probably just lag.',
-  ],
-  [
-    '...Hello? Hello hello? Final night.',
-    'No tips tonight. You know the controls. You\'ve got the skills.',
-    'Just survive till six. For the high score.',
-    '...Is that a laugh I hear on my end? Uh. Gotta go!',
-  ],
 ];
 
 // ---------- challenges (custom night) ----------

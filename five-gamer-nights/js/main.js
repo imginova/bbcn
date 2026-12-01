@@ -63,7 +63,9 @@ window.fiveGamer = {
 // Start everything: build the custom night cards, set the sound button and show the title.
 // (The loop doesn't start yet: startNight in game.js wakes it when a night begins.)
 function boot() {
-  $('titleTags').innerHTML = SETUP.map(c => iconHtml(c)).join('');   // the row of character faces on the title
+  // On the title, each group (GROUPS in data.js) with its name over a row of its characters' faces.
+  $('titleTags').innerHTML = GROUPS.map(g =>
+    `<p class="group-name">${g.name}</p><p class="trio" aria-hidden="true">${g.members.map(c => iconHtml(c)).join('')}</p>`).join('');
   buildSetup();
   renderMute();
   show('title');

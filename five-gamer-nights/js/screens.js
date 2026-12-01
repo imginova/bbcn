@@ -64,7 +64,7 @@ function whoHtml(i) {
 // the level picker after a custom night.
 function leaveNight() {
   hideScare();
-  if (G) { G.over = true; endCall(); sfx.humOff(); }
+  if (G) { G.over = true; sfx.humOff(); }
   show(mode === 'story' ? 'title' : 'setup');
 }
 
@@ -149,7 +149,10 @@ function winNext() {
 // The `...${}...` strings are "template literals": ${something} drops a value into the text.
 let hoverCard = -1;   // the card the mouse is over (-1: none, so the info box shows the selected one)
 function buildSetup() {
-  $('rows').innerHTML = SETUP.map((c, i) => `
+  // One card per character, `i` being its place in SETUP (and in `levels`).
+  const card = c => {
+    const i = SETUP.indexOf(c);
+    return `
     <div class="lvrow" data-i="${i}">
       <small class="kills" id="kills${i}"></small>
       ${iconHtml(c, ' big')}
@@ -159,7 +162,10 @@ function buildSetup() {
         <b class="lv" id="lv${i}"></b>
         <button type="button" class="step" data-i="${i}" data-d="1" aria-label="Raise ${c.name} level">+</button>
       </span>
-    </div>`).join('');
+    </div>`;
+  };
+  // Each group (GROUPS in data.js) gets its name as a heading across the grid, then its cards.
+  $('rows').innerHTML = GROUPS.map(g => `<p class="group-name">${g.name}</p>` + g.members.map(card).join('')).join('');
   // The challenge buttons, each with the points it's worth. The empty <span class="tick"> gets its ✓
   // in renderSetup() once that challenge is beaten.
   $('presets').innerHTML = '<span class="lab" id="presetsLab">Challenges</span>' +
@@ -168,7 +174,8 @@ function buildSetup() {
 
 // Update the numbers, score and selected card on the custom night screen.
 function renderSetup() {
-  document.querySelectorAll('.lvrow').forEach((row, i) => {
+  document.querySelectorAll('.lvrow').forEach(row => {
+    const i = Number(row.dataset.i);   // its place in SETUP (the cards are in group order)
     row.classList.toggle('sel', i === sel);
     row.classList.toggle('off', levels[i] === 0);
   });

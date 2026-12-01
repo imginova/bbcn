@@ -47,9 +47,9 @@
     <section id="scr-title" class="title">
       <p class="eyebrow">Night guard · 12 AM to 6 AM</p>
       <h1>FIVE GAMER NIGHTS</h1>
-      <p class="line-tag">In this building since day 1</p>
       <p class="tag-line">Two doors, a flashlight, a mask and a battery that never lasts. The band still walks around at night, and every one of them plays by its own rules.</p>
-      <p class="trio" id="titleTags" aria-hidden="true"></p>
+      <!-- Each group of characters: its name, then their faces. Filled by boot() in main.js. -->
+      <div class="title-groups" id="titleTags"></div>
       <div class="menu">
         <button id="btnContinue" type="button" class="primary">Start: Night 1 <kbd>Enter</kbd></button>
         <button id="btnPlay" type="button">Custom night</button>
@@ -58,7 +58,7 @@
       <!-- One button per story night, filled by renderTitle() in screens.js. -->
       <div class="menu nights" id="nightPicker"></div>
       <p class="keys" id="salvageNote" hidden>Week complete! The salvage locations are on their way.</p>
-      <p class="keys">Turn sound on: they warn you with sounds first, and the phone guy has tips.</p>
+      <p class="keys">Turn sound on: they warn you with sounds first.</p>
       <p class="keys">An unofficial fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's.</p>
     </section>
 
@@ -91,13 +91,6 @@
         <div><div class="night-tag" id="nightTag">NIGHT 1</div><div class="clock" id="clock">12:00 AM</div></div>
         <div class="meter"><span class="lab">POWER</span><b id="pw">100%</b><span class="bars" id="pwbar"></span></div>
         <div class="meter"><span class="lab">USAGE</span><span class="bars" id="usage"></span></div>
-      </div>
-
-      <!-- The phone call at the start of a story night: its subtitles, and a button to hang up. -->
-      <div class="call" id="call" hidden>
-        <span class="call-who">PHONE</span>
-        <span class="call-line" id="callLine"></span>
-        <button id="btnMuteCall" type="button">Mute call <kbd>X</kbd></button>
       </div>
 
       <div class="viewport" id="viewport">
@@ -149,7 +142,7 @@
         <button id="btnFlash" type="button" class="hold"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stFlash">HOLD</span></button>
         <button id="btnMask" type="button"><span>Mask<kbd>W</kbd></span><span class="state" id="stMask">OFF</span></button>
       </div>
-      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–7 cameras · W: mask in the office, wind on CAM 7 · X mutes the call · P pauses · M sound</p>
+      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–7 cameras · W: mask in the office, wind on CAM 7 · P pauses · M sound</p>
 
       <div class="overlay" id="pause" hidden>
         <h2>PAUSED</h2>
@@ -198,7 +191,7 @@
   <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="howtoTitle">
     <h2 id="howtoTitle">HOW TO PLAY</h2>
     <ul>
-      <li>Survive from 12 AM to 6 AM. Each hour lasts 30 real seconds. Story mode is Nights 1 to 5, each a little harder, and each starts with a phone call with tips. The custom night lets you set everyone's level yourself.</li>
+      <li>Survive from 12 AM to 6 AM. Each hour lasts 30 real seconds. Story mode is Nights 1 to 5, each a little harder. The custom night lets you set everyone's level yourself.</li>
       <li>The monitor, each closed door and the flashlight each use the same amount of power. The mask is free. If the power runs out, everything shuts off and Freddy finds you in the dark.</li>
       <li>The flashlight lights up the area around your mouse pointer (hold F or the right mouse button). It works in the office, in the doorways and on the cameras. The doorways are dark: without the light you only see glowing eyes.</li>
       <li><b class="c-fre">Freddy</b> walks down either hall and laughs each time he moves: the side of the laugh is the door he's heading to, and the louder it is, the closer he is. A shut door only <b>slows him down</b> (you'll hear him rattling it). Once he's in your office, put the mask on and keep it on until he leaves.</li>
@@ -216,7 +209,6 @@
         <tr><td>Flashlight</td><td>Hold F or the right mouse button (or hold the Flashlight button) and point with the mouse</td></tr>
         <tr><td>Mask</td><td>W in the office, or the Mask button (not with the monitor up)</td></tr>
         <tr><td>Wind the music box</td><td>W or the Wind button while on CAM 7</td></tr>
-        <tr><td>Mute the phone call</td><td>X, or the Mute call button</td></tr>
         <tr><td>Pause</td><td>P or Esc</td></tr>
         <tr><td>Sound</td><td>M, or the button at the top</td></tr>
       </table>
@@ -232,11 +224,11 @@
 -->
 <script src="js/helpers.js"></script>  <!-- tiny tools: $, store, pick, rand, byLevel -->
 <script src="js/config.js"></script>   <!-- numbers to tweak: power, timing, difficulty, the voice filter -->
-<script src="js/data.js"></script>     <!-- rooms, cameras, the characters, the nights, the calls, the challenges -->
+<script src="js/data.js"></script>     <!-- rooms, cameras, the characters, the nights, the challenges -->
 <script src="js/voices.js"></script>   <!-- the voice recordings, packed by tools/pack-voices (don't edit) -->
 <script src="js/sound.js"></script>    <!-- every sound effect, and the voice player -->
 <script src="js/art.js"></script>      <!-- ASCII pictures and the tools that draw them -->
-<script src="js/game.js"></script>     <!-- the rules: moving, doors, power, calls, winning, losing -->
+<script src="js/game.js"></script>     <!-- the rules: moving, doors, power, winning, losing -->
 <script src="js/render.js"></script>   <!-- draws the night onto the screen -->
 <script src="js/screens.js"></script>  <!-- switching screens, title, custom night, how to play -->
 <script src="js/input.js"></script>    <!-- mouse and keyboard controls -->

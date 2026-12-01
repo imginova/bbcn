@@ -2,20 +2,19 @@
 
 Every voice line the game looks for, with the file name to save it under. Record on anything (phone or PC), in **mp3, m4a, wav or ogg**, and send the files over. They go in the `voice/` folder and get packed into the game (see "How a recording gets into the game" at the bottom).
 
-You don't have to record everything. **A line that isn't recorded yet still works:** a phone call shows as subtitles only, Freddy laughs with a made-up "ho-ho-ho", and a death just has no voice.
+You don't have to record everything. **A line that isn't recorded yet still works:** Freddy laughs with a made-up "ho-ho-ho", and a death just has no voice. There are no phone calls (you took them out: players know how this works).
 
-Every recording plays through an **"old animatronic speaker" filter** (tinny, a bit crunchy, a little static), so you can record in your normal voice. Each character's speaker is a bit different (`VOICE_STYLE` in `js/config.js`):
+Every recording plays through an **"old animatronic speaker" filter** (tinny, a bit crunchy, a little static). **The filter never changes your pitch or speed:** each line plays at exactly the pitch you sent it (you set that yourself, like Freddy at 4 semitones down). Each character's speaker is a bit different (`VOICE_STYLE` in `js/config.js`):
 
 | Who | How their speaker sounds |
 |---|---|
-| Freddy | Deeper and slower, extra crunch |
-| Bonnie | A zany, wavering voice |
-| Chica | A bit wobbly and muffled |
+| Freddy | Extra crunch, and the speaker keeps his lowest notes |
+| Bonnie | The plain speaker |
+| Chica | A bit muffled |
 | Foxy | The most broken speaker of the lot |
 | The Puppet | Far away, with an echo |
-| Phone calls | A phone line (thin, light static) |
 
-Tell Claude "more crunchy", "less echo", "Freddy deeper" and so on, and it can change them.
+Tell Claude "more crunchy", "less echo" and so on, and it can change them.
 
 ## Already recorded (2026-12-01)
 
@@ -28,71 +27,9 @@ Tell Claude "more crunchy", "less echo", "Freddy deeper" and so on, and it can c
 | `fox_kill1.mp3` | Foxy's death line | 5.3 s |
 | `pup_kill1.mp3` | The Puppet's death line | 9.6 s |
 
-The lengths are the raw recordings; Freddy's and the Puppet's play a little longer because their speakers are slowed down.
+Freddy's recordings were already lowered 4 semitones by you before sending; the game plays them as they are.
 
 **More death lines:** add `fre_kill2.mp3`, `fre_kill3.mp3` and so on. When a character has more than one, the game picks one at random each time.
-
-## Still to record: the phone calls
-
-One call at the start of each story night. Say it however you like (ad-libs are fine). The subtitles are spread over your recording's length, so they still line up roughly even if you change some words. If you change a lot, tell Claude the new words so the subtitles match.
-
-### `call_night1.mp3`: Night 1
-
-> Hey hey! Welcome to your first night. Yeah, this building has been here since day one.
->
-> The band still walks around at night. Totally normal. Probably a gamer thing.
->
-> Bonnie likes the left door. Shut it and KEEP it shut until you hear him bonk off. He's stubborn.
->
-> Chica goes for the right door... usually. Sometimes she cuts across to the left. Watch the cams.
->
-> Oh, and the music box on CAM 7. Tap Wind now and then. Trust me on that one.
->
-> Doors, cams and the flashlight all eat power, so don't go crazy. Good luck, gamer!
-
-### `call_night2.mp3`: Night 2
-
-> Hey, you made it! Night two. Easy mode is over.
->
-> Foxy is awake now. He's in Pirate Cove, CAM 3. Shine your flashlight on the curtain to push him back.
->
-> If he makes a run for it, slam the left door. He'll bang on it, and that costs power.
->
-> Keep winding that music box. I can't stress that enough.
->
-> Alright, I'm gonna go play some ranked. Later!
-
-### `call_night3.mp3`: Night 3
-
-> Night three! Okay, the big guy is up. Freddy.
->
-> Listen for the laugh. It comes from the side he's heading to, and it gets louder as he gets closer.
->
-> Here's the thing: the door doesn't stop him. It just slows him down. He WILL get in.
->
-> When he's in the office, put the mask on and keep it on till he leaves. Don't ask me why that works.
->
-> Anyway. GG, see you tomorrow. Hopefully.
-
-### `call_night4.mp3`: Night 4
-
-> Uh, hey. Night four. They've been really... active lately.
->
-> Quick tips: Bonnie needs the door shut longer than you think. Chica fakes left. Foxy hates the light.
->
-> And Freddy? Shut the door to buy time, then mask up. Don't panic.
->
-> If I don't call tomorrow... it's probably just lag.
-
-### `call_night5.mp3`: Night 5
-
-> ...Hello? Hello hello? Final night.
->
-> No tips tonight. You know the controls. You've got the skills.
->
-> Just survive till six. For the high score.
->
-> ...Is that a laugh I hear on my end? Uh. Gotta go!
 
 ## How a recording gets into the game
 

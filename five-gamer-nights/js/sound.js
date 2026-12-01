@@ -9,10 +9,10 @@
       Each effect below (door slam, knock, scream...) is a recipe that
       mixes a few tones and noises. None of them copies a sound or song
       from the real games.
-   2. VOICES: the owner's own recordings (death lines, Freddy's laugh,
-      the phone calls), packed into js/voices.js. sfx.voice() plays one
-      through a made-up "old animatronic speaker", so they sound like
-      they come out of a worn-out robot (see "the voices" below).
+   2. VOICES: the owner's own recordings (death lines and Freddy's laugh),
+      packed into js/voices.js. sfx.voice() plays one through a made-up
+      "old animatronic speaker", so they sound like they come out of a
+      worn-out robot (see "the voices" below).
 
    Everything goes through one "master" volume knob, which is how the
    mute button works.
