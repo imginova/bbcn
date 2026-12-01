@@ -73,12 +73,18 @@ const everyone = level => lv(Object.fromEntries(SETUP.map(c => [c.id, level])));
 // Played in order. Each night sets everyone's level (like a challenge you can't change). There are no
 // phone calls (the owner took them out: players know how this works). After Night 5 come the salvage
 // locations (on their way).
+//   levels  everyone's level at 12 AM
+//   wake    level changes during the night, by hour: { 2: { fox: 1 } } means "at 2 AM Foxy goes to
+//           level 1". Like FNAF, the night gets busier as it goes. The owner asked for every character
+//           to be active on Night 1, at least by the end of it, so the ones that start at 0 wake up later.
 const NIGHTS = [
-  lv({ bon: 2, chi: 2, pup: 1 }),                              // Night 1: Bonnie, Chica and the music box
-  lv({ bon: 4, chi: 4, fox: 3, pup: 3 }),                      // Night 2: Foxy wakes up
-  lv({ fre: 3, bon: 6, chi: 6, fox: 5, pup: 5 }),              // Night 3: Freddy joins in
-  lv({ fre: 6, bon: 9, chi: 9, fox: 8, pup: 7 }),              // Night 4
-  lv({ fre: 10, bon: 12, chi: 12, fox: 11, pup: 10 }),         // Night 5
+  { levels: lv({ bon: 2, chi: 2, pup: 1 }),                    // Night 1: Bonnie, Chica and the music box...
+    wake: { 2: { fox: 1 }, 3: { fre: 2, bon: 3, chi: 3 }, 4: { pup: 2, fox: 2 }, 5: { fre: 3 } } },   // ...then Foxy, then Freddy
+  { levels: lv({ bon: 4, chi: 4, fox: 3, pup: 3 }),            // Night 2: Foxy from the start...
+    wake: { 3: { fre: 2 }, 4: { bon: 5, chi: 5, fox: 4 } } },  // ...and Freddy from 3 AM
+  { levels: lv({ fre: 3, bon: 6, chi: 6, fox: 5, pup: 5 }) },  // Night 3: Freddy from the start
+  { levels: lv({ fre: 6, bon: 9, chi: 9, fox: 8, pup: 7 }) },  // Night 4
+  { levels: lv({ fre: 10, bon: 12, chi: 12, fox: 11, pup: 10 }) },   // Night 5
 ];
 
 // ---------- challenges (custom night) ----------

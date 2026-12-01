@@ -39,14 +39,16 @@ function renderTitle() {
 // The night the big button starts.
 const continueNight = () => Math.min(storyNight, NIGHTS.length);
 
-// The pause panel also lists who is on tonight (level above 0), as small cards. Pointing at one shows
-// how it works in #pauseInfo underneath, like the custom night screen does.
+// The pause panel also lists who is on right now (level above 0), as small cards, at their level right
+// now (on story nights some wake up or get busier later). Pointing at one shows how it works in
+// #pauseInfo underneath, like the custom night screen does.
 function showPause(visible) {
   $('pause').hidden = !visible;
   if (!visible) return;
-  const on = SETUP.map((c, i) => ({ c, i })).filter(({ i }) => tonight[i] > 0);
+  const levelNow = c => G[c.id].level;
+  const on = SETUP.map((c, i) => ({ c, i })).filter(({ c }) => levelNow(c) > 0);
   $('pauseRoster').innerHTML = on.length
-    ? on.map(({ c, i }) => `<div class="mini-card" data-i="${i}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${tonight[i]}</span></div>`).join('')
+    ? on.map(({ c, i }) => `<div class="mini-card" data-i="${i}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${levelNow(c)}</span></div>`).join('')
     : '<p class="dim">Nobody is on tonight.</p>';
   $('pauseInfo').innerHTML = on.length ? '<span class="dim">Point at someone to see how they work.</span>' : '';
   $('btnQuit').textContent = mode === 'story' ? 'Quit to title' : 'Quit to setup';

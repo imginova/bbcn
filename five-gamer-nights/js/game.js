@@ -64,8 +64,9 @@ const MAX_SCORE = SETUP.length * MAX_LEVEL;
 let G = null;        // all the state of the night in progress (built by newGame)
 let dirty = true;    // "something changed, redraw now" (render.js also redraws 15x a second anyway)
 // What kind of night is being played: 'story' (Nights 1 to 5) or 'custom'. `nightNo` is the story
-// night's number, and `tonight` holds tonight's levels (a story night's, or the custom ones).
-let mode = 'custom', nightNo = 0, tonight = levels;
+// night's number, and `tonight` holds tonight's levels at 12 AM (a story night's, or the custom ones).
+// `tonightWake` is a story night's level changes by hour (`wake` in NIGHTS); custom nights have none.
+let mode = 'custom', nightNo = 0, tonight = levels, tonightWake = {};
 
 // The flashlight shines while F, the right mouse button or the Flashlight button is held down.
 let flashKey = false, flashMouse = false, flashButton = false;
@@ -120,6 +121,7 @@ function newGame() {
     powerOut: false, outTimer: 0,
     over: false, paused: false,
     staticUntil: 0,                // camera shows static until this time (milliseconds)
+    hour: 0,                       // the hour on the clock (0 = 12 AM), to spot when a new one starts
 
     // Freddy: `step` counts his laughs on this trip and `side` is the door he's heading for. At the
     // door, `push` is how far he's got pushing through it; `inside` means he's in your office, where
@@ -142,6 +144,9 @@ function newGame() {
 function update(dt) {
   G.t += dt;
   if (G.t >= HOUR_SECONDS * NIGHT_HOURS) return win();   // made it to 6 AM
+  // A new hour on the clock: on story nights, some characters wake up or get busier (see wakeUp).
+  const hour = Math.floor(G.t / HOUR_SECONDS);
+  if (hour !== G.hour) { G.hour = hour; wakeUp(hour); }
 
   updatePuppet(dt);   // the music box keeps unwinding even in a power-out
   if (G.over) return;
@@ -159,6 +164,15 @@ function update(dt) {
     if (G.over || G.powerOut) return;
     step(dt);
   }
+}
+
+// At the start of hour `hour`, change the levels the night's `wake` list says to, like { fox: 1 }:
+// someone at level 0 starts moving from then on, and anyone already moving gets busier. A level is just
+// a number in G (G.fox.level...), so each character's own update picks the new one up straight away.
+// Object.entries turns { fox: 1, fre: 2 } into [['fox', 1], ['fre', 2]].
+function wakeUp(hour) {
+  for (const [id, level] of Object.entries(tonightWake[hour] || {})) G[id].level = level;
+  dirty = true;
 }
 
 // How many things are using power right now (0 to 4): the monitor, each closed door and the flashlight.
@@ -471,11 +485,13 @@ function startNight(which = mode === 'story' ? nightNo : 'custom') {
   if (which === 'custom') {
     mode = 'custom';
     tonight = levels;
+    tonightWake = {};
     store.set('levels', levels);
   } else {
     mode = 'story';
     nightNo = which;
-    tonight = NIGHTS[which - 1];
+    tonight = NIGHTS[which - 1].levels;
+    tonightWake = NIGHTS[which - 1].wake || {};
   }
   flashKey = flashMouse = flashButton = false;
   newGame();
