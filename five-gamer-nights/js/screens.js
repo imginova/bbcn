@@ -39,14 +39,16 @@ function renderTitle() {
 // The night the big button starts.
 const continueNight = () => Math.min(storyNight, NIGHTS.length);
 
-// The pause panel also lists who is on tonight (level above 0), as small cards. Pointing at one shows
-// how it works in #pauseInfo underneath, like the custom night screen does.
+// The pause panel also lists who is on right now (level above 0), as small cards, at their level right
+// now (on story nights some wake up or get busier later). Pointing at one shows how it works in
+// #pauseInfo underneath, like the custom night screen does.
 function showPause(visible) {
   $('pause').hidden = !visible;
   if (!visible) return;
-  const on = SETUP.map((c, i) => ({ c, i })).filter(({ i }) => tonight[i] > 0);
+  const levelNow = c => G[c.id].level;
+  const on = SETUP.map((c, i) => ({ c, i })).filter(({ c }) => levelNow(c) > 0);
   $('pauseRoster').innerHTML = on.length
-    ? on.map(({ c, i }) => `<div class="mini-card" data-i="${i}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${tonight[i]}</span></div>`).join('')
+    ? on.map(({ c, i }) => `<div class="mini-card" data-i="${i}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${levelNow(c)}</span></div>`).join('')
     : '<p class="dim">Nobody is on tonight.</p>';
   $('pauseInfo').innerHTML = on.length ? '<span class="dim">Point at someone to see how they work.</span>' : '';
   $('btnQuit').textContent = mode === 'story' ? 'Quit to title' : 'Quit to setup';
@@ -64,7 +66,7 @@ function whoHtml(i) {
 // the level picker after a custom night.
 function leaveNight() {
   hideScare();
-  if (G) { G.over = true; endCall(); sfx.humOff(); }
+  if (G) { G.over = true; sfx.humOff(); }
   show(mode === 'story' ? 'title' : 'setup');
 }
 
@@ -149,7 +151,10 @@ function winNext() {
 // The `...${}...` strings are "template literals": ${something} drops a value into the text.
 let hoverCard = -1;   // the card the mouse is over (-1: none, so the info box shows the selected one)
 function buildSetup() {
-  $('rows').innerHTML = SETUP.map((c, i) => `
+  // One card per character, `i` being its place in SETUP (and in `levels`).
+  const card = c => {
+    const i = SETUP.indexOf(c);
+    return `
     <div class="lvrow" data-i="${i}">
       <small class="kills" id="kills${i}"></small>
       ${iconHtml(c, ' big')}
@@ -159,7 +164,10 @@ function buildSetup() {
         <b class="lv" id="lv${i}"></b>
         <button type="button" class="step" data-i="${i}" data-d="1" aria-label="Raise ${c.name} level">+</button>
       </span>
-    </div>`).join('');
+    </div>`;
+  };
+  // Each group (GROUPS in data.js) gets its name as a heading across the grid, then its cards.
+  $('rows').innerHTML = GROUPS.map(g => `<p class="group-name">${g.name}</p>` + g.members.map(card).join('')).join('');
   // The challenge buttons, each with the points it's worth. The empty <span class="tick"> gets its ✓
   // in renderSetup() once that challenge is beaten.
   $('presets').innerHTML = '<span class="lab" id="presetsLab">Challenges</span>' +
@@ -168,7 +176,8 @@ function buildSetup() {
 
 // Update the numbers, score and selected card on the custom night screen.
 function renderSetup() {
-  document.querySelectorAll('.lvrow').forEach((row, i) => {
+  document.querySelectorAll('.lvrow').forEach(row => {
+    const i = Number(row.dataset.i);   // its place in SETUP (the cards are in group order)
     row.classList.toggle('sel', i === sel);
     row.classList.toggle('off', levels[i] === 0);
   });

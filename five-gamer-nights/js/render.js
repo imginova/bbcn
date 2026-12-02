@@ -45,11 +45,6 @@ function renderGame(now) {
   beam.style.setProperty('--x', aim.x + 'px');
   beam.style.setProperty('--y', aim.y + 'px');
 
-  // The phone call's subtitles, and its Mute call button.
-  const C = G.call;
-  $('call').hidden = !C;
-  if (C) $('callLine').textContent = C.lines[C.line || 0];
-
   // ----- buttons -----
   const off = !powered();
   for (const [side, btn, label] of [['L', 'btnL', 'stL'], ['R', 'btnR', 'stR']]) {

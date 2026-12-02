@@ -35,7 +35,6 @@ onClick('btnR', () => toggleDoor('R'));
 onClick('btnCam', toggleCam);
 onClick('btnMask', toggleMask);
 onClick('btnWind', windBox);
-onClick('btnMuteCall', endCall);
 onClick('btnResume', () => setPaused(false));
 onClick('btnQuit', () => { showPause(false); leaveNight(); });
 onClick('btnAgainWin', winNext);
@@ -235,7 +234,6 @@ document.addEventListener('keydown', e => {
     else if (k === 'w') { if (G.cam) windBox(); else toggleMask(); }
     // 1 to 7 pick a camera. /^[1-7]$/ means "exactly one digit from 1 to 7".
     else if (/^[1-7]$/.test(k)) setCam(CAM_ORDER[Number(k) - 1]);
-    else if (k === 'x') endCall();   // hang up the phone call
     else if (k === 'h') openHowto();
 
   } else if (currentScreen === 'win') {
