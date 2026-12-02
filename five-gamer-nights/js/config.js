@@ -89,11 +89,11 @@ const PUPPET_DELAY = 4.5;    // seconds from the box running out to the Puppet g
 //   wobble      how much the pitch wavers, like a worn-out tape (in cents; 100 = a semitone)
 //   echo        how loud an echo repeats it (0 none)
 //   vol         how loud the voice plays
-// (vol was 1.3; the owner found it "a tad loud", so it went down about a third.)
+// (vol was 1.3; the owner found it "a tad loud", so it went to 0.9; then "still too loud", so 0.5.)
 // KEEP pitch AT 1 AND wobble AT 0 for every voice (on request): the owner sets each recording's pitch
 // themselves before sending it (Freddy is already 4 semitones down) and doesn't want it changed.
 // Freddy used to play at 0.9, the Puppet at 0.96, and Bonnie and Chica wobbled.
-const VOICE_FX = { low: 220, high: 3600, crunch: 0.35, hiss: 0.02, pitch: 1, wobble: 0, echo: 0, vol: 0.9 };
+const VOICE_FX = { low: 220, high: 3600, crunch: 0.35, hiss: 0.02, pitch: 1, wobble: 0, echo: 0, vol: 0.5 };
 const VOICE_STYLE = {
   fre:  { low: 60, crunch: 0.45 },                 // Freddy: heavier, and his deep voice isn't cut off
   bon:  {},                                        // Bonnie: the plain speaker

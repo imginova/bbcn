@@ -240,6 +240,24 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .cam-pane { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; }
 .feed { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .feed-head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; letter-spacing: .12em; }
+/* The camera picture is 60 x 16 characters, in a smaller font than the office (0.68 of it), so it takes
+   about as much room as the old 40 x 11 one did, with more detail (like ASCII FNAF: Line 2). */
+#feed { font-size: calc(var(--art) * 0.68); }
+/* The rooms on camera: dark violet walls and floors, so the characters stand out, with neon signs,
+   flickering lamps and colored curtains. The halls get darker the further away they are. */
+.room { color: #57508a; }
+.wall { color: #5d5690; } .wall1 { color: #514a80; } .wall2 { color: #3d3866; } .wall3 { color: #2c2850; }
+.floor { color: #2e2a4f; }
+.lamp { color: #fff3c4; text-shadow: 0 0 8px #ffe9a0; }
+.exit { color: #ff4466; text-shadow: 0 0 6px #ff4466; }
+.sign { color: #ff5fd2; text-shadow: 0 0 6px #ff5fd2; }
+.party { color: #ffb347; }
+.poster { color: #8f86cc; }
+.screen { color: #46e0c8; text-shadow: 0 0 5px #46e0c8; }
+.curtain { color: #9a2c4e; }        /* the show stage's red velvet curtains */
+.cove-curtain { color: #6a46b8; }   /* Pirate Cove's starry purple curtain */
+.flicker { animation: flicker 4s steps(1) infinite; }
+@keyframes flicker { 0%, 61%, 66%, 100% { opacity: 1; } 62%, 65% { opacity: .25; } 63% { opacity: .9; } 90% { opacity: .5; } 91% { opacity: 1; } }
 .rec { color: var(--danger); }
 .rec::before { content: "\25CF  "; animation: blink 1.2s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -297,8 +315,8 @@ button:disabled { opacity: .35; cursor: not-allowed; }
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   text-align: center;
 }
-/* The jumpscare drawings are small, so they're shown big: about 2.2 times the usual size. */
-#scareArt { font-size: min(5.4vw, 6.4vh); line-height: 1.1; text-shadow: 0 0 10px currentColor; }
+/* The jumpscare drawings (up to about 36 wide and 16 tall) are sized to fill most of the screen. */
+#scareArt { font-size: min(3.8vw, 3.4vh); line-height: 1.1; text-shadow: 0 0 10px currentColor; }
 #scareMsg { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #scareMsg h2 { color: var(--danger); }
 .shake { animation: shake .07s linear infinite; }
@@ -329,5 +347,5 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 }
 /* Some players turn on "reduce motion" in their system settings; respect it by switching off shaking and blinking. */
 @media (prefers-reduced-motion: reduce) {
-  .shake, .rec::before, .blink, .warn { animation: none; }
+  .shake, .rec::before, .blink, .warn, .flicker { animation: none; }
 }
