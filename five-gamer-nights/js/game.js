@@ -137,8 +137,30 @@ function newGame() {
     fox: { level: levelOf(FOXY), phase: 'cove', stage: 0, timer: FOXY_INTERVAL * rand(0.7, 1.3), runT: 0, flashT: 0 },
     // The Puppet's music box: how wound it is (percent), and the countdown once it's empty.
     pup: { level: levelOf(PUPPET), wind: 100, out: false, outTimer: 0, warnT: 0 },
+    // How Freddy, Bonnie and Chica are posed on camera: { bon: { room: 'stage', i: 1 }, ... }.
+    poses: {},
   };
+  updatePoses();
 }
+
+// ---------- camera poses (only for looks) ----------
+// Each time Freddy, Bonnie or Chica walks into a room, they pick one of their poses for that room at
+// random (POSES in art.js) and keep it until they leave, so the camera picture doesn't flicker
+// between poses. This never changes what anyone does: it's only how they look on camera.
+// (At a door their "room" is 'L' or 'R', which has no poses, so they pick again when they come back.)
+function updatePoses() {
+  for (const [id, room] of [['fre', freddyRoom()], ['bon', G.bon.route[G.bon.step]], ['chi', G.chi.route[G.chi.step]]]) {
+    const p = G.poses[id];
+    if (p && p.room === room) continue;
+    const list = POSES[id][room] || [];
+    G.poses[id] = { room, i: Math.floor(Math.random() * list.length) };
+  }
+}
+// The pose someone is in on camera `room` (the first one if they haven't picked yet).
+const poseOf = (id, room) => {
+  const p = G.poses[id];
+  return POSES[id][room][p && p.room === room ? p.i : 0];
+};
 
 // ---------- the main rule loop ----------
 function update(dt) {
@@ -164,6 +186,7 @@ function update(dt) {
     if (G.over || G.powerOut) return;
     step(dt);
   }
+  updatePoses();   // anyone who just walked into a room picks how they're posed there
 }
 
 // At the start of hour `hour`, change the levels the night's `wake` list says to, like { fox: 1 }:
