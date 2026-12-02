@@ -55,8 +55,11 @@ const FREDDY_SHUT_SLOW = 0.33;
 const MASK_HOLD = 2.0;
 
 // ---------- Bonnie and Chica ----------
-const BONNIE_INTERVAL = 5;   // seconds between their chances to move a room closer
-const CHICA_INTERVAL = 6;    // (Chica's route is a room shorter, so she moves a little less often)
+// Seconds between their chances to move a room closer. Bonnie's was 5 when his route had 4 rooms to walk
+// through; without the arcade it has 3, so his chances come a third further apart (20 / 3 s) and a trip
+// to your door takes as long as before (no challenge got harder).
+const BONNIE_INTERVAL = 20 / 3;
+const CHICA_INTERVAL = 6;
 // Bonnie is stubborn: the left door has to STAY shut this long before he gives up and goes back.
 // Open it sooner and he's still standing there.
 const bonnieHold = level => byLevel(level, 2.5, 4.0);

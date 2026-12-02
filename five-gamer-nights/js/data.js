@@ -36,7 +36,9 @@ const FREDDY = {
 const BONNIE = {
   id: 'bon', name: 'Bonnie', where: 'LEFT DOOR',
   desc: 'Walks down the west side to the left door. Shut it, and keep it shut until you hear him bonk off: he\'s stubborn, so that takes a few seconds. Open it too soon and he\'s still there.',
-  route: ['stage', 'dining', 'arcade', 'whall', 'L'],   // the last step is the doorway he ends up at
+  // The last step is the doorway he ends up at. He used to go through the arcade (CAM 6) too; on request
+  // (2026-12-02: "have left door animatronics not go to the arcade") he goes straight to the west hall.
+  route: ['stage', 'dining', 'whall', 'L'],
 };
 const CHICA = {
   id: 'chi', name: 'Chica', where: 'RIGHT DOOR (MOSTLY)',

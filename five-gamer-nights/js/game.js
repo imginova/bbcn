@@ -289,7 +289,7 @@ const doorOf = W => W.route[W.route.length - 1];
 // sounds like she's on the right until she actually crosses over (the fake-out).
 const stepSide = W => {
   const room = W.route[W.step];
-  if (room === 'whall' || room === 'L' || room === 'arcade') return 'L';
+  if (room === 'whall' || room === 'L') return 'L';
   if (room === 'ehall' || room === 'R') return 'R';
   return W === G.bon ? 'L' : 'R';
 };

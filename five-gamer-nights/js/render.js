@@ -167,9 +167,7 @@ function renderFeed(now) {
     let standing = 0;
     for (const [id, pose] of posed) {
       if (pose.hall) inHall(g, room, pose.hall, SPRITES[id].cam, 'c-' + id, [0, 15, -15][standing++]);
-      else sprite(g, ...pose.at, pose.look, pose.cls || 'c-' + id);
-      for (const [r, c, words] of pose.text || []) write(g, r, c, words, 'screen blink');
-    }
+      else sprite(g, ...pose.at, pose.look, pose.cls || 'c-' + id);    }
     // Foxy: peeking out of Pirate Cove, half out, gone, or running down the West Hall.
     // While the light is on the cove he glows ("shone").
     const X = G.fox;
