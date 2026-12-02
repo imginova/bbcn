@@ -83,7 +83,7 @@ function renderOffice() {
 }
 
 // Is the flashlight on Freddy while he's in your office? Anywhere down the middle of him counts.
-const freddyLit = () => [2, 5, 8, 10].some(r => [5, 9, 13].some(c => beamOn(FREDDY_SPOT[0] + r, FREDDY_SPOT[1] + c)));
+const freddyLit = () => [2, 5, 8, 10].some(r => [6, 10, 14].some(c => beamOn(FREDDY_SPOT[0] + r, FREDDY_SPOT[1] + c)));
 
 // Whoever is in the office, drawn on top of it.
 function drawVisitors(g) {
@@ -97,8 +97,7 @@ function drawVisitors(g) {
       sprite(g, r, c, body, 'c-fre lit-up');
     } else {
       sprite(g, r, c, [...body], 'sil');   // [...body] is a copy without the accent colors
-      write(g, r + 4, c + 7, 'O', 'acc-blue door-eyes');
-      write(g, r + 4, c + 11, 'O', 'acc-blue door-eyes');
+      for (const [er, ec] of body.eyes) write(g, r + er, c + ec, 'O', 'acc-blue door-eyes');
     }
   }
 }
@@ -137,6 +136,12 @@ function inDoorway(g, side, row, col, drawing, cls) {
 }
 
 // ---------- the monitor ----------
+// Someone standing in a hall, `k` frames away (1 = near, 2 = middle, 3 = far), see hallSpot in art.js.
+function inHall(g, room, k, look, cls, nudge = 0) {
+  const w = Math.max(...look.map(l => l.length));
+  sprite(g, ...hallSpot(room, k, w, look.length, nudge), look, cls);
+}
+
 // The camera screen: the room picture (or static), whoever is in it, the music box and its wind
 // bar (on CAM 7), and the map with its warning.
 function renderFeed(now) {
@@ -146,31 +151,42 @@ function renderFeed(now) {
   if (now < G.staticUntil) {
     // Static: random characters.
     const chars = ' .:;*#%';
-    g = Array.from({ length: 11 }, () =>
-      Array.from({ length: 40 }, () => ({ ch: chars[Math.floor(Math.random() * chars.length)], cls: 'dim' })));
+    g = Array.from({ length: CAM_H }, () =>
+      Array.from({ length: CAM_W }, () => ({ ch: chars[Math.floor(Math.random() * chars.length)], cls: 'dim' })));
   } else {
-    g = grid(frame(ROOM_ART[room], 38), 40);
+    g = roomGrid(room);
     // Freddy, Bonnie and Chica, if they're in this room. Switched off (level 0), they never move, so
-    // they stand on the stage all night.
-    if (freddyRoom() === room) sprite(g, ...FREDDY_SLOTS[room], SPRITES.fre.cam, 'c-fre');
-    const B = G.bon, C = G.chi;
-    if (!atDoor(B) && B.route[B.step] === room) sprite(g, ...BONNIE_SLOTS[room], SPRITES.bon.cam, 'c-bon');
-    if (!atDoor(C) && C.route[C.step] === room) sprite(g, ...CHICA_SLOTS[room], SPRITES.chi.cam, 'c-chi');
+    // they stand on the stage all night. In a hall they stand at its near end (they're too big to
+    // fit further down), side by side if there's more than one (nudged so they don't hide each other).
+    const B = G.bon, C = G.chi, here = [];
+    if (freddyRoom() === room) here.push(['fre', FREDDY_SLOTS]);
+    if (!atDoor(B) && B.route[B.step] === room) here.push(['bon', BONNIE_SLOTS]);
+    if (!atDoor(C) && C.route[C.step] === room) here.push(['chi', CHICA_SLOTS]);
+    here.forEach(([id, slots], i) => {
+      const look = SPRITES[id].cam;
+      if (HALLS.includes(room)) inHall(g, room, 1, look, 'c-' + id, [0, 15, -15][i]);
+      else sprite(g, ...slots[room], look, 'c-' + id);
+    });
     // Foxy: peeking out of Pirate Cove, half out, gone, or running down the West Hall.
     // While the light is on the cove he glows ("shone").
     const X = G.fox;
     if (room === 'cove' && X.level > 0) {
       const lit = foxyLit() ? ' shone' : '';
-      if (X.phase === 'run') write(g, 6, 13, '    (empty)     ', 'dim');
-      else if (X.stage === 1) sprite(g, 5, 18, SPRITES.fox.peek, 'c-fox' + lit);
-      else if (X.stage === 2) sprite(g, 4, 16, SPRITES.fox.half, 'c-fox' + lit);
+      if (X.phase === 'run') write(g, 7, 25, '(empty)', 'dim');
+      else if (X.stage === 1) sprite(g, 5, 25, SPRITES.fox.peek, 'c-fox' + lit);
+      else if (X.stage === 2) sprite(g, 3, 22, SPRITES.fox.half, 'c-fox' + lit);
     }
-    if (room === 'whall' && X.phase === 'run') sprite(g, 6, 4 + Math.floor((FOXY_RUN - X.runT) / FOXY_RUN * 26), SPRITES.fox.run, 'c-fox');
-    // The Puppet's box on CAM 7: closed, or open with the Puppet looking out.
+    // Running at you: far down the hall, then halfway, then right outside your door, a third of
+    // his run each.
+    if (room === 'whall' && X.phase === 'run') {
+      const k = 3 - Math.min(2, Math.floor((FOXY_RUN - X.runT) / FOXY_RUN * 3));   // 3 = far, 1 = near
+      inHall(g, room, k, SPRITES.fox[['', 'near', 'run', 'far'][k]], 'c-fox');
+    }
+    // The Puppet's box on CAM 7: closed, or open with the Puppet rising out of it.
     if (room === 'prize' && G.pup.level > 0) {
-      if (G.pup.out) write(g, 7, 17, SPRITES.pup.peek[0], 'c-pup');
-      else if (G.pup.wind < BOX_LOW) write(g, 7, 18, '(_LOW!_)', 'c-pup blink');
-      else write(g, 7, 18, '(______)', 'dim');
+      if (G.pup.out) sprite(g, ...PUPPET_SPOT, SPRITES.pup.rise, 'c-pup');
+      else if (G.pup.wind < BOX_LOW) write(g, ...BOX_LABEL, '(_LOW!_)', 'c-pup blink');
+      else write(g, ...BOX_LABEL, '(______)', 'dim');
     }
   }
   setHtml($('feed'), toHtml(g));
