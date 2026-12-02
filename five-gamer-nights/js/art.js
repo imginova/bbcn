@@ -118,6 +118,7 @@ const frame = (inner, w) => [
 const ACCENT = {
   r: 'acc-red', o: 'acc-orange', y: 'acc-yellow', g: 'acc-green', b: 'acc-blue', v: 'acc-violet',
   p: 'acc-pink', k: 'acc-gold', c: 'acc-sky', x: 'acc-black', w: 'acc-white', G: 'acc-grey',
+  E: 'acc-blue door-eyes',   // glowing blue eyes, for Freddy standing in the dark
 };
 // Drawing a whole mask by hand means counting every column, so these three build one instead
 // (the same helpers as Line 2). Each adds to the mask the drawing already has, and returns the drawing.
@@ -315,14 +316,10 @@ function roomGrid(room) {
   return g;
 }
 
-// Where people stand in each room: [row, column] of the top-left of their camera drawing, counted in the
-// framed 60 x 16 picture. In the halls they stand on the floor of the near frame instead (hallSpot).
-// (On the stage Freddy is in the middle, between Bonnie and Chica.)
-const FREDDY_SLOTS = { stage: [2, 20], dining: [3, 41] };
-const BONNIE_SLOTS = { stage: [2, 4], dining: [3, 4], arcade: [3, 22] };
-const CHICA_SLOTS = { stage: [2, 34], dining: [3, 21] };
-// The music box's label line on CAM 7 (it says LOW! when it needs winding), and the Puppet rising out of it.
+// The music box's label line on CAM 7 (it says LOW! when it needs winding), the eyes peeking out from
+// inside it while it's low, and the Puppet rising out of it.
 const BOX_LABEL = [12, 27];
+const BOX_EYES = [11, 28];
 const PUPPET_SPOT = [1, 22];
 
 // ---------- the characters' drawings ----------
@@ -580,6 +577,143 @@ SPRITES.fox.near = art(String.raw`
      |___|  |___|
      /_/      \_\ `);
 
+// ---------- camera poses ----------
+// The extra ways Freddy, Bonnie and Chica can show up on the cameras (on request, 2026-12-02: "a little
+// bit of inspiration from Frickbears 3", "positioned in the cams creatively instead of just being
+// there"). POSES (below the colors) says which room each one belongs to.
+// Freddy, right up against the camera lens: his face fills the corner of the picture.
+SPRITES.fre.stare = art(String.raw`
+           _________
+          |         |
+       ___|_________|___
+ .--. [                 ] .--.
+( () )[   .--.   .--.   ]( () )
+ '--' [   ( O)   (O )   ] '--'
+      [   '--'   '--'   ]
+      [      (___)      ]
+      [  |vvvvvvvvvvv|  ]
+      [  '-----------'  ]`);
+// Freddy far away, standing in the dark doorway at the end of a hall: a dark shape with glowing eyes.
+SPRITES.fre.far = art(String.raw`
+  ___
+ _|_|_
+n[o o]n
+ [ ^ ]
+ [___]
+ |_ _|`);
+// Bonnie mid guitar solo: ears bent, legs apart, guitar across his body.
+SPRITES.bon.solo = art(String.raw`
+     .-.  .-.
+      \ \/ /
+     .'    '.
+  ~  | O  O |  ~
+     | .ww. |
+   ~ '.____.'  ~
+     _/>=<\_
+    / |   | \
+ [#]==|===|===>
+  ~   |   |   ~
+    _/     \_`);
+// Bonnie sitting on the floor of the dining area, playing for the party.
+SPRITES.bon.sit = art(String.raw`
+    .-.  .-.
+    | |  | |
+   .' '--' '.
+ ~ | O    O | ~
+   |  .ww.  |
+   '.______.'
+  ~ _/>=<\_ ~
+ [#]========>
+  (__/  \__)`);
+// Bonnie playing an arcade game with his back to the camera (that's his tail).
+SPRITES.bon.back = art(String.raw`
+    .-.  .-.
+    | |  | |
+    | |  | |
+   .' '--' '.
+   |        |
+   |        |
+   '.______.'
+  ~ /|    |\ ~
+   / |    | \
+     | () |
+    _|    |_`);
+// Bonnie right up against the camera, half his face out of the picture.
+SPRITES.bon.stare = art(String.raw`
+    .-.     .-.
+    |  |   |  |
+    |  |   |  |
+   .'  '---'  '.
+  /             \
+ |   (O)   (O)   |
+ |               |
+ |     .---.     |
+ |    ( ww  )    |
+  \    '---'    /
+   '.         .'
+ ~   '-._____.-'  ~
+   ~  _>===<_  ~`);
+// Chica holding her cupcake up high, like a toast.
+SPRITES.chi.cheers = art(String.raw`
+  ,^,    \ | /
+ (._.) .-------.
+ \===//  O   O  \
+    ||   /vvv\   |
+    ||   \^^^/   |
+     \\_________/
+      .-'-------'-.
+     /  |LET'S|   \
+     |  | EAT |   |
+      \_|_____|___/
+        |__|  |__|`);
+// Chica with her cupcake sitting on her head, still staring at nothing.
+SPRITES.chi.hat = art(String.raw`
+      ,^,
+     (._.)
+     \===/
+   .-------.
+  /  O   O  \
+ |   /vvv\   |
+ |   \^^^/   |
+  \_________/
+ .-'-------'-.
+/  |LET'S|   \
+|  | EAT |   |
+ \_|_____|___/
+   |__|  |__|`);
+// Freddy at a party table, swapping his top hat for a party hat.
+SPRITES.fre.party = art(String.raw`
+       *
+      /*\
+     /*  \
+   n[_____]n
+    [O   O]
+    [ (_) ]
+    [|vvv|]
+  .-'>-o-<'-.
+ =====[=]=====
+  ||       ||`);
+// Chica at a table, a slice of pizza on its way into her beak.
+SPRITES.chi.eat = art(String.raw`
+      \ | /
+    .-------.
+   /  O   O  \  .
+  |   /vvv\  <|\
+  |   \^^^/   |:\
+   \_________/|::\
+  .-'-------'-'---'
+ /  |LET'S|     \
+===================
+ ||             ||`);
+// Chica after slipping on the wet floor: flat on her back, feet in the air, seeing stars.
+SPRITES.chi.slip = art(String.raw`
+   *  \ | /  *
+    .-------.                ___  ___
+   /  @   @  \.------------.|   ||   |
+  |   /vvv\   |  LET'S EAT  |   ||   |
+  |   \^^^/   |_____________|___||___|
+   \_________/'-------------'`);
+
 // ---------- the accent colors ----------
 // The { } around this part keep the short names F, B, C, X and P inside it, so they can't clash with
 // names in the other scripts (they all share one global scope).
@@ -590,8 +724,12 @@ region(tint(F.cam, 'O', 'b'), 0, 1, 'x'); region(F.cam, 6, 6, 'x', 6, 8); tint(F
 region(tint(F.door, 'O', 'b'), 0, 1, 'x'); region(F.door, 6, 6, 'x', 3, 7); tint(F.door, 'Q', 'G');
 region(tint(F.office, 'O', 'b'), 0, 2, 'x'); region(F.office, 9, 9, 'x', 9, 11); tint(F.office, 'Q', 'G');
 region(tint(F.scare, 'O', 'b'), 0, 3, 'x'); region(F.scare, 15, 15, 'x', 16, 20); region(F.scare, 11, 13, 'w', 12, 24);
+region(tint(F.stare, 'O', 'b'), 0, 2, 'x');
+tint(F.far, 'o', 'E');
 // Bonnie: red eyes and bow tie, a red guitar with a grey neck, white buck teeth.
-for (const d of [B.cam, B.door]) {
+tint(tint(tint(B.stare, 'O', 'r'), 'w', 'w'), '>=<', 'r');
+tint(B.back, '()', 'w');
+for (const d of [B.cam, B.door, B.solo, B.sit]) {
   tint(tint(tint(d, 'O', 'r'), 'w', 'w'), '>=<', 'r');
   const neck = d.findIndex(l => l.includes('[#]'));
   region(d, neck, neck, 'r', d[neck].indexOf('[#]'), d[neck].indexOf('[#]') + 2);
@@ -606,6 +744,17 @@ region(tint(C.door, 'O', 'v'), 3, 4, 'o', 3, 6); region(C.door, 3, 4, 'w', 4, 5)
 region(C.door, 10, 12, 'p', 2, 6); region(C.door, 10, 10, 'y', 4, 4);
 region(tint(C.scare, 'O', 'v'), 5, 9, 'o', 9, 21); region(C.scare, 6, 8, 'w', 11, 19); region(C.scare, 11, 14, 'w', 5, 25);
 region(C.scare, 12, 14, 'p', 30); region(C.scare, 12, 12, 'y', 33, 33);
+region(tint(C.cheers, 'O', 'v'), 0, 2, 'p', 0, 5); region(C.cheers, 0, 0, 'y', 3, 3); region(C.cheers, 3, 4, 'o', 9, 13);
+region(C.cheers, 3, 4, 'w', 10, 12); region(C.cheers, 7, 9, 'w', 8, 14); region(C.cheers, 10, 10, 'o');
+region(tint(C.hat, 'O', 'v'), 0, 2, 'p'); region(C.hat, 0, 0, 'y', 7, 7); region(C.hat, 5, 6, 'o', 5, 9);
+region(C.hat, 5, 6, 'w', 6, 8); region(C.hat, 9, 11, 'w', 3, 9); region(C.hat, 12, 12, 'o');
+region(tint(tint(C.slip, '@', 'v'), '*', 'y'), 3, 4, 'o', 6, 10); region(C.slip, 3, 4, 'w', 7, 9);
+region(C.slip, 3, 3, 'w', 17, 25); region(C.slip, 1, 4, 'o', 28);
+// Freddy's pink party hat with yellow dots, Chica's pizza (yellow cheese, red pepperoni, orange crust)
+// and white bib, and grey tables.
+region(tint(tint(F.party, 'O', 'b'), '*', 'y'), 0, 2, 'p'); tint(F.party, '*', 'y'); region(F.party, 7, 7, 'x', 5, 9); region(F.party, 8, 9, 'G');
+region(tint(C.eat, 'O', 'v'), 3, 4, 'o', 6, 10); region(C.eat, 3, 4, 'w', 7, 9); region(C.eat, 2, 5, 'y', 14); region(C.eat, 3, 3, 'y', 13, 13);
+tint(C.eat, ':', 'r'); region(C.eat, 6, 6, 'o', 14); region(C.eat, 7, 7, 'w', 4, 10); region(C.eat, 8, 9, 'G');
 // Foxy: a black eyepatch, a yellow eye, white teeth, a grey hook.
 for (const d of [X.peek, X.half, X.far, X.run, X.near, X.scare]) tint(tint(tint(tint(d, '#', 'x'), 'o', 'y'), 'V^', 'w'), 'J', 'G');
 // The Puppet: white eyes, purple tear lines, red cheeks and lips.
@@ -621,6 +770,42 @@ C.door.eyes = { at: findAll(C.door, 'O'), color: 'v' };
 // Freddy's eyes in the office drawing (render.js draws just these while he's in the dark).
 F.office.eyes = findAll(F.office, 'O');
 }
+
+// Where Freddy, Bonnie and Chica can be on each camera, and how. Each time one of them walks into a
+// room, one of that room's poses is picked at random (updatePoses in game.js) and kept until they leave.
+//   at: [row, column]   the top-left of the drawing in the 60 x 16 picture. It can hang off the edge
+//                       (a negative column, or past the right side): that part is cut off, as if they
+//                       were leaning out of the camera's view.
+//   look                which drawing
+//   hall: 1             standing at the near end of a hall (hallSpot), next to anyone else there
+//   front: true         right up at the camera, so it's drawn in front of everyone else
+//   cls                 a different color class ('sil' = a dark shape)
+//   text                words written onto the room while they're posed like this, as [row, column, words]
+// On the stage Freddy is in the middle, between Bonnie and Chica.
+const POSES = {
+  fre: {
+    stage: [{ at: [2, 20], look: SPRITES.fre.cam }],
+    dining: [{ at: [3, 41], look: SPRITES.fre.cam }, { at: [6, 36], look: SPRITES.fre.stare, front: true },
+      { at: [5, 39], look: SPRITES.fre.party }],
+    whall: [{ hall: 1 }, { at: [5, 30], look: SPRITES.fre.far, cls: 'sil' }],
+    ehall: [{ hall: 1 }, { at: [5, 22], look: SPRITES.fre.far, cls: 'sil' }],
+  },
+  bon: {
+    stage: [{ at: [2, 4], look: SPRITES.bon.cam }, { at: [2, 3], look: SPRITES.bon.solo }],
+    dining: [{ at: [3, 4], look: SPRITES.bon.cam }, { at: [6, 6], look: SPRITES.bon.sit }],
+    // While he plays, the cabinet in front of him says how it's going.
+    arcade: [{ at: [3, 22], look: SPRITES.bon.cam },
+      { at: [4, 25], look: SPRITES.bon.back, text: [[2, 28, 'GAME '], [3, 28, 'OVER!']] }],
+    whall: [{ hall: 1 }, { at: [2, -2], look: SPRITES.bon.stare, front: true }],
+  },
+  chi: {
+    stage: [{ at: [2, 34], look: SPRITES.chi.cam }, { at: [2, 33], look: SPRITES.chi.cheers }],
+    dining: [{ at: [3, 21], look: SPRITES.chi.cam }, { at: [2, 21], look: SPRITES.chi.hat },
+      { at: [5, 20], look: SPRITES.chi.eat }],
+    ehall: [{ hall: 1 }, { at: [9, 8], look: SPRITES.chi.slip }],
+    whall: [{ hall: 1 }, { at: [3, 50], look: SPRITES.chi.cam }],   // peeking in from the right edge
+  },
+};
 
 // ---------- the office ----------
 // The middle of the office: 36 wide and 16 tall. Two posters on the wall, the desk with the monitor
