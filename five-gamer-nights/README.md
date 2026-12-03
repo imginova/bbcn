@@ -23,11 +23,17 @@ The game is split into files by job. Every file starts with a comment that expla
 | `style.css` | How everything looks: colors (one per character), fonts, layout, the flashlight's glow |
 | `js/helpers.js` | Tiny tools: `$`, `store` (saving in the browser), `pick`, `rand`, `byLevel` |
 | `js/config.js` | **The numbers to tweak**: power, timings, how hard each level is, and the voice filter |
-| `js/data.js` | The rooms, the 5 characters, the story nights and the challenges |
+| `js/data.js` | The rooms, all 23 characters (the band and the salvage locations' 18), the locations, difficulties, story nights, challenges and salvage text |
 | `js/voices.js` | The voice recordings, packed as text by `tools/pack-voices` (never edit it by hand) |
 | `js/sound.js` | Every sound effect (generated in code), and the voice player with its animatronic speaker filter |
-| `js/art.js` | The ASCII pictures: rooms, the office and every character's drawings |
-| `js/game.js` | The rules: what each character does, doors, power, winning and losing |
+| `js/art.js` | The ASCII pictures: rooms, the office and the band's drawings |
+| `js/art-salvage.js` | The salvage locations' 18 animatronics, and the furniture in the walk screen's rooms |
+| `js/art-places.js` | Pictures drawn by code: the vent map, the walk screen's rooms and map, spots in the office |
+| `js/game.js` | The rules: what the band does, doors, power, winning and losing |
+| `js/tools.js` | Tokens, the SHOP tab, the beartrap, the vents and audio lure, the heater, fan and temperature, the shock |
+| `js/threats.js` | The rules for the salvage locations' 18 animatronics |
+| `js/arcade.js` | Toy Freddy's four arcade games on CAM 6 |
+| `js/salvage.js` | After Night 5: the difficulty, walking a location and salvaging, money, the Mendo shop, the ending |
 | `js/render.js` | Draws the night onto the screen (never changes the rules) |
 | `js/screens.js` | Switching screens, the title with its story nights, the custom night grid, the pause panel, the win and game over screens |
 | `js/input.js` | Mouse and keyboard controls, including aiming the flashlight |

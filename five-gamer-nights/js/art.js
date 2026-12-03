@@ -625,19 +625,6 @@ SPRITES.bon.sit = art(String.raw`
   ~ _/>=<\_ ~
  [#]========>
   (__/  \__)`);
-// Bonnie playing an arcade game with his back to the camera (that's his tail).
-SPRITES.bon.back = art(String.raw`
-    .-.  .-.
-    | |  | |
-    | |  | |
-   .' '--' '.
-   |        |
-   |        |
-   '.______.'
-  ~ /|    |\ ~
-   / |    | \
-     | () |
-    _|    |_`);
 // Bonnie right up against the camera, half his face out of the picture.
 SPRITES.bon.stare = art(String.raw`
     .-.     .-.
@@ -728,7 +715,6 @@ region(tint(F.stare, 'O', 'b'), 0, 2, 'x');
 tint(F.far, 'o', 'E');
 // Bonnie: red eyes and bow tie, a red guitar with a grey neck, white buck teeth.
 tint(tint(tint(B.stare, 'O', 'r'), 'w', 'w'), '>=<', 'r');
-tint(B.back, '()', 'w');
 for (const d of [B.cam, B.door, B.solo, B.sit]) {
   tint(tint(tint(d, 'O', 'r'), 'w', 'w'), '>=<', 'r');
   const neck = d.findIndex(l => l.includes('[#]'));
@@ -780,7 +766,6 @@ F.office.eyes = findAll(F.office, 'O');
 //   hall: 1             standing at the near end of a hall (hallSpot), next to anyone else there
 //   front: true         right up at the camera, so it's drawn in front of everyone else
 //   cls                 a different color class ('sil' = a dark shape)
-//   text                words written onto the room while they're posed like this, as [row, column, words]
 // On the stage Freddy is in the middle, between Bonnie and Chica.
 const POSES = {
   fre: {
@@ -793,9 +778,6 @@ const POSES = {
   bon: {
     stage: [{ at: [2, 4], look: SPRITES.bon.cam }, { at: [2, 3], look: SPRITES.bon.solo }],
     dining: [{ at: [3, 4], look: SPRITES.bon.cam }, { at: [6, 6], look: SPRITES.bon.sit }],
-    // While he plays, the cabinet in front of him says how it's going.
-    arcade: [{ at: [3, 22], look: SPRITES.bon.cam },
-      { at: [4, 25], look: SPRITES.bon.back, text: [[2, 28, 'GAME '], [3, 28, 'OVER!']] }],
     whall: [{ hall: 1 }, { at: [2, -2], look: SPRITES.bon.stare, front: true }],
   },
   chi: {
@@ -808,14 +790,15 @@ const POSES = {
 };
 
 // ---------- the office ----------
-// The middle of the office: 36 wide and 16 tall. Two posters on the wall, the desk with the monitor
-// in the middle, and the floor. Everything else is drawn on top by render.js.
+// The middle of the office: 36 wide and 16 tall. Two posters on the wall with the vent between them (the
+// vent crawlers come out of it, threats.js), the desk with the monitor in the middle, and the floor.
+// Everything else is drawn on top by render.js.
 const OFFICE_ART = art(String.raw`
 ____________________________________
- .--------.             .--------.
- | SINCE  |             |HI-SCORE|
- | DAY 1! |             | 999999 |
- '--------'             '--------'
+ .--------.  .---------.  .--------.
+ | SINCE  |  |=========|  |HI-SCORE|
+ | DAY 1! |  |=========|  | 999999 |
+ '--------'  '---------'  '--------'
 
            .-------------.
            | .---------. |

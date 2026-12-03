@@ -31,6 +31,26 @@
   --c-chi: #f2ee6b;   /* Chica: lemon yellow */
   --c-fox: #e2483a;   /* Foxy: red */
   --c-pup: #f2f2f2;   /* the Puppet: white mask */
+  /* The salvage locations' animatronics (2026-12-02). */
+  --c-tfr: #d08a4a;   /* Toy Freddy: shiny toy brown */
+  --c-tbo: #45b0ff;   /* Toy Bonnie: shiny blue */
+  --c-tch: #ffe24a;   /* Toy Chica: bright yellow */
+  --c-cpt: #ff8fc8;   /* Cupcake.toy: pink frosting */
+  --c-bb: #ff7360;    /* BB: red shirt */
+  --c-mng: #f6c3e0;   /* Mangle: white and pink */
+  --c-bab: #ff5c7c;   /* Circus Baby: red-pink */
+  --c-ffr: #ebdcff;   /* Funtime Freddy: white with a lilac shine */
+  --c-bal: #6c86ff;   /* Ballora: blue */
+  --c-ffx: #ffb3d6;   /* Funtime Foxy: white and pink */
+  --c-lol: #ffa24a;   /* Lolbit: orange */
+  --c-bnt: #ff6fd2;   /* Bonnet: hot pink */
+  --c-wfr: #9a6a3c;   /* Withered Freddy: faded brown */
+  --c-wbo: #7b7bc2;   /* Withered Bonnie: faded purple-blue */
+  --c-wch: #cdb748;   /* Withered Chica: faded yellow */
+  --c-wfx: #b8533c;   /* Withered Foxy: faded red */
+  --c-end: #a7b0bb;   /* Endo-01: bare metal */
+  --c-gfr: #f0c94a;   /* Golden Freddy: gold */
+  --c-heat: #ff6a1a;  /* the heat */
   --gold: #ffd84a;    /* the ✓ on a beaten challenge */
   --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -118,6 +138,13 @@ pre.art, .viewport, .hud, .controls, .map, .feed-head, .wind, .icon, .trio, .lvr
 /* Each character's color. b.c-bon makes "Bonnie" in a sentence bold in his color too. */
 .c-fre { color: var(--c-fre); } .c-bon { color: var(--c-bon); } .c-chi { color: var(--c-chi); }
 .c-fox { color: var(--c-fox); } .c-pup { color: var(--c-pup); }
+.c-tfr { color: var(--c-tfr); } .c-tbo { color: var(--c-tbo); } .c-tch { color: var(--c-tch); }
+.c-cpt { color: var(--c-cpt); } .c-bb { color: var(--c-bb); } .c-mng { color: var(--c-mng); }
+.c-bab { color: var(--c-bab); } .c-ffr { color: var(--c-ffr); } .c-bal { color: var(--c-bal); }
+.c-ffx { color: var(--c-ffx); } .c-lol { color: var(--c-lol); } .c-bnt { color: var(--c-bnt); }
+.c-wfr { color: var(--c-wfr); } .c-wbo { color: var(--c-wbo); } .c-wch { color: var(--c-wch); }
+.c-wfx { color: var(--c-wfx); } .c-end { color: var(--c-end); } .c-gfr { color: var(--c-gfr); }
+.c-heat { color: var(--c-heat); }
 /* [class*="c-"] means "any element whose class contains c-": every character's drawing is bold. */
 pre [class*="c-"] { font-weight: 600; }
 /* Freddy in your office. In the dark he's a dark shape ("sil", short for silhouette) with glowing eyes;
@@ -234,6 +261,40 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .mask-view { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .mask-view svg { display: block; width: 100%; height: 100%; pointer-events: none; }
 .mask-view path { fill: #0c0a17; stroke: var(--dim); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: visiblePainted; }
+
+/* ---------- the salvage locations' tools (tools.js) ---------- */
+/* The line of text at the top (Funtime Freddy's words...). It keeps its height so the view doesn't jump. */
+.caption { min-height: 1.5em; margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--fg); }
+.meter b.small { font-size: 24px; min-width: 0; }
+/* The monitor's tabs. */
+.tabs { display: flex; gap: 6px; justify-content: center; }
+.tabs button { padding: 5px 12px; font-size: 12px; }
+.tabs button[aria-current="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+/* The SHOP tab and the Mendo shop: one button per item. */
+.shop-pane { display: flex; flex-direction: column; gap: 8px; width: min(100%, 520px); }
+.shop-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.shop-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; text-align: left; padding: 10px 12px; }
+.shop-item .dim { grid-column: 1; font-size: 12px; }
+.shop-item .price { grid-column: 2; grid-row: 1 / 3; align-self: center; color: var(--gold); font-size: 12px; }
+.shop-item.owned { border-color: var(--gold); }
+/* Lolbit over part of the view: it catches clicks (pointer-events: auto) so nothing under it works. */
+.lolbit { position: absolute; z-index: 4; pointer-events: auto; background: rgba(20, 10, 4, .92); border: 1px solid var(--c-lol);
+  padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--c-lol); font-size: 12px; }
+/* SNAP! after a beartrap catches someone. */
+.snap { position: absolute; z-index: 5; top: 40%; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none;
+  font-family: var(--font-display); font-size: 34px; color: var(--gold); text-shadow: 0 0 12px var(--gold); }
+/* The difficulty buttons on the title. */
+.menu .lab { align-self: center; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.menu button.picked { border-color: var(--fg); background: var(--fg-soft); }
+
+/* ---------- the salvage walk screen (salvage.js) ---------- */
+.walk-room { font-size: 34px; }
+.walk-view { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; margin-top: 14px; }
+#walkArt { font-size: calc(var(--art) * 0.68); }
+.walk-map { font-size: 11px; line-height: 1.5; }
+.walk-map .here { color: var(--fg); font-weight: 600; text-shadow: 0 0 6px var(--fg); }
+.walk-note { min-height: 3.2em; }
+.walk-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* The raised monitor: the camera feed and its map. */
 .cams { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }

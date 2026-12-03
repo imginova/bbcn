@@ -344,6 +344,105 @@ const sfx = (() => {
       });
     },
 
+    // ----- tokens, the shop tab and the tools (tools.js) -----
+    coin() { tone(1319, 0.08, { type: 'square', vol: 0.08 }); tone(1760, 0.25, { type: 'square', vol: 0.08, delay: 0.07 }); },
+    buy() { tone(1047, 0.06, { vol: 0.08 }); tone(1568, 0.06, { vol: 0.08, delay: 0.07 }); noise(0.2, { vol: 0.2, freq: 3000, type: 'highpass', delay: 0.12 }); },
+    // The beartrap catching whoever was about to get you: a big metal SNAP.
+    snap() {
+      noise(0.08, { vol: 0.9, freq: 4000, type: 'highpass' });
+      tone(220, 0.25, { type: 'square', vol: 0.3, slide: -150 });
+      noise(0.5, { vol: 0.4, freq: 600, delay: 0.05 });
+    },
+    zap() {
+      for (let i = 0; i < 6; i++) tone(180 + Math.random() * 400, 0.05, { type: 'sawtooth', vol: 0.18, delay: i * 0.04 });
+      noise(0.3, { vol: 0.35, freq: 5000, type: 'highpass' });
+    },
+    // Something moving through the vents: a hollow metal clank, louder the closer it is (0 to 1).
+    ventMove(progress) {
+      const vol = 0.05 + 0.4 * progress;
+      tone(160 + progress * 80, 0.12, { type: 'triangle', vol, slide: -60 });
+      noise(0.1, { vol: vol * 0.8, freq: 1200, type: 'highpass' });
+    },
+    // Something climbing into your office vent: scraping, then a thump right above you.
+    ventIn() {
+      for (let i = 0; i < 4; i++) noise(0.08, { vol: 0.4, freq: 2200, type: 'highpass', delay: i * 0.09 });
+      tone(70, 0.3, { type: 'sine', vol: 0.6, delay: 0.4 });
+    },
+    // The audio lure playing in a vent: a little robot "hello?" made of two beeps.
+    lure() { tone(660, 0.12, { type: 'square', vol: 0.06 }); tone(880, 0.18, { type: 'square', vol: 0.06, delay: 0.14 }); },
+    // Switching the heater or the fan on or off.
+    toggle(on) { tone(on ? 700 : 450, 0.06, { vol: 0.07 }); noise(0.2, { vol: 0.08, freq: on ? 900 : 400 }); },
+    // Withered Chica jamming the fan: it sputters and dies.
+    fanJam() { for (let i = 0; i < 5; i++) tone(120 - i * 15, 0.12, { type: 'sawtooth', vol: 0.12, delay: i * 0.1 }); },
+    // Passing out from the heat: everything goes muffled and low.
+    faint() { tone(200, 1.5, { type: 'sine', vol: 0.3, slide: -150 }); noise(1.2, { vol: 0.3, freq: 300 }); },
+
+    // ----- New Freddy Fazbear's -----
+    // Toy Chica's cupcakes popping up, and one being clicked.
+    cupcakes() { for (let i = 0; i < 3; i++) tone(900 + i * 220, 0.08, { type: 'triangle', vol: 0.12, delay: i * 0.08 }); },
+    pop() { tone(1200, 0.06, { type: 'sine', vol: 0.15, slide: 600 }); },
+    // BB's giggle: "hee hee!", high and quick.
+    giggle(pan = 0) { for (let i = 0; i < 4; i++) tone(1400 - (i % 2) * 300, 0.07, { type: 'square', vol: 0.07, delay: i * 0.09, pan }); },
+    // Mangle on the cameras: garbled radio static.
+    radio() { for (let i = 0; i < 6; i++) tone(300 + Math.random() * 900, 0.06, { type: 'sawtooth', vol: 0.05, delay: i * 0.05 }); noise(0.35, { vol: 0.12, freq: 2500, type: 'highpass' }); },
+    // Toy Freddy's reminder: a quick arcade jingle ("come and beat my score!").
+    jingle() { [523, 659, 784, 1047, 784].forEach((f, i) => tone(f, 0.1, { type: 'square', vol: 0.06, delay: i * 0.09 })); },
+    // The arcade games: a blip for points, a buzz for losing, a fanfare for a new high score.
+    blip() { tone(1200, 0.04, { type: 'square', vol: 0.05 }); },
+    flap() { tone(500, 0.06, { type: 'square', vol: 0.04, slide: 300 }); },
+    fail() { tone(300, 0.35, { type: 'square', vol: 0.08, slide: -220 }); },
+    record() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.15, { type: 'square', vol: 0.07, delay: i * 0.11 })); },
+
+    // ----- Circus Baby's Entertainment and Rentals -----
+    // Circus Baby moving a step closer: a soft robotic beep (two when she's close).
+    babyBeep(stage) { for (let i = 0; i < (stage >= 3 ? 2 : 1); i++) tone(1046, 0.12, { type: 'sine', vol: 0.05 + stage * 0.05, delay: i * 0.2, pan: -0.5 }); },
+    // Funtime Freddy saying something: a clown-horn "honk honk" (his words show on the screen).
+    honk(side) { const pan = panOf(side) * 0.5; tone(330, 0.12, { type: 'sawtooth', vol: 0.08, pan }); tone(392, 0.15, { type: 'sawtooth', vol: 0.08, delay: 0.15, pan }); },
+    // Bon-Bon running at a door: quick little steps getting louder.
+    bonbon(side) { for (let i = 0; i < 6; i++) tone(700, 0.04, { type: 'square', vol: 0.03 + i * 0.015, delay: i * 0.15, pan: panOf(side) * (0.3 + i * 0.1) }); },
+    // One phrase of Ballora's music box song, from her side, louder at each step (1 to 3).
+    ballora(step, side) {
+      const notes = [[659, 784, 988], [587, 740, 880], [523, 659, 784], [494, 587, 740]][Math.floor(Math.random() * 4)];
+      const vol = 0.02 + step * 0.035, pan = panOf(side) * (0.4 + step * 0.2);
+      notes.forEach((f, i) => tone(f, 0.35, { type: 'sine', vol, delay: i * 0.28, pan }));
+    },
+    // Funtime Foxy's SHOWTIME: a fanfare, then the bonk if the left door was shut.
+    showtime() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, { type: 'sawtooth', vol: 0.07, delay: i * 0.08 })); },
+    // Lolbit popping up: a cheeky three-note "lol-lol-lol".
+    lolbit() { [880, 660, 880].forEach((f, i) => tone(f, 0.08, { type: 'square', vol: 0.07, delay: i * 0.1 })); },
+    // Bonnet's nose being booped.
+    boop() { tone(900, 0.1, { type: 'sine', vol: 0.15, slide: 500 }); tone(1500, 0.08, { type: 'sine', vol: 0.1, delay: 0.08 }); },
+
+    // ----- Freddy Fazbear's Pizza -----
+    // Withered Freddy pacing: a heavy, slow step from one side (his only cue, on request).
+    heavyStep(side) { const pan = side === 'L' ? -0.7 : side === 'R' ? 0.7 : 0; tone(55, 0.25, { type: 'sine', vol: 0.4, pan }); noise(0.12, { vol: 0.25, freq: 300, pan }); },
+    // Withered Bonnie in your office: a broken, groaning hum.
+    groan() { tone(70, 1.2, { type: 'sawtooth', vol: 0.15, slide: -20 }); tone(105, 1.0, { type: 'square', vol: 0.05, delay: 0.1 }); },
+    // Withered Chica stuck in a vent: a thud and a creak.
+    stuck() { tone(60, 0.3, { type: 'sine', vol: 0.5 }); tone(300, 0.6, { type: 'sawtooth', vol: 0.06, slide: -120, delay: 0.2 }); },
+    // Withered Foxy: a screech when he gets to your office vent, a growl when he leaves.
+    screech() { tone(1400, 0.6, { type: 'sawtooth', vol: 0.12, slide: -700 }); noise(0.5, { vol: 0.3, freq: 3000, type: 'highpass' }); },
+    growl() { tone(80, 0.6, { type: 'sawtooth', vol: 0.2, slide: -20 }); },
+    // Endo-01's metal feet.
+    clank(progress = 0.5) { tone(220, 0.08, { type: 'square', vol: 0.05 + 0.15 * progress }); noise(0.06, { vol: 0.1 + 0.2 * progress, freq: 3500, type: 'highpass' }); },
+    // Golden Freddy appearing: a low whisper of noise.
+    whisper() { noise(1.2, { vol: 0.25, freq: 500 }); tone(48, 1.2, { type: 'sine', vol: 0.3 }); },
+    // Sent away by the mask: a soft "whoosh".
+    whoosh() { noise(0.4, { vol: 0.2, freq: 1500, type: 'highpass' }); },
+
+    // ----- the salvage locations (salvage.js) -----
+    footstep() { noise(0.08, { vol: 0.12, freq: 500 }); },
+    salvaged() { tone(150, 0.2, { type: 'square', vol: 0.15 }); noise(0.3, { vol: 0.3, freq: 800, delay: 0.1 }); tone(880, 0.2, { type: 'triangle', vol: 0.08, delay: 0.3 }); },
+    creak() { tone(200 + Math.random() * 200, 0.8, { type: 'sawtooth', vol: 0.04, slide: -80 }); },
+
+    // ----- Cupcake.toy -----
+    // One of Cupcake.toy's voice clips (the owner's recordings cpt_1, cpt_2...), picked at random.
+    // Returns its handle (with .length in seconds) or null if none are ready.
+    cupcakeTalk() {
+      const clips = voiceNames().filter(n => n.startsWith('cpt_'));
+      return clips.length ? voice(pick(clips), { style: VOICE_STYLE.cpt }) : null;
+    },
+
     // ----- big moments -----
     powerDown() { tone(440, 1.8, { type: 'sawtooth', vol: 0.14, slide: -400 }); },
     scream() {
