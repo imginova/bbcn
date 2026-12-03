@@ -226,6 +226,12 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .presets button.picked { border-color: var(--fg); background: var(--fg-soft); }
 .flavor { color: var(--dim); font-style: italic; min-height: 1.5em; margin-top: -8px; }
 .flavor b { color: var(--fg); font-style: normal; }
+/* A character you haven't beaten a night with yet (game.js, unlocked): a dark shape with ???, and
+   challenges that need them are dimmed. */
+.lvrow.locked { opacity: .7; border-style: dashed; }
+.lvrow.locked .name { color: var(--dim); }
+.lv.locked-tag { font-size: 16px; color: var(--dim); letter-spacing: .1em; }
+.presets button.locked { opacity: .45; border-style: dashed; }
 /* A beaten challenge: a gold ✓ and a gold border. */
 .tick { color: var(--gold); font-weight: 600; }
 .presets button.done { border-color: var(--gold); }
