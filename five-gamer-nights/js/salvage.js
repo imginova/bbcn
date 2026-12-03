@@ -109,6 +109,7 @@ function salvageNightWon() {
     $('winBest').innerHTML = `Next: <b>${runLocation().name}</b>. First, the Mendo shop.`;
     $('btnAgainWin').innerHTML = 'Mendo shop <kbd>Enter</kbd>';
   }
+  $('winBest').innerHTML += unlockLine();   // who just unlocked on the custom night (screens.js)
   $('btnLevelsWin').innerHTML = 'Title <kbd>C</kbd>';
   show('win');
 }
@@ -122,11 +123,20 @@ function salvageNightWon() {
 //        [6]      6 is the entrance, where you come in and leave
 // The arrow keys (or the buttons) take you to the room next door in that direction.
 
-let walkLightBtn = false;   // the Flashlight button on the walk screen is held
+// The flashlight here is a SWITCH (F or the button turns it on and off), not held like at night: with
+// a mouse you can't hold the Flashlight button and the Salvage button at the same time (the owner
+// reported salvaging "doesn't work"). Holding the right mouse button over the room lights it too.
+let walkLight = false;
 let salvageHeld = false;    // G or the Salvage button is held
 let salvageT = 0;           // how long it's been held on the current animatronic
 let walkLooping = false;
-const walkLit = () => flashKey || flashMouse || walkLightBtn;
+const walkLit = () => walkLight || flashMouse;
+function toggleWalkLight() {
+  if (currentScreen !== 'walk') return;
+  walkLight = !walkLight;
+  sfx.toggle(walkLight);
+  renderWalk();
+}
 
 // Arrive at the run's current location (or carry on where you were).
 function enterLocation() {
@@ -139,7 +149,8 @@ function enterLocation() {
     run.walk = { room: WALK_ENTRANCE, where };
     saveRun();
   }
-  walkMessage(`You're at ${loc.name}. Find and salvage at least ${difficulty.quota} (hold F for the flashlight).`);
+  walkLight = false;   // every location starts in the dark
+  walkMessage(`You're at ${loc.name}. Find and salvage at least ${difficulty.quota} (F turns the flashlight on).`);
   show('walk');
   renderWalk();
 }
@@ -179,8 +190,8 @@ function walkTick(dt) {
     }
   } else salvageT = 0;
 }
-// A little loop that runs only while something on the walk screen is being held (light or salvage),
-// so the screen updates; it stops itself the rest of the time.
+// A little loop that runs only while something on the walk screen is being held (Salvage, or the right
+// mouse button for light), so the screen updates; it stops itself the rest of the time.
 function startWalkLoop() {
   if (walkLooping) return;
   walkLooping = true;
@@ -190,7 +201,7 @@ function startWalkLoop() {
     last = now;
     walkTick(dt);
     renderWalk();
-    if (currentScreen === 'walk' && (salvageHeld || walkLit())) requestAnimationFrame(frame);
+    if (currentScreen === 'walk' && (salvageHeld || flashMouse)) requestAnimationFrame(frame);
     else { walkLooping = false; renderWalk(); }
   };
   requestAnimationFrame(frame);
@@ -231,6 +242,7 @@ function renderWalk() {
     ? bar(Math.round(salvageT / SALVAGE_HOLD * 10), 10) : `${byId[who].name} · $${byId[who].price}`;
   $('btnSalvageHold').classList.toggle('on', canSalvage && salvageHeld);
   $('btnWalkLight').classList.toggle('on', lit);
+  $('stWalkLight').textContent = lit ? 'ON' : 'OFF';
   $('btnLeave').disabled = room !== WALK_ENTRANCE;
   $('walkMsg').textContent = walkMsgText;
   // The salvage text (SALVAGE_TEXT in data.js) of whoever the flashlight is on.

@@ -66,6 +66,7 @@ function boot() {
   // On the title, each group (GROUPS in data.js) with its name over a row of its characters' faces.
   $('titleTags').innerHTML = GROUPS.map(g =>
     `<p class="group-name">${g.name}</p><p class="trio" aria-hidden="true">${g.members.map(c => iconHtml(c)).join('')}</p>`).join('');
+  migrateUnlocks();   // saves from before the custom night's unlocks (game.js)
   buildSetup();
   renderMute();
   show('title');

@@ -76,14 +76,14 @@ $('lolbit').addEventListener('pointerdown', e => { e.stopPropagation(); sfx.deny
 for (const dir of ['up', 'down', 'left', 'right']) onClick('go-' + dir, () => walkMove(dir));
 onClick('btnLeave', leaveLocation);
 onClick('btnWalkTitle', () => show('title'));
-// The Flashlight and Salvage buttons work while HELD, like the night's Flashlight button.
+onClick('btnWalkLight', toggleWalkLight);   // a switch here, not held (see salvage.js)
+// The Salvage button works while HELD.
 function holdButton(id, set) {
   const b = $(id);
   b.addEventListener('pointerdown', e => { sfx.init(); set(true); b.setPointerCapture?.(e.pointerId); e.preventDefault(); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(false));
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
-holdButton('btnWalkLight', on => { walkLightBtn = on; if (on) startWalkLoop(); });
 holdButton('btnSalvageHold', setSalvageHeld);
 // The right mouse button over the room is the flashlight there too.
 $('walkView').addEventListener('mousedown', e => { if (e.button === 2) { sfx.init(); flashMouse = true; startWalkLoop(); e.preventDefault(); } });
@@ -266,7 +266,7 @@ document.addEventListener('keydown', e => {
     // Walking around a salvage location (salvage.js).
     const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[k];
     if (dir) { e.preventDefault(); if (!e.repeat) walkMove(dir); }
-    else if (k === 'f') { flashKey = true; startWalkLoop(); }
+    else if (k === 'f') { if (!e.repeat) toggleWalkLight(); }
     else if (k === 'g') { if (!e.repeat) setSalvageHeld(true); }
     else if (k === 'l') leaveLocation();
     else if (k === 'Escape') show('title');
@@ -333,7 +333,7 @@ window.addEventListener('mouseup', e => { if (e.button === 2 && currentScreen ==
 // nothing gets you while you're not looking. Also, a key held down at that moment would never be
 // seen being released, so let go of the flashlight.
 window.addEventListener('blur', () => {
-  flashKey = flashMouse = flashButton = walkLightBtn = salvageHeld = false;
+  flashKey = flashMouse = flashButton = salvageHeld = false;
   if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);
 });
 

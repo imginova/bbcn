@@ -52,6 +52,36 @@ const savedTicks = [...new Set(store.get('cleared', []) || [])].filter(key => !o
 store.set('cleared', savedTicks);
 let cleared = savedTicks.filter(key => PRESETS.some(p => clearKey(p) === key));
 
+// Who you can pick on the custom night (on request, 2026-12-02: "have a character only unlock in the
+// custom night tab after beating a night with them"). Saved as 'unlocked', a list of ids; it only ever
+// grows (unlockTonight, when a night is won).
+const unlocked = new Set(store.get('unlocked', []) || []);
+const isUnlocked = c => unlocked.has(c.id);
+// Saves from before this rule have no list, so at start-up (boot, main.js) everyone that save must
+// already have beaten a night with is unlocked:
+//   - beating Night 1 means all five of the band (by the end of it they're all awake);
+//   - everyone in a challenge with a ✓, or in the best custom night survived;
+//   - everyone salvaged on the run whose night after was survived (not the ones you've just salvaged).
+// It only adds to the list, never takes anything away.
+function migrateUnlocks() {
+  const add = id => unlocked.add(id);
+  if (storyNight > 1) BAND.forEach(c => add(c.id));
+  for (const p of PRESETS) if (cleared.includes(clearKey(p))) p.levels.forEach((lv, i) => lv && add(SETUP[i].id));
+  if (best) (best.levels || []).forEach((lv, i) => lv && SETUP[i] && add(SETUP[i].id));
+  if (run) run.salvaged.filter(id => !run.fresh.includes(id)).forEach(add);
+  store.set('unlocked', [...unlocked]);
+  // Locked ones can't be set on the custom night, so their saved level counts as 0.
+  levels = levels.map((lv, i) => isUnlocked(SETUP[i]) ? lv : 0);
+}
+// A night was won: everyone who was on (above level 0) at the end of it is unlocked. Returns the ones
+// that are new, for the 6 AM screen.
+function unlockTonight() {
+  const fresh = SETUP.filter(c => G[c.id] && G[c.id].level > 0 && !unlocked.has(c.id));
+  fresh.forEach(c => unlocked.add(c.id));
+  if (fresh.length) store.set('unlocked', [...unlocked]);
+  return fresh;
+}
+
 // Which challenge matches the custom night levels EXACTLY, or null if none does.
 // (Picking a challenge and then changing a level doesn't count.)
 const matchingPreset = () => PRESETS.find(p => p.levels.every((lv, i) => lv === levels[i])) || null;
@@ -553,10 +583,12 @@ function startNight(which = mode === 'story' ? nightNo : mode) {
 }
 
 // ---------- how a night ends ----------
+let newlyUnlocked = [];   // who the night just won unlocked on the custom night (shown on the 6 AM screen)
 function win() {
   G.over = true;
   sfx.humOff();
   sfx.chime();
+  newlyUnlocked = unlockTonight();   // everyone on tonight is now on the custom night (screens.js says so)
   if (mode === 'salvage') { salvageNightWon(); return; }
   if (mode === 'story') {
     // The next night is unlocked (it never goes back down, even if you replay an old night).

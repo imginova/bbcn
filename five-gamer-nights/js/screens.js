@@ -18,7 +18,7 @@ function show(name) {
   currentScreen = name;
   for (const s of ['title', 'setup', 'game', 'win', 'walk', 'mendo']) $('scr-' + s).hidden = s !== name;
   if (name === 'title') renderTitle();
-  if (name === 'setup') renderSetup();
+  if (name === 'setup') { buildSetup(); renderSetup(); }   // rebuilt each time: someone may have just unlocked
   if (name === 'game') dirty = true;
 }
 
@@ -71,8 +71,15 @@ function showPause(visible) {
 
 // The text that explains one character: name, where it comes from, how to stop it and its kill tally.
 // Used by the info box on the custom night screen and on the pause panel.
-function whoHtml(i) {
+// On the custom night screen a locked one stays a secret: just how to unlock it.
+function whoHtml(i, secret = false) {
   const c = SETUP[i], n = kills[c.id] || 0;
+  if (secret && !isUnlocked(c)) {
+    const loc = LOCATIONS.find(l => l.members.includes(c));
+    return '<b>???</b> <span class="dim">· LOCKED</span><br>' + (loc
+      ? `Salvage them at <b>${loc.name}</b> and survive the night after to unlock them here.`
+      : 'Beat a story night with them in it to unlock them here.');
+  }
   return `<b class="c-${c.id}">${c.name.toUpperCase()}</b> <span class="dim">· ${c.where}${c.price ? ' · salvage $' + c.price : ''}</span><br>${c.desc}` +
     (n ? `<br><span class="kills">☠ Got you ${n === 1 ? 'once' : n + ' times'}</span>` : '');
 }
@@ -116,6 +123,10 @@ function hideScare() {
 }
 
 // ---------- 6 AM ----------
+// A line naming who the night just won unlocked on the custom night (newlyUnlocked, game.js), or ''.
+const unlockLine = () => newlyUnlocked.length
+  ? `<br><span class="tick">NEW</span> Unlocked on the custom night: ${newlyUnlocked.map(c => `<b class="c-${c.id}">${c.name}</b>`).join(', ')}`
+  : '';
 // After a custom night. `challenge` is the PRESETS entry tonight matched (or null); `firstTime` says it
 // just earned its ✓.
 function showWin(sum, isBest, challenge, firstTime) {
@@ -128,6 +139,7 @@ function showWin(sum, isBest, challenge, firstTime) {
   if (challenge) {
     $('winBest').innerHTML += `<br><span class="tick">✓</span> ${firstTime ? 'Challenge complete' : 'Challenge beaten again'}: <b>${challenge.name}</b>`;
   }
+  $('winBest').innerHTML += unlockLine();
   $('btnAgainWin').innerHTML = 'Play again <kbd>Enter</kbd>';
   $('btnLevelsWin').innerHTML = 'Change levels <kbd>C</kbd>';
   show('win');
@@ -142,9 +154,9 @@ function showStoryWin(n) {
     ? 'You survived the whole week. GG!'
     : `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
   $('winLevels').innerHTML = '';
-  $('winBest').innerHTML = last
+  $('winBest').innerHTML = (last
     ? 'The salvage locations are open, and so is the custom night.'
-    : `Night ${n + 1} is unlocked.`;
+    : `Night ${n + 1} is unlocked.`) + unlockLine();
   $('btnAgainWin').innerHTML = last ? 'Salvage <kbd>Enter</kbd>' : `Night ${n + 1} <kbd>Enter</kbd>`;
   $('btnLevelsWin').innerHTML = 'Title <kbd>C</kbd>';
   show('win');
@@ -168,8 +180,16 @@ function winNext() {
 let hoverCard = -1;   // the card the mouse is over (-1: none, so the info box shows the selected one)
 function buildSetup() {
   // One card per character, `i` being its place in SETUP (and in `levels`).
+  // A locked one (not met on a night you won yet) shows as a dark silhouette with ???.
   const card = c => {
     const i = SETUP.indexOf(c);
+    if (!isUnlocked(c)) return `
+    <div class="lvrow locked" data-i="${i}">
+      <small class="kills" id="kills${i}"></small>
+      ${iconHtml(c, ' big sil')}
+      <b class="name">???</b>
+      <span class="ctrl"><b class="lv locked-tag" id="lv${i}">LOCKED</b></span>
+    </div>`;
     return `
     <div class="lvrow" data-i="${i}">
       <small class="kills" id="kills${i}"></small>
@@ -198,6 +218,7 @@ function renderSetup() {
     row.classList.toggle('off', levels[i] === 0);
   });
   levels.forEach((lv, i) => {
+    if (!isUnlocked(SETUP[i])) return;   // a locked card just says LOCKED
     // 5 shows as "05"; 0 means switched off, so it just says OFF.
     $('lv' + i).textContent = lv === 0 ? 'OFF' : String(lv).padStart(2, '0');
   });
@@ -212,6 +233,7 @@ function renderSetup() {
   const picked = matchingPreset();
   PRESETS.forEach((p, i) => {
     const done = cleared.includes(clearKey(p));
+    $('tick' + i).parentElement.classList.toggle('locked', !presetUnlocked(p));
     $('tick' + i).textContent = done ? '✓ ' : '';
     $('tick' + i).parentElement.classList.toggle('done', done);
     $('tick' + i).parentElement.classList.toggle('picked', p === picked);
@@ -224,11 +246,21 @@ function renderSetup() {
 
 // The info box under the grid: the card the mouse is over, or else the selected card.
 function renderWho() {
-  $('who').innerHTML = whoHtml(hoverCard >= 0 ? hoverCard : sel);
+  $('who').innerHTML = whoHtml(hoverCard >= 0 ? hoverCard : sel, true);
 }
 
-// Fill in every level from a challenge in PRESETS.
+// Can challenge p be played yet? Only once everyone in it is unlocked.
+const presetUnlocked = p => p.levels.every((lv, i) => !lv || isUnlocked(SETUP[i]));
+// Who in challenge p is still locked (for the message when you try it).
+const presetLockedCount = p => p.levels.filter((lv, i) => lv && !isUnlocked(SETUP[i])).length;
+
+// Fill in every level from a challenge in PRESETS (if everyone in it is unlocked).
 function applyPreset(p) {
+  if (!presetUnlocked(p)) {
+    sfx.deny();
+    $('presetFlavor').innerHTML = `<b>${p.name}</b> · Locked: ${presetLockedCount(p)} of its characters still need beating on a night first.`;
+    return;
+  }
   levels = p.levels.map(clampLevel);
   store.set('levels', levels);
   sfx.click();
@@ -237,6 +269,7 @@ function applyPreset(p) {
 
 // Change level number i by d (+1 or -1).
 function changeLevel(i, d) {
+  if (!isUnlocked(SETUP[i])) { sel = i; sfx.deny(); renderSetup(); return; }   // locked: stays at 0
   levels[i] = clampLevel(levels[i] + d);
   store.set('levels', levels);
   sel = i;
@@ -245,7 +278,7 @@ function changeLevel(i, d) {
 }
 
 function setAllLevels(value) {
-  levels = levels.map(() => clampLevel(value));
+  levels = levels.map((lv, i) => isUnlocked(SETUP[i]) ? clampLevel(value) : 0);   // only the unlocked ones
   store.set('levels', levels);
   sfx.click();
   renderSetup();
