@@ -1,0 +1,180 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freddnomalees</title>
+<!--
+  =====================================================================
+  index.html: the page STRUCTURE (what is on the screen).
+
+  Freddnomalees is a fan game. It is not affiliated with Scott Cawthon
+  or Five Nights at Freddy's; the characters belong to their creator.
+
+  This file only lists the pieces of the page: screens, buttons, empty
+  boxes the game draws into. How they look lives in style.css, and what
+  they do lives in the js/ folder (loaded at the very bottom).
+
+  There is no <!doctype>, <html>, <head> or <body> here on purpose:
+  tools/build.js wraps the page in those for the website, and the
+  Claude Artifact adds its own. The two <meta> lines at the very top
+  are for double-clicking this file: "charset utf-8" makes symbols like
+  ✓ display correctly, and "viewport" makes it fit a phone screen.
+
+  Screens (only one shows at a time; the others carry `hidden`):
+    #scr-title  the title and the work week
+    #scr-memo   the shift notes before a day
+    #scr-game   the shift itself
+    #scr-win    6 PM, the shift is over
+  plus #scare (DEAD or FIRED), #pause and #howto, which cover the view.
+  =====================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<div class="app">
+  <div class="topbar">
+    <span class="id">Freddnomalees · a fan game</span>
+    <span class="top-buttons">
+      <button id="btnHowto" type="button">How to play</button>
+      <button id="btnMute" type="button">Sound: on</button>
+    </span>
+  </div>
+
+  <main class="monitor">
+    <!-- TITLE: the name, the band and the work week (screens.js, buildTitle). -->
+    <section id="scr-title" class="title">
+      <p class="eyebrow">Freddy Fazbear's Pizza · day shift</p>
+      <h1>FREDDNOMALEES</h1>
+      <p class="tag-line">You're the anomalee checker. Something lives inside the animatronics and keeps them running.
+        Your job: stop it coming out where the customers can see. If it does, people get hurt, and
+        <b>more importantly, you get fired.</b> Also, try not to die.</p>
+      <div class="trio" id="trio"></div>
+      <p class="eyebrow">This week's schedule</p>
+      <div class="week" id="week"></div>
+      <p class="keys">An unofficial fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's. Free, always.</p>
+    </section>
+
+    <!-- SHIFT NOTES: what's new today, and the rules in short (screens.js, openMemo). -->
+    <section id="scr-memo" class="memo" hidden>
+      <p class="eyebrow">Shift notes</p>
+      <h2 id="memoTitle">MONDAY</h2>
+      <p class="sub" id="memoText"></p>
+      <div class="trio" id="memoCast"></div>
+      <ul class="rules">
+        <li><b>Watch</b> the cameras at your desk in the office. Learn what normal looks like.</li>
+        <li><b>Walk</b> to a room when something's off, and press <kbd>R</kbd> to <b>report</b> what's wrong there:
+          Missing, Moved, Extra, Twisted or Phantom.</li>
+        <li><b>IR goggles</b> (<kbd>G</kbd>) show heat. Anomalees glow white hot, and Phantoms only show up in them.
+          You need them on to report a Twisted or a Phantom one. They charge while you're in the office.</li>
+        <li>Wait too long and an anomalee gets <b>obvious</b> (red eyes, static, a low hum), then it <b>reveals itself</b>.
+          In front of customers, you're <b>fired</b>. In front of you, you're <b>dead</b>.</li>
+        <li>A wrong report is a <b>strike</b>. Three strikes and you're fired.</li>
+        <li>Make it to <b>6 PM</b>.</li>
+      </ul>
+      <div class="menu">
+        <button id="btnClockIn" type="button" class="primary">Clock in <kbd>Enter</kbd></button>
+        <button id="btnMemoBack" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- THE SHIFT (render.js draws it every frame). -->
+    <section id="scr-game" hidden>
+      <div class="hud">
+        <div><div class="night-tag" id="dayTag">MONDAY</div><div class="clock" id="clock">9:00 AM</div></div>
+        <div class="meter"><span class="lab">STRIKES</span><b class="small" id="strikes"></b></div>
+        <div class="meter"><span class="lab">GOGGLES</span><b class="small" id="battery">100%</b></div>
+        <div class="meter"><span class="lab">CONTAINED</span><b class="small" id="contained">0</b></div>
+      </div>
+      <p class="where" id="whereTag">OFFICE</p>
+      <div class="view" id="view">
+        <!-- Walking: the first-person view and the little map beside it (walk.js). -->
+        <div class="walk-wrap" id="walkWrap">
+          <pre class="art" id="walkArt"></pre>
+          <pre class="art walk-map" id="walkMap"></pre>
+        </div>
+        <!-- The camera monitor (only at your desk). -->
+        <div class="cam-view" id="camView" hidden>
+          <div class="feed-head"><span id="feedName">CAM 1</span><span class="rec">REC</span></div>
+          <pre class="art" id="feed"></pre>
+          <div class="cam-buttons" id="camButtons"></div>
+        </div>
+        <!-- Reporting: what's wrong in the room you're in? -->
+        <div class="report-panel" id="reportPanel" hidden>
+          <p class="eyebrow">Report an anomalee in the <b id="reportWhere">ROOM</b></p>
+          <div class="report-list">
+            <button type="button" data-kind="missing" id="rep-missing"><b>1 · Missing</b><span>Someone is gone from their spot.</span></button>
+            <button type="button" data-kind="moved" id="rep-moved"><b>2 · Moved</b><span>Someone is where they shouldn't be.</span></button>
+            <button type="button" data-kind="extra" id="rep-extra"><b>3 · Extra</b><span>There's one too many of someone.</span></button>
+            <button type="button" data-kind="twisted" id="rep-twisted"><b>4 · Twisted</b><span>Someone looks wrong. Goggles on.</span></button>
+            <button type="button" data-kind="phantom" id="rep-phantom"><b>5 · Phantom</b><span>Only the goggles can see it. Goggles on.</span></button>
+          </div>
+          <button type="button" id="btnReportCancel">Never mind <kbd>Esc</kbd></button>
+        </div>
+        <!-- Pause. -->
+        <div class="overlay" id="pause" hidden>
+          <h2>PAUSED</h2>
+          <p class="sub">The restaurant waits for you. (It shouldn't, but it does.)</p>
+          <div class="menu"><button id="btnResume" type="button" class="primary">Resume <kbd>P</kbd></button><button id="btnQuit" type="button">Quit to title</button></div>
+        </div>
+        <!-- DEAD or FIRED. -->
+        <div class="overlay" id="scare" hidden>
+          <pre class="art" id="scareArt"></pre>
+          <div id="scareText" hidden>
+            <h2 id="scareTitle">DEAD</h2>
+            <p class="sub" id="scareMsg"></p>
+            <p class="keys" id="scareStats"></p>
+            <div class="menu"><button id="btnRetry" type="button" class="primary">Try the day again <kbd>Enter</kbd></button><button id="btnScareTitle" type="button">Title</button></div>
+          </div>
+        </div>
+      </div>
+      <p class="note" id="note"></p>
+      <div class="controls">
+        <button id="go-up" type="button" class="hold"><span>Forward<kbd>W</kbd></span></button>
+        <button id="go-left" type="button" class="hold"><span>Turn left<kbd>A</kbd></span></button>
+        <button id="go-right" type="button" class="hold"><span>Turn right<kbd>D</kbd></span></button>
+        <button id="go-down" type="button" class="hold"><span>Back<kbd>S</kbd></span></button>
+        <button id="btnGoggles" type="button"><span>IR goggles<kbd>G</kbd></span><span class="state" id="stGoggles">OFF</span></button>
+        <button id="btnReport" type="button"><span>Report<kbd>R</kbd></span><span class="state">THIS ROOM</span></button>
+        <button id="btnMonitor" type="button"><span>Cameras<kbd>Space</kbd></span><span class="state" id="stMonitor">AT YOUR DESK</span></button>
+        <button id="btnPause" type="button"><span>Pause<kbd>P</kbd></span><span class="state">&nbsp;</span></button>
+      </div>
+      <p class="keys hint">W / S or &uarr; / &darr; walk · A / D or &larr; / &rarr; turn · Q / E step sideways · G goggles · R report · Space cameras (at your desk) · 1&ndash;5 pick · P pause · M sound</p>
+    </section>
+
+    <!-- 6 PM: the shift is over. -->
+    <section id="scr-win" class="title" hidden>
+      <p class="eyebrow">Closing time</p>
+      <h2 id="winTitle">MONDAY IS DONE</h2>
+      <p class="sub" id="winText"></p>
+      <p class="sub" id="winNext"></p>
+      <div class="menu"><button id="btnNextDay" type="button" class="primary">Next day</button><button id="btnWinTitle" type="button">Title</button></div>
+    </section>
+
+    <!-- How to play. -->
+    <div class="overlay" id="howto" hidden>
+      <h2>HOW TO PLAY</h2>
+      <div class="howto-text">
+        <p>It's the <b>day shift</b> at Freddy's. Inside the animatronics live <b>anomalees</b>: twisted things that keep them running. Every so often one starts to come out.</p>
+        <p><b>Spot it.</b> Sit at your desk in the office and press <kbd>Space</kbd> for the cameras. Learn what each room normally looks like. An anomalee can be <b>Missing</b> (gone from its spot), <b>Moved</b> (somewhere it shouldn't be), <b>Extra</b> (one too many), <b>Twisted</b> (red eyes, then worse) or a <b>Phantom</b> (invisible, but it makes static on the camera).</p>
+        <p><b>Go there.</b> Walk with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrows. The map beside the view shows where you are.</p>
+        <p><b>Report it.</b> In that room press <kbd>R</kbd> and pick what's wrong. Right: it's contained. Wrong: a strike. Three strikes and you're fired.</p>
+        <p><b>IR goggles</b> (<kbd>G</kbd>) show heat: customers are warm, the animatronics are cold, and an anomalee glows <b>white hot</b>. Phantoms only show up in them, and you need them on to report a Twisted or a Phantom. They run down fast, and charge while you stand in the office.</p>
+        <p><b>Don't wait.</b> After a while an anomalee gets <b>obvious</b>: red eyes, static on its camera, a low hum in its room (and the band plays out of tune if it's on the stage). Then it <b>reveals itself</b>. If customers see it, you're fired. If you're in the room, you're dead. An obvious Phantom comes looking for you, whispering.</p>
+        <p>Make it to <b>6 PM</b>. Each day the restaurant opens a little more, and more of the cast can turn.</p>
+      </div>
+      <button id="btnHowtoClose" type="button" class="primary">Got it <kbd>Esc</kbd></button>
+    </div>
+  </main>
+</div>
+
+<script src="js/helpers.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/art.js"></script>
+<script src="js/walk.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
