@@ -198,15 +198,15 @@ const gfrChance = level => byLevel(level, 0.03, 0.15);
 const gfrWindow = level => byLevel(level, 1.8, 1.1);
 const GFR_MASK_HOLD = 1;
 
-// ---------- the salvage nights (salvage.js) ----------
-// Levels on the night after visiting a location: the band at Night 3's levels, and everyone you've
-// salvaged at SALVAGE_LEVEL (it goes up by SALVAGE_RISE after each location). Both are multiplied by
+// ---------- the run's nights (salvage.js) ----------
+// Levels on the run's nights: the band at that story night's own levels, and everyone you've
+// salvaged at SALVAGE_LEVEL on Night 2, SALVAGE_RISE higher each night after. Both are multiplied by
 // the difficulty's `mul` (data.js).
 const SALVAGE_LEVEL = 5;
 const SALVAGE_RISE = 3;
 const HEAD_START = 30;        // seconds of quiet at the start of a night with the Head start upgrade
 const SALVAGE_HOLD = 1.5;     // seconds you hold Salvage to pick an animatronic up
-// The Mendo shop: upgrades bought with salvage money, kept for the rest of the salvage run (the owner
+// The Mendo shop: upgrades bought with salvage money, kept for the rest of the run (the owner
 // named them; the prices are Claude's: the owner said "you decide").
 const UPGRADES = [
   { id: 'battery', name: 'Large battery', price: 25, desc: 'Start every night with 10% more power.' },

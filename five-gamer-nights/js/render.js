@@ -21,7 +21,7 @@ const bar = (filled, total) => '[' + '|'.repeat(filled) + '.'.repeat(total - fil
 // Draw everything on the game screen: HUD, then either the office or the monitor, then the buttons.
 function renderGame(now) {
   // ----- HUD: which night, clock, power, usage -----
-  $('nightTag').textContent = mode === 'story' ? `NIGHT ${nightNo}` : mode === 'salvage' ? `SALVAGE NIGHT ${run.at + 1}` : 'CUSTOM NIGHT';
+  $('nightTag').textContent = mode === 'run' ? `NIGHT ${nightNo}` : mode === 'story' ? `NIGHT ${nightNo} · REPLAY` : 'CUSTOM NIGHT';
   $('clock').textContent = clockLabel(G.t);
   const p = Math.max(0, Math.ceil(G.power));
   const pw = $('pw');

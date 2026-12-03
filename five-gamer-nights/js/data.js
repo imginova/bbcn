@@ -58,7 +58,7 @@ const PUPPET = {
 
 
 // ---------- the salvage locations' animatronics ----------
-// After Night 5 you visit three wrecked locations and salvage animatronics there (salvage.js). Every one
+// Between the story nights you visit three wrecked locations and salvage animatronics there (salvage.js). Every one
 // you salvage joins your nights from then on. Each has, on top of the fields above:
 //   price  what it's worth when salvaged, in dollars (the owner's prices), spent in the Mendo shop
 // Their rules are in threats.js, their drawings in art-salvage.js.
@@ -163,7 +163,8 @@ const BAND = [FREDDY, BONNIE, CHICA, FOXY, PUPPET];
 // Look a character up by its id: byId.tfr is TOY_FREDDY.
 const byId = Object.fromEntries(SETUP.map(c => [c.id, c]));
 
-// The salvage locations (on request, 2026-12-02), visited in a random order after Night 5. Each is also
+// The salvage locations (on request, 2026-12-02), visited in a random order between the story nights (after
+// Nights 1, 2 and 3; at first they all came after Night 5). Each is also
 // a group on the title and the custom night screen.
 const LOCATIONS = [
   { id: 'toys', name: 'New Freddy Fazbear\'s', members: [TOY_FREDDY, TOY_BONNIE, TOY_CHICA, CUPCAKE_TOY, BB, MANGLE] },
@@ -211,7 +212,7 @@ const everyone = (level, who = SETUP) => lv(Object.fromEntries(who.map(c => [c.i
 
 // ---------- difficulty ----------
 // Picked on the title screen (on request: "3 difficulties that change animatronic levels and how many
-// salvages are needed"). `mul` multiplies every level on the story and salvage nights (not the custom
+// salvages are needed"). `mul` multiplies every level on the story nights (not the custom
 // night, where you set the levels yourself); `quota` is how many animatronics you must salvage at each
 // location before you can leave (the owner's numbers: 1, 2 and 3).
 const DIFFICULTIES = [
@@ -222,7 +223,7 @@ const DIFFICULTIES = [
 
 // ---------- the story: Nights 1 to 5 ----------
 // Played in order. Each night sets everyone's level (like a challenge you can't change). There are no
-// phone calls (the owner took them out: players know how this works). After Night 5 come the salvage
+// phone calls (the owner took them out: players know how this works). Between Nights 1 to 4 come the salvage
 // locations (salvage.js).
 //   levels  everyone's level at 12 AM
 //   wake    level changes during the night, by hour: { 2: { fox: 1 } } means "at 2 AM Foxy goes to
