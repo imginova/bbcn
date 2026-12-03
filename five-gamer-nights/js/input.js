@@ -67,6 +67,8 @@ $('tabs').addEventListener('click', e => {
 $('shopList').addEventListener('click', e => {
   const b = e.target.closest('button[data-buy]');
   if (b) { buyItem(b.dataset.buy); if (e.detail) b.blur(); }
+  const pick = e.target.closest('button[data-banish]');   // using a death coin on someone
+  if (pick) useDeathCoin(pick.dataset.banish);
 });
 // Lolbit's box catches clicks, so nothing under it can be clicked (on request: "disabling interacting
 // under it until you type lol"). stopPropagation keeps the click from reaching the view behind it.

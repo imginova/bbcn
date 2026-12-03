@@ -234,7 +234,14 @@ function renderShop() {
     return `<button type="button" class="shop-item" data-buy="${item.id}"${why ? ' disabled' : ''}>
       <b>${item.name}</b><span class="dim">${item.desc}</span>
       <span class="price">${priceOf(item)} tokens · ${G.stock[item.id]} left${why ? ' · ' + why : ''}</span></button>`;
-  }).join('') + `<p class="dim">You have <b>${Math.floor(G.tokens)}</b> tokens.</p>`);
+  }).join('') + `<p class="dim">You have <b>${Math.floor(G.tokens)}</b> tokens.</p>` + coinPicker());
+}
+// While you have a death coin (tools.js): one button per animatronic on tonight, to use it on.
+function coinPicker() {
+  if (!G.deathCoins) return '';
+  return `<p class="eyebrow">Death coin${G.deathCoins > 1 ? 's: ' + G.deathCoins : ''} · pick who goes</p><div class="coin-picks">` +
+    coinTargets().map(c => `<button type="button" class="mini-card" data-banish="${c.id}">${iconHtml(c)}<b>${c.name}</b></button>`).join('') +
+    '</div>';
 }
 
 // The salvage locations' animatronics on the cameras, the coin, and the shock's flash.

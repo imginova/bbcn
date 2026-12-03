@@ -283,6 +283,9 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .shop-item .dim { grid-column: 1; font-size: 12px; }
 .shop-item .price { grid-column: 2; grid-row: 1 / 3; align-self: center; color: var(--gold); font-size: 12px; }
 .shop-item.owned { border-color: var(--gold); }
+/* Picking who a death coin removes: the same small cards as the pause panel. */
+.coin-picks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.coin-picks .mini-card { font: inherit; font-size: 10px; background: transparent; color: var(--fg); cursor: pointer; }
 /* Lolbit over part of the view: it catches clicks (pointer-events: auto) so nothing under it works. */
 .lolbit { position: absolute; z-index: 4; pointer-events: auto; background: rgba(20, 10, 4, .92); border: 1px solid var(--c-lol);
   padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--c-lol); font-size: 12px; }

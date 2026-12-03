@@ -236,7 +236,10 @@ function update(dt) {
 // a number in G (G.fox.level...), so each character's own update picks the new one up straight away.
 // Object.entries turns { fox: 1, fre: 2 } into [['fox', 1], ['fre', 2]].
 function wakeUp(hour) {
-  for (const [id, level] of Object.entries(tonightWake[hour] || {})) G[id].level = scaleLevel(level);   // through the difficulty (salvage.js)
+  for (const [id, level] of Object.entries(tonightWake[hour] || {})) {
+    if (G.gone.includes(id)) continue;   // removed with a death coin (tools.js): stays off
+    G[id].level = scaleLevel(level);     // through the difficulty (salvage.js)
+  }
   dirty = true;
 }
 
