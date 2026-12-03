@@ -97,6 +97,9 @@ const FEND_VALUE = 1;         // tokens for sending someone away
 const SHOP = [
   { id: 'battery', name: 'Battery pack', cost: 5, stock: 3, desc: '+10% power' },
   { id: 'trap', name: 'Beartrap', cost: 15, stock: 1, desc: 'An extra life: the next one to get you is caught instead' },
+  // On request (2026-12-03, "add death coin"), like ASCII Nights' and Draft Night's: pick one of
+  // tonight's animatronics and they're gone for the rest of the night.
+  { id: 'death', name: 'Death coin', cost: 15, stock: 3, desc: 'Remove one animatronic for the rest of the night' },
 ];
 const BATTERY_POWER = 10;     // % power a battery pack adds
 

@@ -30,6 +30,8 @@ function newTools() {
     coinT: rand(...COIN_WAIT),      // seconds until the next coin turns up
     stock: Object.fromEntries(SHOP.map(item => [item.id, item.stock])),   // what's left in the shop tonight
     traps: 0,                       // beartraps set (extra lives)
+    deathCoins: 0,                  // death coins bought but not used yet
+    gone: [],                       // ids removed with a death coin tonight
     snapUntil: 0, snapWho: '',      // the "SNAP!" message after a beartrap catches someone
     lureCd: 0, lureAt: null,        // the audio lure: seconds until the next one, and where the last one played
     heater: false, fan: false,
@@ -97,7 +99,26 @@ function buyItem(id) {
   G.stock[id]--;
   if (id === 'battery') G.power = Math.min(maxPower(), G.power + BATTERY_POWER);
   if (id === 'trap') G.traps++;
+  if (id === 'death') G.deathCoins++;   // then pick who it's for, in the shop tab (useDeathCoin)
   sfx.buy();
+  dirty = true;
+}
+
+// ---------- the death coin ----------
+// Who a death coin can be used on right now: everyone on tonight (above level 0).
+const coinTargets = () => SETUP.filter(c => G[c.id] && G[c.id].level > 0);
+// Use a death coin on character `id`: they're sent back where they came from (whatever they were doing
+// stops), then switched off (level 0) for the rest of the night. On story nights wakeUp (game.js) won't
+// wake them again. A power-out still sends Freddy, as always.
+function useDeathCoin(id) {
+  if (!ready() || G.deathCoins <= 0 || !coinTargets().some(c => c.id === id)) { sfx.deny(); return; }
+  G.deathCoins--;
+  sendAway(id);
+  if (id === 'lol') G.lol.up = false;   // Lolbit's box goes too
+  if (id === 'wch') G.wch.stuck = -1;   // and Withered Chica gets out of the vent
+  G[id].level = 0;
+  G.gone.push(id);
+  sfx.snap();
   dirty = true;
 }
 
