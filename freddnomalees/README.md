@@ -1,6 +1,6 @@
 # Freddnomalees
 
-A daytime fan game in the style of Five Nights at Freddy's, drawn in ASCII art and played in the browser. It's the day shift at Freddy's and you're the **anomalee checker**. Twisted things live inside the animatronics and keep them running, and every so often one starts to come out. Watch the cameras from your desk, walk the restaurant in first person, and report what's wrong before the customers see it. If they do, you're fired. If you're standing right there, you're dead.
+A daytime fan game in the style of Five Nights at Freddy's, drawn in ASCII art and played in the browser. It's the day shift at Freddy's and you're the **anomalee checker**. Twisted things live inside the animatronics and keep them running, and every so often one starts to come out. Watch the cameras from your desk, walk the restaurant in first person, and report what's wrong before the customers see it. If they do, you're fired. Some anomalees come hunting you instead: report them to their face, or shut yourself in the office.
 
 The week has seven days, and each one opens more of the restaurant with more of the cast. **Monday is playable now**; the other days are coming.
 
@@ -26,7 +26,7 @@ The game is split into files by job. Every file starts with a comment that expla
 | `js/sound.js` | Every sound effect and the band's tune, made by code (there are no sound files) |
 | `js/art.js` | The ASCII pictures: Freddy, Bonnie and Chica (normal and twisted), customers, tables, the camera rooms |
 | `js/walk.js` | The first-person view: the map of open rooms and the "ray caster" that draws it |
-| `js/game.js` | The rules: walking, the goggles, the cameras, anomalees appearing and growing, reporting, the endings |
+| `js/game.js` | The rules: walking, the goggles, the cameras, the office door, flash and PA, anomalees appearing, growing and hunting you, reporting, the endings |
 | `js/render.js` | Draws the shift on the screen every frame |
 | `js/screens.js` | The title, the shift notes, pause, DEAD, FIRED and the 6 PM screen |
 | `js/input.js` | The keyboard and mouse |

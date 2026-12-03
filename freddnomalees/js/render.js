@@ -25,6 +25,8 @@ function renderGame() {
   const bat = Math.round(G.battery);
   setHtml($('battery'), `<span class="${bat < 25 ? 'low' : ''}">${bat}%</span>`);
   $('contained').textContent = G.contained;
+  const pow = Math.ceil(G.power);
+  setHtml($('power'), `<span class="${pow < 25 ? 'low' : ''}">${pow}%</span>`);
   $('whereTag').textContent = G.monitor ? 'AT THE CAMERAS' : ROOMS[G.room].name.toUpperCase();
 
   // The view: the cameras if the monitor is up, otherwise what you see standing there.
@@ -36,6 +38,7 @@ function renderGame() {
     setHtml($('walkMap'), walkMapHtml(G.room));
   }
   $('view').classList.toggle('ir', G.ir);
+  $('view').classList.toggle('flash', G.flashT > 0);   // the camera flash: a soft glow, no strobing
 
   // The report panel.
   $('reportPanel').hidden = !G.reporting;
@@ -48,13 +51,31 @@ function renderGame() {
   $('btnGoggles').classList.toggle('on', G.ir);
   $('stGoggles').textContent = G.ir ? 'ON' : G.monitor ? 'MONITOR UP' : 'OFF';
   $('btnMonitor').classList.toggle('on', G.monitor);
-  $('stMonitor').textContent = G.monitor ? 'UP' : atDesk() ? 'AT YOUR DESK' : 'IN THE OFFICE';
-  $('btnMonitor').disabled = !G.monitor && !atDesk();
+  $('stMonitor').textContent = G.monitor ? 'UP' : inOffice() ? 'AT YOUR DESK' : 'IN THE OFFICE';
+  $('btnMonitor').disabled = !G.monitor && !inOffice();
   $('btnReport').classList.toggle('on', G.reporting);
   $('btnReport').disabled = G.monitor;
   for (const id of ['go-up', 'go-down', 'go-left', 'go-right']) $(id).disabled = G.monitor;
-  $('note').textContent = G.msg || (G.monitor ? 'Pick a camera. Space puts the monitor down.'
-    : atDesk() && G.battery < IR_MAX && !G.ir ? 'Charging the goggles...' : '');
+  // The office tools.
+  $('btnDoor').classList.toggle('on', G.door);
+  $('stDoor').textContent = G.door ? 'SHUT' : inOffice() ? 'OPEN' : 'IN THE OFFICE';
+  $('btnDoor').disabled = !G.door && (!inOffice() || G.power <= 0);
+  $('stFlash').textContent = inOffice() ? `-${FLASH_COST}% POWER` : 'IN THE OFFICE';
+  $('btnFlash').disabled = !inOffice() || G.monitor || G.power < FLASH_COST;
+  $('btnPA').disabled = G.power < PA_COST;
+  $('note').textContent = G.msg || warning() || (G.monitor ? 'Pick a camera. Space puts the monitor down.'
+    : inOffice() && G.battery < IR_MAX && !G.ir ? 'Charging the goggles...' : '');
+}
+// The most urgent thing happening to you right now, for the line under the view (or nothing).
+function warning() {
+  const hunters = G.anoms.filter(a => a.hunt);
+  if (hunters.some(a => a.room === G.room && a.hunt.bangT == null && a.kind !== 'phantom')) {
+    const h = hunters.find(a => a.room === G.room && a.hunt.bangT == null && a.kind !== 'phantom');
+    if (h.hunt.stunT > 0) return 'It\'s frozen by the flash! Goggles on, then REPORT it!';
+    return h.hunt.wait > 0 ? 'Something is IN YOUR OFFICE. Flash it (V), goggles on (G), report it (R)!' : 'IT\'S COMING AT YOU! Goggles on and REPORT it!';
+  }
+  if (hunters.some(a => a.hunt.bangT != null)) return 'BANG! BANG! Something is at the office door.';
+  return '';
 }
 
 // ---------- the cameras ----------
@@ -84,6 +105,14 @@ function camPicture(room) {
   }
   for (const [r, c] of CAM_TABLES[room] || []) stamp(g, r, c, CAM_TABLE, 'prop');
   figs.filter(f => ROOMS[room].spots[f.spot].cam[0] > 11).forEach(drawFig);
+  // A hunter passing through (not a phantom: cameras can't see those) is drawn big at the front.
+  for (const f of figures()) {
+    if (!f.hunting || f.phantom || f.room !== room) continue;
+    const [bottom, col] = ROOMS[room].hunt;
+    standAt(g, bottom, col, SPRITES[f.char].twisted, `c-${f.char} glare`);
+  }
+  // The PA playing in this room.
+  if (G.pa && G.pa.room === room) write(g, 14, 20, ' ((( HAPPY BIRTHDAY! ))) ', 'sign blink');
   // Static: a phantom always shakes the signal a little (more once it's OBVIOUS); any other OBVIOUS
   // anomalee adds one line of it.
   let lines = 0;

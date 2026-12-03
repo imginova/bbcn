@@ -39,6 +39,8 @@ function openMemo(i) {
   $('memoTitle').textContent = `${D.name.toUpperCase()} · DAY ${i + 1}`;
   $('memoText').textContent = D.memo;
   $('memoCast').innerHTML = D.cast.map(id => iconHtml(id)).join('');
+  // Who goes after whom, once their time runs out (their temperament, `goes` in data.js).
+  $('memoGoes').innerHTML = D.cast.map(id => `<li><b class="c-${id}">${CAST[id].name}</b> ${GOES_TEXT[CAST[id].goes]}</li>`).join('');
   show('memo');
 }
 
@@ -62,7 +64,7 @@ function showPause(p) {
 
 // ---------- the endings ----------
 // DEAD: the anomalee's twisted face fills the screen and shakes, then the words come up.
-function showScare(a, why) {
+function showScare(a) {
   $('scare').hidden = false;
   $('scare').classList.remove('fired');
   $('scareArt').hidden = false;
@@ -74,9 +76,10 @@ function showScare(a, why) {
     $('scareArt').classList.remove('shake');
     $('scareTitle').textContent = 'DEAD';
     const where = ROOMS[a.room].name;
-    $('scareMsg').textContent = a.kind === 'phantom' && a.stage === 2
+    $('scareMsg').textContent = a.kind === 'phantom'
       ? `${anomaleeName(a)} reached you in the ${where}. You never saw it coming (without your goggles, nobody does).`
-      : `${anomaleeName(a)} revealed itself in the ${where}, and you were standing right there.`;
+      : a.hunt && a.hunt.lunge ? `${CAST[a.char].name} was waiting in your office when you put the monitor down.`
+      : `${anomaleeName(a)} hunted you down in the ${where}.`;
     $('scareStats').textContent = statsLine();
     $('scareText').hidden = false;
   }, SCARE_TIME * 1000);

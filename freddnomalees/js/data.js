@@ -32,6 +32,7 @@ const ROOMS = {
       { cam: [13, 10], walk: [-1.5, 1.2] }, { cam: [13, 19], walk: [-0.6, 1.8] }, { cam: [13, 27], walk: [0.2, 1.3] },
       { cam: [13, 34], walk: [0.9, 1.9] }, { cam: [13, 42], walk: [1.4, 1.0] }, { cam: [13, 50], walk: [-1.0, 0.6] },
     ],
+    hunt: [14, 22],   // where a hunter passing through shows on this camera: [feet row, middle column]
   },
   dining: {
     name: 'Dining Area', short: 'DINING', pos: [1, 1], day: 1, cam: 2,
@@ -44,6 +45,7 @@ const ROOMS = {
       { cam: [11, 6], walk: [-1.9, 0.6] }, { cam: [11, 23], walk: [-0.5, 0.9] }, { cam: [11, 36], walk: [0.6, 0.9] },
       { cam: [11, 53], walk: [1.9, 0.6] }, { cam: [11, 15], walk: [-1.3, 1.9] }, { cam: [11, 44], walk: [1.2, 1.9] },
     ],
+    hunt: [14, 40],
   },
   office: { name: 'Office', short: 'OFFICE', pos: [2, 1], day: 1, cam: 0, spots: [], crowd: [] },
   // Opening later in the week (not built yet):
@@ -64,19 +66,25 @@ const START_ROOM = 'office';   // where every shift starts (at your desk)
 // Only THIS location's animatronics (the owner's choice), a few more each day. `home` is where they
 // belong: [room, spot number]. An anomalee is always a twisted version of one of them.
 // The ones without `built` are planned for later days and don't have drawings yet.
+// `goes` is their TEMPERAMENT (the owner's idea): who they go after once their time runs out.
+//   'you'        they always come hunting you
+//   'customers'  they always show themselves to the customers (you're fired); they never hunt you
+//   'both'       either one (a coin flip, HUNT_CHANCE in config.js). Most of the cast is 'both'.
 const CAST = {
-  fre: { name: 'Freddy', home: ['stage', 1], built: true },
-  bon: { name: 'Bonnie', home: ['stage', 0], built: true },
-  chi: { name: 'Chica', home: ['stage', 2], built: true },
-  fox: { name: 'Foxy', home: ['cove', 0], day: 2 },
-  bb:  { name: 'Balloon Boy', home: ['arcade', 0], day: 3 },
-  pup: { name: 'the Puppet', home: ['prize', 0], day: 3 },
-  end: { name: 'the Endoskeleton', home: ['parts', 0], day: 4 },
-  head: { name: 'the spare Bonnie head', home: ['backstage', 0], day: 4 },
-  gfr: { name: 'Golden Freddy', home: ['safe', 0], day: 5 },
-  sbn: { name: 'Spring Bonnie', home: ['party', 0], day: 6 },
-  fbr: { name: 'Fredbear', home: ['basement', 0], day: 7 },
+  fre: { name: 'Freddy', home: ['stage', 1], goes: 'both', built: true },
+  bon: { name: 'Bonnie', home: ['stage', 0], goes: 'you', built: true },
+  chi: { name: 'Chica', home: ['stage', 2], goes: 'both', built: true },
+  fox: { name: 'Foxy', home: ['cove', 0], goes: 'you', day: 2 },
+  bb:  { name: 'Balloon Boy', home: ['arcade', 0], goes: 'customers', day: 3 },
+  pup: { name: 'the Puppet', home: ['prize', 0], goes: 'both', day: 3 },
+  end: { name: 'the Endoskeleton', home: ['parts', 0], goes: 'you', day: 4 },
+  head: { name: 'the spare Bonnie head', home: ['backstage', 0], goes: 'customers', day: 4 },
+  gfr: { name: 'Golden Freddy', home: ['safe', 0], goes: 'you', day: 5 },
+  sbn: { name: 'Spring Bonnie', home: ['party', 0], goes: 'both', day: 6 },
+  fbr: { name: 'Fredbear', home: ['basement', 0], goes: 'both', day: 7 },
 };
+// How each temperament is described on the shift notes.
+const GOES_TEXT = { you: 'comes after YOU', customers: 'goes after the CUSTOMERS', both: 'goes after anyone' };
 
 // ---------- the kinds of anomalee ----------
 // What you pick when you report. `ir: true` means you must have the IR goggles ON to report it
@@ -103,12 +111,15 @@ const ANOMALEE_TITLE = { missing: 'The missing', moved: 'A wandering', extra: 'A
 //   kinds        how likely each kind is (bigger = more often)
 //   phantomHour  phantoms only turn up from this hour on (12 = noon)
 //   crowd        how many customers are in each room
+//   visitAt      [first, shortest gap, longest gap] in seconds for an anomalee turning up IN your office
+//                (it happens the next time you put the monitor down after that)
 // Only `built` days can be played. Days 2 to 7 are the plan from the owner and are coming later.
 const DAYS = [
   {
     name: 'Monday', built: true, rooms: ['stage', 'dining', 'office'], cast: ['fre', 'bon', 'chi'],
     firstAt: 12, gap: [20, 30], stage1: 45, stage2: 30, maxAt: 2,
     kinds: { missing: 2, moved: 2, extra: 2, twisted: 2, phantom: 1 }, phantomHour: 12, crowd: 4,
+    visitAt: [60, 50, 80],
     memo: 'Welcome to the day shift! The band is Freddy, Bonnie and Chica. Keep an eye on the Show Stage and the Dining Area.',
   },
   { name: 'Tuesday', opens: 'Pirate Cove', newCast: 'Foxy' },

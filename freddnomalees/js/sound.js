@@ -90,6 +90,30 @@ const sfx = {
   hum() { this.tone(55, 1.6, { type: 'sawtooth', vol: 0.06 }); this.tone(58, 1.6, { type: 'sine', vol: 0.08 }); },
   // A phantom's whisper: breathy noise, louder the closer it is (`near` from 0 to 1).
   whisper(near, pan = 0) { this.noise(0.9, { vol: 0.02 + 0.12 * near, freq: 2500, q: 6, pan }); },
+  // A hunter's heavy footstep: a deep thud and a metal clank. `vol` is 1 when it's in your room.
+  stomp(vol) {
+    this.tone(70, 0.3, { type: 'sine', vol: 0.35 * vol, slide: 45 });
+    this.noise(0.15, { vol: 0.25 * vol, freq: 180 });
+    this.tone(900, 0.08, { type: 'square', vol: 0.03 * vol, delay: 0.05 });
+  },
+  // Banging on the shut office door.
+  bang() { this.noise(0.25, { vol: 0.45, freq: 120, q: 0.8 }); this.tone(55, 0.3, { type: 'square', vol: 0.12 }); },
+  // It gave up at the door: footsteps walking away, quieter each time.
+  giveUp() { [0, 0.4, 0.8].forEach((d, i) => this.noise(0.12, { vol: 0.15 / (i + 1), freq: 200, delay: d })); },
+  // The office door sliding shut (or open).
+  door(shut) { this.noise(0.3, { vol: 0.2, freq: shut ? 300 : 500 }); this.tone(shut ? 90 : 140, 0.25, { type: 'square', vol: 0.08 }); },
+  // The camera flash: a whine charging up, then a pop.
+  flash() { this.tone(2000, 0.15, { type: 'sine', vol: 0.06, slide: 6000 }); this.noise(0.12, { vol: 0.3, freq: 4000, delay: 0.12 }); },
+  // The PA: a "ding-dong" and a garbled cheerful voice.
+  pa() {
+    this.tone(784, 0.4, { type: 'sine', vol: 0.12 });
+    this.tone(523, 0.6, { type: 'sine', vol: 0.12, delay: 0.35 });
+    for (let i = 0; i < 6; i++) this.tone(rand(250, 420), 0.12, { type: 'sawtooth', vol: 0.03, delay: 1 + i * 0.15 });
+  },
+  // Something is suddenly in your office: a sharp sting.
+  sting() { this.tone(1500, 0.6, { type: 'sawtooth', vol: 0.12, slide: 700 }); this.tone(1580, 0.6, { type: 'square', vol: 0.06, slide: 740 }); },
+  // Office power ran out: everything winding down.
+  powerOut() { this.tone(400, 1.2, { type: 'sawtooth', vol: 0.1, slide: 40 }); },
   // A new anomalee somewhere: a faint wobble you might not even notice.
   spawn() { this.tone(220, 0.8, { type: 'sine', vol: 0.03, slide: 207 }); },
   // The jumpscare: a screech that slides down, a crash of noise and a deep thump.

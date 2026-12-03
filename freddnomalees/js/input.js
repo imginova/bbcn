@@ -30,6 +30,9 @@ onClick('btnGoggles', toggleGoggles);
 onClick('btnMonitor', toggleMonitor);
 onClick('btnReport', openReport);
 onClick('btnPause', () => setPaused(true));
+onClick('btnDoor', toggleDoor);
+onClick('btnFlash', useFlash);
+onClick('btnPA', useAnnouncement);
 $('camButtons').addEventListener('click', e => {
   const b = e.target.closest('button[data-cam]');
   if (b) setCam(b.dataset.cam);
@@ -71,6 +74,9 @@ document.addEventListener('keydown', e => {
   if (e.repeat) return;   // holding a key down repeats it; for toggles we only want the first press
   if (e.code === 'KeyG') return toggleGoggles();
   if (e.code === 'KeyR') return openReport();
+  if (e.code === 'KeyF') return toggleDoor();
+  if (e.code === 'KeyV') return useFlash();
+  if (e.code === 'KeyX') return useAnnouncement();
   if (e.code === 'Space' || e.code === 'KeyC') { e.preventDefault(); return toggleMonitor(); }
   const n = e.code.startsWith('Digit') ? +e.code.slice(5) : 0;
   if (n && G.reporting) return report(KIND_IDS[n - 1]);

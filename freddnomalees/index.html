@@ -66,8 +66,13 @@
           Missing, Moved, Extra, Twisted or Phantom.</li>
         <li><b>IR goggles</b> (<kbd>G</kbd>) show heat. Anomalees glow white hot, and Phantoms only show up in them.
           You need them on to report a Twisted or a Phantom one. They charge while you're in the office.</li>
-        <li>Wait too long and an anomalee gets <b>obvious</b> (red eyes, static, a low hum), then it <b>reveals itself</b>.
-          In front of customers, you're <b>fired</b>. In front of you, you're <b>dead</b>.</li>
+        <li>Wait too long and an anomalee gets <b>obvious</b> (red eyes, static, a low hum). Then its time runs out, and
+          it either shows itself to the <b>customers</b> (you're <b>fired</b>) or comes <b>hunting you</b>. Who does which:</li>
+        <li class="goes"><ul id="memoGoes"></ul></li>
+        <li>A hunter walks toward you room by room (watch the cameras, listen for the footsteps). <b>Report it to its face</b> with
+          the goggles on, or <b>shut the office door</b> (<kbd>F</kbd>) until it gives up. Sometimes one is just
+          <b>in your office</b> when you put the monitor down: <b>flash</b> it (<kbd>V</kbd>) to freeze it, then report it.</li>
+        <li>The door, the flash and the camera <b>PA</b> (<kbd>X</kbd>, it lures a hunter to that room) run on <b>office power</b>. It doesn't refill.</li>
         <li>A wrong report is a <b>strike</b>. Three strikes and you're fired.</li>
         <li>Make it to <b>6 PM</b>.</li>
       </ul>
@@ -83,6 +88,7 @@
         <div><div class="night-tag" id="dayTag">MONDAY</div><div class="clock" id="clock">9:00 AM</div></div>
         <div class="meter"><span class="lab">STRIKES</span><b class="small" id="strikes"></b></div>
         <div class="meter"><span class="lab">GOGGLES</span><b class="small" id="battery">100%</b></div>
+        <div class="meter"><span class="lab">OFFICE POWER</span><b class="small" id="power">100%</b></div>
         <div class="meter"><span class="lab">CONTAINED</span><b class="small" id="contained">0</b></div>
       </div>
       <p class="where" id="whereTag">OFFICE</p>
@@ -97,6 +103,7 @@
           <div class="feed-head"><span id="feedName">CAM 1</span><span class="rec">REC</span></div>
           <pre class="art" id="feed"></pre>
           <div class="cam-buttons" id="camButtons"></div>
+          <button id="btnPA" type="button" class="pa">Play a PA announcement here <kbd>X</kbd> <span class="dim">-8% power</span></button>
         </div>
         <!-- Reporting: what's wrong in the room you're in? -->
         <div class="report-panel" id="reportPanel" hidden>
@@ -136,9 +143,11 @@
         <button id="btnGoggles" type="button"><span>IR goggles<kbd>G</kbd></span><span class="state" id="stGoggles">OFF</span></button>
         <button id="btnReport" type="button"><span>Report<kbd>R</kbd></span><span class="state">THIS ROOM</span></button>
         <button id="btnMonitor" type="button"><span>Cameras<kbd>Space</kbd></span><span class="state" id="stMonitor">AT YOUR DESK</span></button>
+        <button id="btnDoor" type="button"><span>Door<kbd>F</kbd></span><span class="state" id="stDoor">OPEN</span></button>
+        <button id="btnFlash" type="button"><span>Flash<kbd>V</kbd></span><span class="state" id="stFlash">-10% POWER</span></button>
         <button id="btnPause" type="button"><span>Pause<kbd>P</kbd></span><span class="state">&nbsp;</span></button>
       </div>
-      <p class="keys hint">W / S or &uarr; / &darr; walk · A / D or &larr; / &rarr; turn · Q / E step sideways · G goggles · R report · Space cameras (at your desk) · 1&ndash;5 pick · P pause · M sound</p>
+      <p class="keys hint">W / S or &uarr; / &darr; walk · A / D or &larr; / &rarr; turn · Q / E step sideways · G goggles · R report · Space cameras · F office door · V flash · X PA (on a camera) · 1&ndash;5 pick · P pause · M sound</p>
     </section>
 
     <!-- 6 PM: the shift is over. -->
@@ -159,7 +168,9 @@
         <p><b>Go there.</b> Walk with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrows. The map beside the view shows where you are.</p>
         <p><b>Report it.</b> In that room press <kbd>R</kbd> and pick what's wrong. Right: it's contained. Wrong: a strike. Three strikes and you're fired.</p>
         <p><b>IR goggles</b> (<kbd>G</kbd>) show heat: customers are warm, the animatronics are cold, and an anomalee glows <b>white hot</b>. Phantoms only show up in them, and you need them on to report a Twisted or a Phantom. They run down fast, and charge while you stand in the office.</p>
-        <p><b>Don't wait.</b> After a while an anomalee gets <b>obvious</b>: red eyes, static on its camera, a low hum in its room (and the band plays out of tune if it's on the stage). Then it <b>reveals itself</b>. If customers see it, you're fired. If you're in the room, you're dead. An obvious Phantom comes looking for you, whispering.</p>
+        <p><b>Don't wait.</b> After a while an anomalee gets <b>obvious</b>: red eyes, static on its camera, a low hum in its room (and the band plays out of tune if it's on the stage). Then its time runs out. Some animatronics always go for the <b>customers</b> (you're fired), some always come for <b>you</b>, and most could do either. The shift notes say who does what.</p>
+        <p><b>Hunters.</b> One that comes for you walks toward you a room at a time: you'll see it on the cameras and hear its footsteps get louder. Once it's in your room it walks straight at you. <b>Report it to its face</b> with the goggles on (any kind counts) before it reaches you. A Phantom hunts as soon as it's obvious, invisible and whispering.</p>
+        <p><b>Your office</b> has three tools on <b>office power</b>, which doesn't refill: the <b>door</b> (<kbd>F</kbd>, shut it and a hunter bangs, gives up and goes back, but it's still out there), the <b>flash</b> (<kbd>V</kbd>, freezes anything in your office or at the door for 4 seconds) and the <b>PA</b> (<kbd>X</kbd> while you're looking at a camera: an announcement there lures hunters to that room for a while). Sometimes, when you put the monitor down, something is <b>already in your office</b>. Flash it, goggles on, report it.</p>
         <p>Make it to <b>6 PM</b>. Each day the restaurant opens a little more, and more of the cast can turn.</p>
       </div>
       <button id="btnHowtoClose" type="button" class="primary">Got it <kbd>Esc</kbd></button>
