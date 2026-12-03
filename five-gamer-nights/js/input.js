@@ -20,6 +20,7 @@ const onClick = (id, fn) => $(id).addEventListener('click', e => {
 });
 
 onClick('btnMute', toggleMute);
+onClick('btnReset', resetProgress);
 onClick('btnContinue', titleContinue);
 onClick('btnPlay', () => { mode = 'custom'; show('setup'); });
 onClick('btnHowTitle', openHowto);

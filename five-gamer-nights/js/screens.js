@@ -293,6 +293,31 @@ function bestText() {
   return `Best: survived on ${parts} <b>(total ${best.sum} / ${MAX_SCORE})</b>`;
 }
 
+// ---------- Reset progress ----------
+// On request (2026-12-03, "reset progress"; the owner chose "everything"): a button on the title that
+// wipes every bit of progress, back to a brand-new game. Only the sound and difficulty settings stay.
+// The game never wipes progress by itself; this is the player's own choice, and it needs a second click
+// within a few seconds, so a stray click can't do it.
+const PROGRESS_KEYS = ['night', 'levels', 'best', 'kills', 'cleared', 'unlocked', 'salvage', 'salvageRuns'];
+let resetArmed = 0;   // the time the first click happened (0: not clicked)
+function resetProgress() {
+  const b = $('btnReset');
+  if (!resetArmed || performance.now() - resetArmed > 4000) {
+    resetArmed = performance.now();
+    b.textContent = 'Are you sure? Click again to wipe everything';
+    b.classList.add('danger');
+    setTimeout(() => { if (resetArmed && performance.now() - resetArmed > 4000) disarmReset(); }, 4100);
+    return;
+  }
+  for (const key of PROGRESS_KEYS) store.remove(key);
+  location.reload();   // start over with a fresh game, exactly as on a first visit
+}
+function disarmReset() {
+  resetArmed = 0;
+  $('btnReset').textContent = 'Reset progress';
+  $('btnReset').classList.remove('danger');
+}
+
 // ---------- How to play ----------
 function openHowto() {
   if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);   // don't die while reading

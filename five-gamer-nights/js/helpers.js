@@ -30,6 +30,10 @@ const store = {
   set(key, value) {
     try { localStorage.setItem('fivegamer:' + key, JSON.stringify(value)); } catch {}
   },
+  // Forget one saved value (only the Reset progress button uses this).
+  remove(key) {
+    try { localStorage.removeItem('fivegamer:' + key); } catch {}
+  },
 };
 
 // pick(['a', 'b', 'c']) returns one item at random.

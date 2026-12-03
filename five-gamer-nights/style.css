@@ -292,6 +292,9 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 /* SNAP! after a beartrap catches someone. */
 .snap { position: absolute; z-index: 5; top: 40%; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none;
   font-family: var(--font-display); font-size: 34px; color: var(--gold); text-shadow: 0 0 12px var(--gold); }
+/* The Reset progress button: small and quiet, red once it's asking "are you sure?". */
+button.reset { padding: 4px 10px; font-size: 11px; color: var(--dim); border-color: var(--faint); }
+button.reset.danger { color: var(--danger); border-color: var(--danger); }
 /* The difficulty buttons on the title. */
 .menu .lab { align-self: center; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .menu button.picked { border-color: var(--fg); background: var(--fg-soft); }
