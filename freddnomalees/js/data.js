@@ -87,19 +87,19 @@ const CAST = {
 const GOES_TEXT = { you: 'comes after YOU', customers: 'goes after the CUSTOMERS', both: 'goes after anyone' };
 
 // ---------- the kinds of anomalee ----------
-// What you pick when you report. `ir: true` means you must have the IR goggles ON to report it
-// (you can't file what you can't properly see). Their order here is the order of the report buttons,
-// and the number keys 1 to 5 pick them.
+// What you pick when you report. The ids on the left are only used inside the code; the `name` is what
+// the player sees (plain words, on request: "don't make up weird names for things").
+// `ir: true` means you must be there in person with the IR goggles ON to report it: you can't see it
+// otherwise, not even on a camera. Their order here is the order of the report buttons, and the number
+// keys 1 to 5 pick them.
 const KINDS = {
-  missing: { name: 'Missing', desc: 'Someone is gone from their spot.' },
-  moved:   { name: 'Moved', desc: 'Someone is standing where they shouldn\'t be.' },
-  extra:   { name: 'Extra', desc: 'There\'s one too many of someone.' },
-  twisted: { name: 'Twisted', desc: 'Someone looks WRONG. Goggles on to report.', ir: true },
-  phantom: { name: 'Phantom', desc: 'Something only the goggles can see. Goggles on to report.', ir: true },
+  missing: { name: 'Gone', desc: 'Someone isn\'t in their spot.' },
+  moved:   { name: 'Wrong place', desc: 'Someone is standing where they shouldn\'t be.' },
+  extra:   { name: 'Two of them', desc: 'There\'s a second copy of someone.' },
+  twisted: { name: 'Looks wrong', desc: 'Someone has red eyes, teeth, holes...' },
+  phantom: { name: 'Invisible', desc: 'Only the goggles can see it. Go there, goggles on.', ir: true },
 };
 const KIND_IDS = Object.keys(KINDS);
-// What an anomalee is called on the game over screen, like "Twisted Bonnie".
-const ANOMALEE_TITLE = { missing: 'The missing', moved: 'A wandering', extra: 'A second', twisted: 'Twisted', phantom: 'Phantom' };
 
 // ---------- the work week ----------
 // One entry per day. `rooms` are the rooms open that day and `cast` the animatronics there (both grow

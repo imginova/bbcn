@@ -292,3 +292,51 @@ const CAM_TABLES = { dining: [[12, 1], [12, 22], [12, 43]] };
 // The look of one animatronic, given who it is and what's wrong with it:
 //   'body' normal, 'tell' red eyes (SUBTLE twisted, or any OBVIOUS anomalee), 'twisted' the full anomalee.
 const lookOf = (id, look) => SPRITES[id][look];
+
+// ---------- your office (sitting at the desk) ----------
+// Three walls you turn between, each a 60 x 16 picture like a camera. render.js draws whoever is in the
+// office on top. `G` gives the door, the charger and the fuse box their state.
+function officeGrid(face) {
+  const g = blank(CAM_W, CAM_H);
+  border(g);
+  if (face === 'front') {
+    // The doorway to the Dining Area, straight ahead.
+    write(g, 1, 21, '_'.repeat(18), 'wall');
+    for (let r = 2; r <= 10; r++) { write(g, r, 21, '|', 'wall'); write(g, r, 38, '|', 'wall'); }
+    if (G.door) for (let r = 2; r <= 10; r++) write(g, r, 22, '| | | | | | | | ', 'door-shut');
+    else { write(g, 8, 25, '_______  ___', 'prop dim'); write(g, 10, 22, '. . . . . . . . ', 'floor'); }
+    // Posters and a clock on the wall around it.
+    stamp(g, 2, 3, ['.-------------.', '| CELEBRATE!! |', '|   ( ^o^ )   |', "'-------------'"], 'poster');
+    stamp(g, 2, 43, ['  .---.  ', ' | 12  | ', ' |  |_ | ', " '-----' "], 'prop');
+    // The desk, the camera monitor on it, the flash.
+    write(g, 11, 1, '='.repeat(58), 'prop');
+    for (let r = 12; r <= 14; r++) write(g, r, 1, r === 13 ? '|   [__]   |'.padEnd(58, ' ') : '|          |', 'prop');
+    stamp(g, 6, 4, ['.---------.', '|  ____   |', '| |CAMS|  |', "'---------'", '   _|_|_'], 'monitor-art');
+    stamp(g, 9, 46, ['[o]=-', '|___|'], 'prop');
+    write(g, 12, 44, '(FLASH)', 'dim');
+  } else if (face === 'left') {
+    // The goggle charger, and the employee of the month.
+    stamp(g, 3, 5, ['.----------------------.', '|    GOGGLE CHARGER    |', '|                      |', '|                      |', "'----------------------'"], 'prop');
+    const bars = Math.round(G.battery / 10);
+    write(g, 5, 8, `[${'#'.repeat(bars)}${' '.repeat(10 - bars)}] ${String(Math.round(G.battery)).padStart(3)}%`, G.charging ? 'charge-on' : 'dim');
+    write(g, 6, 8, G.charging ? ' (o)=(o) charging ' : ' (no goggles on it) ', G.charging ? 'charge-on' : 'dim');
+    stamp(g, 2, 36, ['.-------------------.', '| EMPLOYEE OF THE   |', '|      MONTH        |', '|      ( ._. )      |', "'-------------------'"], 'poster');
+    write(g, 11, 1, '_'.repeat(58), 'wall');
+    for (let r = 12; r <= 14; r++) write(g, r, 1, (r % 2 ? '. ' : ' .').repeat(29), 'floor');
+  } else {
+    // The fuse box: reboot the cameras, reset the power. Each shows its state and how long it's been held.
+    stamp(g, 2, 24, ['.------------------------------.', '|           FUSE BOX           |', '|                              |', '|                              |', '|                              |', '|                              |', "'------------------------------'"], 'prop');
+    const broken = Object.keys(G.broken).length;
+    const holdBar = (t, max) => '[' + '#'.repeat(Math.round(10 * t / max)).padEnd(10) + ']';
+    write(g, 4, 26, '[1] CAMERAS', 'prop');
+    write(g, 4, 39, broken ? `${broken} NO SIGNAL` : 'OK', broken ? 'low blink' : 'charge-on');
+    if (broken) write(g, 5, 39, holdBar(G.reboot, REBOOT_TIME), 'prop');
+    write(g, 6, 26, '[2] POWER', 'prop');
+    write(g, 6, 39, G.tripped ? 'TRIPPED' : 'OK', G.tripped ? 'low blink' : 'charge-on');
+    if (G.tripped) write(g, 7, 39, holdBar(G.reset, RESET_TIME), 'prop');
+    stamp(g, 3, 4, ['.---------.', '| SAFETY  |', '|  FIRST  |', "'---------'"], 'poster');
+    write(g, 11, 1, '_'.repeat(58), 'wall');
+    for (let r = 12; r <= 14; r++) write(g, r, 1, (r % 2 ? '. ' : ' .').repeat(29), 'floor');
+  }
+  return g;
+}

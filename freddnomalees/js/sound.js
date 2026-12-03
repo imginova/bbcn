@@ -78,7 +78,7 @@ const sfx = {
   gogglesOff() { this.tone(1800, 0.25, { type: 'sine', vol: 0.08, slide: 200 }); },
   gogglesDead() { this.tone(400, 0.5, { type: 'square', vol: 0.06, slide: 60 }); },    // the battery ran out
   // A correct report: a happy little "ding-ding!" and the hiss of the anomalee going back in.
-  contained() {
+  reported() {
     this.tone(880, 0.15, { type: 'triangle', vol: 0.15 });
     this.tone(1320, 0.3, { type: 'triangle', vol: 0.15, delay: 0.12 });
     this.noise(0.6, { vol: 0.08, freq: 600, delay: 0.05 });
@@ -104,14 +104,24 @@ const sfx = {
   door(shut) { this.noise(0.3, { vol: 0.2, freq: shut ? 300 : 500 }); this.tone(shut ? 90 : 140, 0.25, { type: 'square', vol: 0.08 }); },
   // The camera flash: a whine charging up, then a pop.
   flash() { this.tone(2000, 0.15, { type: 'sine', vol: 0.06, slide: 6000 }); this.noise(0.12, { vol: 0.3, freq: 4000, delay: 0.12 }); },
-  // The PA: a "ding-dong" and a garbled cheerful voice.
-  pa() {
+  // The speaker: a "ding-dong" and a garbled cheerful voice.
+  speaker() {
     this.tone(784, 0.4, { type: 'sine', vol: 0.12 });
     this.tone(523, 0.6, { type: 'sine', vol: 0.12, delay: 0.35 });
     for (let i = 0; i < 6; i++) this.tone(rand(250, 420), 0.12, { type: 'sawtooth', vol: 0.03, delay: 1 + i * 0.15 });
   },
-  // Something is suddenly in your office: a sharp sting.
+  // Something just got into your office, by the wall on that side (-1 left, 1 right): a floor creak.
+  creak(side) { this.tone(180, 0.5, { type: 'sawtooth', vol: 0.06, slide: 120, pan: side }); this.noise(0.4, { vol: 0.05, freq: 600, q: 4, pan: side }); },
+  // You turn to look at a sharp sting... (played when you find one waiting in the office).
   sting() { this.tone(1500, 0.6, { type: 'sawtooth', vol: 0.12, slide: 700 }); this.tone(1580, 0.6, { type: 'square', vol: 0.06, slide: 740 }); },
+  // Turning in your chair: a little squeak.
+  turn() { this.tone(900, 0.07, { type: 'triangle', vol: 0.03, slide: 1200 }); },
+  // Putting the goggles on the charger (a click and a rising beep) or taking them off.
+  charger(on) { this.tone(on ? 600 : 900, 0.12, { type: 'square', vol: 0.05, slide: on ? 1200 : 400 }); },
+  // A camera dropping out: a burst of static.
+  camDown() { this.noise(0.5, { vol: 0.08, freq: 3500, q: 0.6 }); },
+  // Something fixed at the fuse box: a clunk and a hum coming back on.
+  fixed() { this.noise(0.12, { vol: 0.25, freq: 150 }); this.tone(120, 0.6, { type: 'sawtooth', vol: 0.06, slide: 240, delay: 0.1 }); },
   // Office power ran out: everything winding down.
   powerOut() { this.tone(400, 1.2, { type: 'sawtooth', vol: 0.1, slide: 40 }); },
   // A new anomalee somewhere: a faint wobble you might not even notice.
