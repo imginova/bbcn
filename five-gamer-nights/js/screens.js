@@ -30,7 +30,7 @@ function renderTitle() {
   const done = storyNight > NIGHTS.length;
   $('btnContinue').innerHTML = (!run ? 'Start: Night 1'
     : run.phase === 'done' ? 'New run: Night 1'
-    : `Continue: ${run.phase === 'shop' ? 'Mendo shop' : nextStepName()}`) + ' <kbd>Enter</kbd>';
+    : `Continue: ${nextStepName()}`) + ' <kbd>Enter</kbd>';
   $('nightPicker').innerHTML = '<span class="lab dim">Replay</span>' + NIGHTS.map((_, i) => {
     const n = i + 1, open = n < storyNight;   // only nights already beaten
     return `<button type="button" data-night="${n}"${open ? '' : ' disabled'}>Night ${n}${open ? '' : ' · locked'}</button>`;

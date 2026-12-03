@@ -33,7 +33,7 @@ The game is split into files by job. Every file starts with a comment that expla
 | `js/tools.js` | Tokens, the SHOP tab, the beartrap, the vents and audio lure, the heater, fan and temperature, the shock |
 | `js/threats.js` | The rules for the salvage locations' 18 animatronics |
 | `js/arcade.js` | Toy Freddy's four arcade games on CAM 6 |
-| `js/salvage.js` | After Night 5: the difficulty, walking a location and salvaging, money, the Mendo shop, the ending |
+| `js/salvage.js` | The run between the nights: the difficulty, walking a location in first person and salvaging, money, Mendo and his shop, the ending |
 | `js/render.js` | Draws the night onto the screen (never changes the rules) |
 | `js/screens.js` | Switching screens, the title with its story nights, the custom night grid, the pause panel, the win and game over screens |
 | `js/input.js` | Mouse and keyboard controls, including aiming the flashlight |

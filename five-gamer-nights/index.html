@@ -201,27 +201,28 @@
       </div>
       <p class="who-box walk-note" id="walkNote"></p>
       <div class="controls walk-controls">
-        <button id="go-up" type="button"><span>Ahead<kbd>↑</kbd></span></button>
-        <button id="go-left" type="button"><span>Left<kbd>←</kbd></span></button>
-        <button id="go-right" type="button"><span>Right<kbd>→</kbd></span></button>
-        <button id="go-down" type="button"><span>Back<kbd>↓</kbd></span></button>
+        <button id="go-up" type="button" class="hold"><span>Forward<kbd>W ↑</kbd></span></button>
+        <button id="go-left" type="button" class="hold"><span>Turn left<kbd>A ←</kbd></span></button>
+        <button id="go-right" type="button" class="hold"><span>Turn right<kbd>D →</kbd></span></button>
+        <button id="go-down" type="button" class="hold"><span>Back<kbd>S ↓</kbd></span></button>
         <button id="btnWalkLight" type="button"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stWalkLight">OFF</span></button>
         <button id="btnSalvageHold" type="button" class="hold"><span>Salvage<kbd>G</kbd></span><span class="state" id="stSalvage">HOLD</span></button>
-        <button id="btnLeave" type="button"><span>Leave<kbd>L</kbd></span><span class="state">AT THE ENTRANCE</span></button>
+        <button id="btnMendo" type="button"><span>Mendo shop<kbd>T</kbd></span><span class="state">FACE MENDO</span></button>
+        <button id="btnLeave" type="button"><span>Leave<kbd>L</kbd></span><span class="state">AT THE EXIT</span></button>
         <button id="btnWalkTitle" type="button"><span>Title<kbd>Esc</kbd></span><span class="state">SAVED</span></button>
       </div>
       <p class="keys" id="walkMsg"></p>
-      <p class="keys hint">Arrow keys walk · F turns the flashlight on and off (or hold the right mouse button) · hold G (or the button) on an animatronic to salvage it · leave from the entrance once you've met the quota</p>
+      <p class="keys hint">W / S or ↑ / ↓ walk · A / D or ← / → turn · Q / E step sideways · F turns the flashlight on and off (or hold the right mouse button) · walk right up to an animatronic and hold G to salvage it · T at Mendo to shop · L at the EXIT once you've met the quota</p>
     </section>
 
-    <!-- SALVAGE: the Mendo shop between locations (salvage.js). -->
+    <!-- SALVAGE: Mendos shop, opened by walking up to him in a location (salvage.js). -->
     <section id="scr-mendo" class="setup" hidden>
-      <p class="eyebrow">Between locations</p>
+      <p class="eyebrow">Mendo's shop</p>
       <h2>MENDO SHOP</h2>
-      <p class="sub">Spend your salvage money on upgrades. They work on every salvage night for the rest of this run. You have <b id="mendoMoney">$0</b>.</p>
+      <p class="sub">Spend your salvage money on upgrades. They work on every night for the rest of this run. You have <b id="mendoMoney">$0</b>.</p>
       <div class="shop-list" id="mendoList"></div>
       <div class="setup-actions">
-        <button id="btnMendoNext" type="button" class="primary">Next location <kbd>Enter</kbd></button>
+        <button id="btnMendoNext" type="button" class="primary">Back to the location <kbd>Enter</kbd></button>
         <button id="btnMendoTitle" type="button">Title</button>
       </div>
     </section>
@@ -268,7 +269,7 @@
       <li><b class="c-fox">Foxy</b> gets ready in Pirate Cove (CAM 3), one stage at a time. Keep the flashlight on the cove to push him back one stage at a time. If he runs, shut the left door; his bang costs some power.</li>
       <li><b class="c-pup">The Puppet</b> waits in the music box on CAM 7. One tap of Wind (or W) fills it. A ♪! on the Camera button and on CAM 7's map button means it's getting low.</li>
       <li>Freddy, Bonnie and Chica stay on the stage (CAM 1) on nights they're switched off.</li>
-      <li><b>Salvaging, between the nights.</b> After Nights 1, 2 and 3 you visit a wrecked location (three in all, in a random order). Walk room to room with the arrow keys, turn the flashlight on (F) to see, and hold Salvage on an animatronic to take it (at least 1, 2 or 3 per location, by difficulty). Everyone you salvage joins your nights from then on. Survive the night after to get paid their price, then spend it on upgrades in the Mendo shop. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens after Night 5.</li>
+      <li><b>Salvaging, between the nights.</b> After Nights 1, 2 and 3 you visit a wrecked location (three in all, in a random order). You walk around it in first person: W / S or the up and down arrows walk, A / D or left and right turn, Q / E step sideways. Turn the flashlight on (F) to see, walk right up to an animatronic and hold Salvage (G) to take it (1, 2 or 3 per location, by difficulty: no more, no less), then walk back to the EXIT and press L. Everyone you salvage joins your nights from then on. Survive the night after to get paid their price. <b>Mendo</b> waits in one room of each location (marked $ on the map): walk up to him and press T to spend your money on upgrades. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens after Night 5.</li>
       <li><b>Tokens:</b> pick up coins on the cameras and send animatronics away to earn them. Spend them in the SHOP tab: battery packs, a beartrap that catches the next one to get you, and death coins (pick one animatronic and they're gone for the rest of the night).</li>
       <li><b>The vents:</b> click a vent on the VENTS tab to play an audio lure there and pull crawlers away. The heater (R) slows them but warms you up; the fan (E) cools you down. Get too hot and you pass out. If something comes out of your vent, put the mask on.</li>
       <li><b>The controlled shock</b> (X) zaps the camera you're looking at: it stops Mangle and pushes Circus Baby back.</li>

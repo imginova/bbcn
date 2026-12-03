@@ -73,80 +73,154 @@ function ventAt(r, c) {
   return -1;
 }
 
-// ---------- the salvage walk screen ----------
-// Every location has 7 rooms in the same layout (salvage.js): [row, column] of each on the little map.
+// ---------- the salvage walk screen: a first-person 3D view ----------
+// On request (2026-12-03: "make the salvage areas first person roamable", the owner picked "free walking
+// 3D"), a location is a little maze you walk through, drawn like old games such as Wolfenstein 3D, but
+// in ASCII. How it works, in short:
+//   - The location is a MAP: a grid of tiles, 1 = wall, 0 = floor (WALK_TILES below).
+//   - You stand somewhere on it, facing an angle. For every column of the picture we send out a "ray"
+//     from your eyes in that column's direction and walk it tile by tile until it hits a wall. That's
+//     called RAY CASTING. The further the wall, the shorter it's drawn, and the lighter its characters.
+//   - People (animatronics, Mendo, the exit door) are drawn as flat pictures that always face you
+//     ("billboards"), smaller further away, and hidden behind walls that are closer than them.
+//
+// Every location has the same shape of 7 rooms, each 5 x 5 tiles, with doorways between rooms that touch:
 //     [0][1][2]
 //     [3][4][5]
-//        [6]       6 is the entrance
+//        [6]       6 is the entrance, where you come in and leave
 const WALK_POS = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 1]];
 const WALK_ENTRANCE = 6;
-// The room next to `room` in direction `dir` ('up', 'down', 'left' or 'right'), or -1 if there's a wall.
-function walkNeighbor(room, dir) {
-  const [r, c] = WALK_POS[room];
-  const [dr, dc] = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] }[dir];
-  return WALK_POS.findIndex(([pr, pc]) => pr === r + dr && pc === c + dc);
+const ROOM_TILES = 6;   // tiles from one room's wall to the next (5 floor tiles and a wall)
+const WALK_W = CAM_W, WALK_H = CAM_H;   // the picture: the same size as a camera picture (60 x 16)
+const FOV = 1.05;       // how wide you see, in radians (about 60 degrees)
+
+// The map, built once: the floor of every room, then a doorway in every wall between two rooms.
+const WALK_TILES = (() => {
+  const size = 3 * ROOM_TILES + 1;
+  const m = Array.from({ length: size }, () => Array(size).fill(1));
+  for (const [r, c] of WALK_POS) {
+    for (let y = 1; y < ROOM_TILES; y++) for (let x = 1; x < ROOM_TILES; x++) m[r * ROOM_TILES + y][c * ROOM_TILES + x] = 0;
+  }
+  const mid = Math.floor(ROOM_TILES / 2);
+  for (const [r, c] of WALK_POS) {
+    if (WALK_POS.some(([r2, c2]) => r2 === r && c2 === c + 1)) m[r * ROOM_TILES + mid][(c + 1) * ROOM_TILES] = 0;   // door to the right
+    if (WALK_POS.some(([r2, c2]) => r2 === r + 1 && c2 === c)) m[(r + 1) * ROOM_TILES][c * ROOM_TILES + mid] = 0;   // door below
+  }
+  return m;
+})();
+const isWall = (x, y) => (WALK_TILES[Math.floor(y)] || [])[Math.floor(x)] !== 0;
+// Which room position (x, y) is in (-1 in a doorway between rooms).
+const roomAt = (x, y) => WALK_POS.findIndex(([r, c]) =>
+  x > c * ROOM_TILES + 1 - 0.01 && x < (c + 1) * ROOM_TILES + 0.01 && y > r * ROOM_TILES + 1 - 0.01 && y < (r + 1) * ROOM_TILES + 0.01);
+// A spot in a room: its middle, or (dx, dy) tiles from the middle.
+const roomSpot = (room, dx = 0, dy = 0) => {
+  const [r, c] = WALK_POS[room], half = ROOM_TILES / 2 + 0.5;
+  return [c * ROOM_TILES + half + dx, r * ROOM_TILES + half + dy];
+};
+// Where the exit door stands: against the bottom wall of the entrance.
+const EXIT_SPOT = roomSpot(WALK_ENTRANCE, 0, 2);
+
+// The exit door, drawn like a person (a billboard) so you can walk up to it.
+const EXIT_ART = art(String.raw`
+.------.
+| EXIT |
+|  __  |
+| |  | |
+| |  | |
+|_|__|_|`);
+// Very far away, someone is just a speck with eyes.
+const SPECK = ['o o'];
+
+// Send one ray from (x, y) at angle `a`; returns how far it went before hitting a wall, and whether it
+// hit a wall facing east-west or north-south (those get different characters, so corners show).
+// This is the "DDA" way: jump from one tile edge to the next instead of taking tiny steps.
+function castRay(x, y, a) {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  let mx = Math.floor(x), my = Math.floor(y);
+  const stepX = dx < 0 ? -1 : 1, stepY = dy < 0 ? -1 : 1;
+  const ddx = Math.abs(1 / (dx || 1e-9)), ddy = Math.abs(1 / (dy || 1e-9));
+  let sideX = (dx < 0 ? x - mx : mx + 1 - x) * ddx, sideY = (dy < 0 ? y - my : my + 1 - y) * ddy;
+  for (let i = 0; i < 64; i++) {
+    let side;
+    if (sideX < sideY) { sideX += ddx; mx += stepX; side = 0; } else { sideY += ddy; my += stepY; side = 1; }
+    if (isWall(mx + 0.5, my + 0.5)) return { dist: side === 0 ? sideX - ddx : sideY - ddy, side };
+  }
+  return { dist: 64, side: 0 };
 }
 
-// One room, seen from its doorway: the back wall, the floor and ceiling running toward you, a doorway
-// for each way out, the room's furniture (WALK_PROPS in art-salvage.js) and whoever is lying there.
-//   who    the id of the animatronic to draw (only when the flashlight is on), or null
-//   eyes   true when someone is there but it's dark: then only their eyes glint
-function walkGrid(locId, room, who, eyes) {
-  const g = blank(CAM_W, CAM_H);
-  const lit = !!who;
-  const wall = lit ? 'room' : 'wall3', far = lit ? 'wall2' : 'wall3';
-  // The back wall, and the edges of the floor and ceiling.
-  line(g, 2, 12, 2, 47, '_', far);
-  line(g, 3, 12, 10, 12, '|', far);
-  line(g, 3, 47, 10, 47, '|', far);
-  line(g, 10, 12, 10, 47, '_', far);
-  line(g, 2, 12, 0, 1, '\\', wall);
-  line(g, 2, 47, 0, 58, '/', wall);
-  line(g, 11, 11, 15, 2, '/', wall);
-  line(g, 11, 48, 15, 57, '\\', wall);
-  // The room's name over the back wall.
-  const name = WALK_NAMES[locId][room];
-  write(g, 1, 30 - Math.floor(name.length / 2), name.toUpperCase(), lit ? 'sign' : 'dim');
-  // Ways out.
-  // (The door ahead is on the right of the back wall, so the furniture on the left doesn't cover it.)
-  if (walkNeighbor(room, 'up') >= 0) {
-    line(g, 4, 37, 4, 44, '_', far); line(g, 5, 37, 10, 37, '|', far); line(g, 5, 44, 10, 44, '|', far);
-    write(g, 7, 40, '^', lit ? 'exit' : 'dim');
+// The first-person picture. `view` = { x, y, a, lit, people: [{ x, y, look, cls }] } where `look` is a
+// drawing (or a function of distance that returns one) and `cls` its color. Returns the grid, plus
+// zbuf (how far the wall is in each column), which isn't needed outside.
+function walkView3d(view) {
+  const g = blank(WALK_W, WALK_H), mid = WALK_H / 2, zbuf = [];
+  for (let col = 0; col < WALK_W; col++) {
+    const ray = view.a - FOV / 2 + FOV * (col + 0.5) / WALK_W;
+    let { dist, side } = castRay(view.x, view.y, ray);
+    dist *= Math.cos(ray - view.a);   // straighten the "fish-eye" bend at the edges
+    zbuf[col] = dist;
+    // In the dark you only make out walls right in front of you; the flashlight shows much further.
+    if (!view.lit && dist > 3.5) continue;
+    const h = Math.min(WALK_H * 2, WALK_H * 0.95 / Math.max(dist, 0.1));
+    const top = Math.round(mid - h / 2), bottom = Math.round(mid + h / 2);
+    const ch = !view.lit ? (dist < 2 ? ':' : '.') : dist < 1.5 ? (side ? '#' : 'H') : dist < 3 ? (side ? '%' : '=') : dist < 5 ? (side ? '+' : '-') : dist < 8 ? ':' : '.';
+    const cls = !view.lit ? 'wall3' : dist < 2.5 ? 'wall1' : dist < 5 ? 'wall2' : 'wall3';
+    for (let r = Math.max(0, top); r <= Math.min(WALK_H - 1, bottom); r++) g[r][col] = { ch, cls };
+    // The floor below the wall: dots that get denser closer to you.
+    if (view.lit) for (let r = bottom + 1; r < WALK_H; r++) if ((r + col) % (r > WALK_H - 4 ? 2 : 3) === 0) g[r][col] = { ch: '.', cls: 'floor' };
   }
-  if (walkNeighbor(room, 'left') >= 0) {
-    line(g, 4, 5, 12, 5, '|', wall); line(g, 3, 9, 10, 9, '|', wall); write(g, 8, 6, '<', lit ? 'exit' : 'dim');
+  // The people, furthest first so nearer ones are drawn over them.
+  const seen = view.people.map(p => {
+    const dx = p.x - view.x, dy = p.y - view.y;
+    let ang = Math.atan2(dy, dx) - view.a;
+    while (ang < -Math.PI) ang += 2 * Math.PI;
+    while (ang > Math.PI) ang -= 2 * Math.PI;
+    return { ...p, dist: Math.hypot(dx, dy) * Math.cos(ang), ang };
+  }).filter(p => p.dist > 0.2 && Math.abs(p.ang) < FOV / 2 + 0.25).sort((a, b) => b.dist - a.dist);
+  for (const p of seen) {
+    const center = Math.round((p.ang / FOV + 0.5) * WALK_W);
+    if (!view.lit) {
+      // In the dark: only their eyes glint, and only if no wall is in the way.
+      if (p.dist < 7 && zbuf[center] > p.dist && p.eyes) write(g, Math.round(mid - 1), center - 1, 'o o', 'acc-white door-eyes');
+      continue;
+    }
+    const look = typeof p.look === 'function' ? p.look(p.dist) : p.look;
+    const w = Math.max(...look.map(l => l.length)), floorRow = Math.round(mid + WALK_H * 0.95 / Math.max(p.dist, 0.1) / 2);
+    const top = Math.min(floorRow, WALK_H - 1) - look.length + 1, left = center - Math.floor(w / 2);
+    // Draw it one column at a time, skipping columns where a wall is closer than they are.
+    look.forEach((text, i) => {
+      const first = text.search(/\S/), last = text.length - 1 - text.split('').reverse().join('').search(/\S/);
+      if (first < 0) return;
+      const mask = (look.accent && look.accent[i]) || '';
+      for (let k = first; k <= last; k++) {
+        const col = left + k, row = top + i;
+        if (col < 0 || col >= WALK_W || row < 0 || row >= WALK_H || zbuf[col] < p.dist) continue;
+        const extra = ACCENT[mask[k]];
+        g[row][col] = { ch: text[k], cls: extra ? `${p.cls} ${extra}` : p.cls };
+      }
+    });
   }
-  if (walkNeighbor(room, 'right') >= 0) {
-    line(g, 4, 54, 12, 54, '|', wall); line(g, 3, 50, 10, 50, '|', wall); write(g, 8, 52, '>', lit ? 'exit' : 'dim');
-  }
-  if (walkNeighbor(room, 'down') >= 0) write(g, 14, 26, 'v  back  v', lit ? 'exit' : 'dim');
-  if (room === WALK_ENTRANCE) write(g, 14, 21, '[ EXIT: Leave when done ]', lit ? 'exit' : 'dim');
-  // The furniture, against the back wall on the left.
-  const prop = WALK_PROPS[locId][room] || [];
-  sprite(g, 10 - prop.length, 14, prop, lit ? 'room' : 'wall3');
-  // Whoever is lying here: in full in the light, just two glinting eyes in the dark.
-  const look = who && SPRITES[who].body;
-  if (look) {
-    const w = Math.max(...look.map(l => l.length));
-    sprite(g, 14 - look.length, 38 - Math.floor(w / 2), look, 'c-' + who);
-  } else if (eyes) {
-    write(g, 9, 36, 'o', 'acc-white door-eyes');
-    write(g, 9, 40, 'o', 'acc-white door-eyes');
-  }
-  // The border.
-  line(g, 0, 0, 0, CAM_W - 1, '-', 'wall'); line(g, CAM_H - 1, 0, CAM_H - 1, CAM_W - 1, '-', 'wall');
-  line(g, 0, 0, CAM_H - 1, 0, '|', 'wall'); line(g, 0, CAM_W - 1, CAM_H - 1, CAM_W - 1, '|', 'wall');
   return g;
 }
+// The drawing for an animatronic at a distance: their full body up close, their face a bit further,
+// just a speck far away.
+const lookAtDistance = id => dist => dist < 2.6 ? SPRITES[id].body : dist < 5.5 ? accentIcon(id) : SPECK;
+// An icon (a 3-line face) as a drawing with its accent mask, so it can be drawn into the view.
+function accentIcon(id) {
+  const lines = ICONS[id].slice();
+  lines.accent = ICON_ACCENTS[id] || [];
+  return lines;
+}
 
-// The little map of the location beside the room: every room's name, with the one you're in lit up.
-// (It doesn't say where anyone is lying: you have to look.)
-function walkMapHtml(locId, room) {
+// The little map of the location beside the view: every room's name, with the one you're in lit up and
+// a $ on Mendo's room. (It doesn't say where the animatronics are: you have to look.)
+function walkMapHtml(locId, room, mendoRoom) {
   const cell = n => {
-    const name = Array.from(WALK_NAMES[locId][n].slice(0, 15).padEnd(15)).map(esc).join('');   // & would break the HTML
-    return n === room ? `<span class="here">[${name}]</span>` : `<span class="dim">[${name}]</span>`;
+    const name = Array.from((n === mendoRoom ? '$ ' : '') + WALK_NAMES[locId][n]).slice(0, 15).join('').padEnd(15);
+    const safe = Array.from(name).map(esc).join('');   // & would break the HTML
+    return n === room ? `<span class="here">[${safe}]</span>` : `<span class="dim">[${safe}]</span>`;
   };
   const rows = [[0, 1, 2], [3, 4, 5]].map(r => r.map(cell).join(''));
   rows.push(' '.repeat(17) + cell(6));
+  rows.push('<span class="dim">$ = Mendo\'s shop</span>');
   return rows.join('\n');
 }
