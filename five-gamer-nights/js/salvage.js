@@ -10,9 +10,9 @@
      Night 1 -> a location -> Night 2 -> a location -> Night 3
              -> a location -> Night 4 -> Night 5 -> the end (for now)
 
-   At a location you walk room to room with a flashlight and salvage at
-   least the difficulty's quota of animatronics (Easy 1, Normal 2, Hard 3:
-   the owner's numbers). Everyone you salvage joins every night after.
+   At a location you walk around in first person with a flashlight and salvage the
+   difficulty's quota of animatronics, no more and no less (Easy 1,
+   Normal 2, Hard 3: the owner's numbers). Everyone you salvage joins every night after.
    Surviving the night after a location pays their salvage prices, and
    the money buys upgrades in the Mendo shop. The three locations come in
    a random order.
@@ -40,7 +40,7 @@ const scaleLevel = level => level ? clampLevel(Math.max(1, Math.round(level * di
 //   night     the next story night to play on this run (1 to 5; 6 once Night 5 is beaten)
 //   order     the three location ids, shuffled when the run starts
 //   at        how many locations are done (0 to 3); the next one is order[at]
-//   phase     'night' (play `night` next), 'walk' (at the location), 'shop' (the Mendo shop) or 'done'
+//   phase     'night' (play `night` next), 'walk' (at the location) or 'done'
 //   salvaged  ids of everyone salvaged on this run, in order
 //   fresh     the ones from the last location (paid for when you survive the night after it)
 //   money     dollars
@@ -80,6 +80,9 @@ function loadRun() {
       if (loaded.phase === 'night') loaded.at++;
     }
   }
+  // A run saved waiting at the Mendo shop, from when the shop came between nights: the shop is at the
+  // locations now, so it goes straight on (its money is kept, to spend with Mendo at the next one).
+  if (loaded.phase === 'shop') loaded.phase = locationBefore(loaded) ? 'walk' : 'night';
   return loaded;
 }
 const saveRun = () => store.set('salvage', run);
@@ -103,7 +106,6 @@ function continueRun() {
   if (!run || run.phase === 'done') newRun();
   sfx.init();
   if (run.phase === 'walk') enterLocation();
-  else if (run.phase === 'shop') openMendo();
   else startNight('run');
 }
 
@@ -119,7 +121,7 @@ function runLevels() {
 
 // ---------- surviving a night of the run ----------
 // Called by win() in game.js. Pays for the last location's salvages and moves the run on: to the next
-// location (after the Mendo shop, if there was money to spend), the next night, or the end.
+// location, the next night, or the end.
 function runNightWon() {
   const n = run.night;
   const earned = run.fresh.reduce((sum, id) => sum + byId[id].price, 0);
@@ -132,7 +134,7 @@ function runNightWon() {
     run.phase = 'done';
     runsDone++;
     store.set('salvageRuns', runsDone);
-  } else run.phase = earned > 0 ? 'shop' : locationBefore(run) ? 'walk' : 'night';
+  } else run.phase = locationBefore(run) ? 'walk' : 'night';   // the Mendo shop is at the location now
   saveRun();
   $('winTitle').textContent = `Night ${n} complete`;
   $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
@@ -141,8 +143,8 @@ function runNightWon() {
     $('winBest').innerHTML = `<b>You survived the whole week</b>, with ${run.salvaged.length} animatronics salvaged and $${run.money} left over. The custom night is open.<br>THE END... for now.`;
     $('btnAgainWin').innerHTML = 'Title <kbd>Enter</kbd>';
   } else {
-    $('winBest').innerHTML = `Next: <b>${nextStepName()}</b>.`;
-    $('btnAgainWin').innerHTML = `${run.phase === 'shop' ? 'Mendo shop' : run.phase === 'walk' ? runLocation().name : 'Night ' + run.night} <kbd>Enter</kbd>`;
+    $('winBest').innerHTML = `Next: <b>${nextStepName()}</b>.` + (run.phase === 'walk' ? ' Mendo\'s shop is there.' : '');
+    $('btnAgainWin').innerHTML = `${run.phase === 'walk' ? runLocation().name : 'Night ' + run.night} <kbd>Enter</kbd>`;
   }
   $('winBest').innerHTML += unlockLine();   // who just unlocked on the custom night (screens.js)
   $('btnLevelsWin').innerHTML = 'Title <kbd>C</kbd>';
@@ -151,22 +153,20 @@ function runNightWon() {
 // What comes next on the run, in words (the win screen, the title's button and the Mendo shop).
 function nextStepName() {
   if (!run || run.phase === 'done') return 'Night 1';
-  const after = locationBefore(run) ? runLocation().name : `Night ${run.night}`;
-  if (run.phase === 'shop') return `the Mendo shop, then ${after}`;
   return run.phase === 'walk' ? runLocation().name : `Night ${run.night}`;
 }
 // ======================================================================
-// Walking around a location
+// Walking around a location (first person)
 // ======================================================================
-// Every location has the same shape of 7 rooms (WALK_MAP in art-salvage.js), with its own room names:
-//     [0][1][2]
-//     [3][4][5]
-//        [6]      6 is the entrance, where you come in and leave
-// The arrow keys (or the buttons) take you to the room next door in that direction.
+// On request (2026-12-03, "make the salvage areas first person roamable"), you walk around freely in
+// first person: W / S or the up and down arrows walk forward and back, A / D or the left and right
+// arrows turn, Q / E step sideways. art-places.js draws the view (walkView3d). The animatronics not yet
+// salvaged stand in the middle of their rooms; Mendo stands in a corner of one room (his shop); the exit
+// door is at the back of the entrance.
 
 // The flashlight here is a SWITCH (F or the button turns it on and off), not held like at night: with
 // a mouse you can't hold the Flashlight button and the Salvage button at the same time (the owner
-// reported salvaging "doesn't work"). Holding the right mouse button over the room lights it too.
+// reported salvaging "doesn't work"). Holding the right mouse button over the view lights it too.
 let walkLight = false;
 let salvageHeld = false;    // G or the Salvage button is held
 let salvageT = 0;           // how long it's been held on the current animatronic
@@ -176,88 +176,157 @@ function toggleWalkLight() {
   if (currentScreen !== 'walk') return;
   walkLight = !walkLight;
   sfx.toggle(walkLight);
-  renderWalk();
 }
+// Which movement keys or buttons are held: forward, back, turn left, turn right, step left, step right.
+const walkHeld = { fwd: false, back: false, left: false, right: false, sideL: false, sideR: false };
+const WALK_SPEED = 2.6;     // tiles per second
+const TURN_SPEED = 2.4;     // radians per second (a full turn in about 2.6 s)
+const REACH = 1.7;          // how close you must be to salvage someone, talk to Mendo or use the exit
+let stepT = 0;              // time until the next footstep sound
 
 // Arrive at the run's current location (or carry on where you were).
 function enterLocation() {
   const loc = runLocation();
-  if (!run.walk) {
-    // Lay the animatronics not yet salvaged in random rooms (never the entrance).
-    const rooms = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
-    const where = {};
-    loc.members.filter(c => !run.salvaged.includes(c.id)).forEach((c, i) => { where[rooms[i]] = c.id; });
-    run.walk = { room: WALK_ENTRANCE, where };
+  if (!run.walk || run.walk.x == null) {
+    // A fresh visit (or one saved before the walking was first person): the animatronics not yet
+    // salvaged stand in random rooms (never the entrance), Mendo in another random room, and you start
+    // at the entrance facing in. A visit saved before keeps who is where.
+    const where = (run.walk && run.walk.where) || {};
+    if (!run.walk) {
+      const rooms = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+      loc.members.filter(c => !run.salvaged.includes(c.id)).forEach((c, i) => { where[rooms[i]] = c.id; });
+    }
+    const [x, y] = roomSpot(WALK_ENTRANCE, 0, 1);
+    run.walk = { where, x, y, a: -Math.PI / 2, mendo: Math.floor(Math.random() * 6) };
     saveRun();
   }
   walkLight = false;   // every location starts in the dark
-  walkMessage(`You're at ${loc.name}. Find and salvage at least ${difficulty.quota} (F turns the flashlight on).`);
+  walkMessage(`You're at ${loc.name}. Find and salvage ${difficulty.quota}. F turns the flashlight on; Mendo's shop is in the room marked $.`);
   show('walk');
-  renderWalk();
+  startWalkLoop();
 }
 
-// Who is lying in the room you're in (an id or undefined).
-const walkWho = () => run.walk.where[run.walk.room];
+// Everyone you can see on the walk: the animatronics in their rooms, Mendo, the exit door, and each
+// room's furniture. Each has a position, a drawing (or one per distance), a color and an id or kind.
+function walkPeople() {
+  const W = run.walk, locId = runLocation().id, people = [];
+  for (const [room, id] of Object.entries(W.where)) {
+    const [x, y] = roomSpot(Number(room));
+    people.push({ x, y, id, look: lookAtDistance(id), cls: 'c-' + id, eyes: true });
+  }
+  const [mx, my] = roomSpot(W.mendo, -1.5, -1.5);
+  people.push({ x: mx, y: my, kind: 'mendo', look: d => d < 4 ? SPRITES.mendo.body : accentIcon('mendo'), cls: 'c-end', eyes: true });
+  people.push({ x: EXIT_SPOT[0], y: EXIT_SPOT[1], kind: 'exit', look: EXIT_ART, cls: 'exit' });
+  WALK_POS.forEach((_, room) => {
+    const prop = WALK_PROPS[locId][room];
+    if (prop && prop.length) { const [x, y] = roomSpot(room, 1.6, -1.6); people.push({ x, y, kind: 'prop', look: prop, cls: 'room' }); }
+  });
+  return people;
+}
+// Who (or what) is right in front of you, close enough to reach: { kind, id } or null.
+function walkTarget() {
+  const W = run.walk;
+  let best = null;
+  for (const p of walkPeople()) {
+    if (p.kind === 'prop') continue;
+    const dx = p.x - W.x, dy = p.y - W.y, dist = Math.hypot(dx, dy);
+    let ang = Math.atan2(dy, dx) - W.a;
+    while (ang < -Math.PI) ang += 2 * Math.PI;
+    while (ang > Math.PI) ang -= 2 * Math.PI;
+    if (dist < REACH && Math.abs(ang) < 0.45 && (!best || dist < best.dist)) best = { ...p, dist };
+  }
+  return best;
+}
+// The animatronic you're facing, if any (an id or undefined).
+const walkWho = () => { const t = walkTarget(); return t && t.id; };
 
-// Move to the room next door in direction dir ('up', 'down', 'left', 'right').
-function walkMove(dir) {
-  if (currentScreen !== 'walk') return;
-  const next = walkNeighbor(run.walk.room, dir);
-  if (next < 0) { sfx.deny(); return; }
-  run.walk.room = next;
-  salvageT = 0;
-  saveRun();
-  sfx.footstep();
-  setTimeout(sfx.footstep, 220);
-  if (Math.random() < 0.15) sfx.creak();   // the building settling... probably
-  walkMessage('');
-  renderWalk();
+// One moment of walking: turning, moving (without going through walls) and footsteps.
+function walkStep(dt) {
+  const W = run.walk, h = walkHeld;
+  W.a += ((h.right ? 1 : 0) - (h.left ? 1 : 0)) * TURN_SPEED * dt;
+  const forward = (h.fwd ? 1 : 0) - (h.back ? 1 : 0), sideways = (h.sideR ? 1 : 0) - (h.sideL ? 1 : 0);
+  if (!forward && !sideways) return;
+  const dx = (Math.cos(W.a) * forward - Math.sin(W.a) * sideways) * WALK_SPEED * dt;
+  const dy = (Math.sin(W.a) * forward + Math.cos(W.a) * sideways) * WALK_SPEED * dt;
+  // Move across and down separately, so you slide along a wall instead of sticking to it. You keep a
+  // little gap (0.25 of a tile) from walls.
+  const gap = 0.25;
+  if (!isWall(W.x + dx + Math.sign(dx) * gap, W.y)) W.x += dx;
+  if (!isWall(W.x, W.y + dy + Math.sign(dy) * gap)) W.y += dy;
+  stepT -= dt;
+  if (stepT <= 0) { sfx.footstep(); stepT = 0.42; if (Math.random() < 0.03) sfx.creak(); }
 }
 
-// Hold to salvage: progress builds while the light is on the animatronic and the button is held.
+// Has the quota been met here? Then no more can be salvaged at this location (on request, 2026-12-03:
+// "prevent from going above quota"); the rest stay where they are.
+const quotaMet = () => run.fresh.length >= difficulty.quota;
+
+// Hold to salvage: progress builds while the light is on, you're facing an animatronic close up, and the
+// button is held.
 function walkTick(dt) {
+  walkStep(dt);
   const who = walkWho();
+  if (salvageHeld && who && walkLit() && quotaMet()) {
+    salvageHeld = false;
+    walkMessage(`That's your quota of ${difficulty.quota} for here. Head back to the exit and leave.`);
+    sfx.deny();
+    return;
+  }
   if (salvageHeld && who && walkLit()) {
     salvageT += dt;
     if (salvageT >= SALVAGE_HOLD) {
-      delete run.walk.where[run.walk.room];
+      const room = Object.keys(run.walk.where).find(r => run.walk.where[r] === who);
+      delete run.walk.where[room];
       run.salvaged.push(who);
       run.fresh.push(who);
       saveRun();
       salvageT = 0;
       salvageHeld = false;
       sfx.salvaged();
-      walkMessage(`Salvaged ${byId[who].name} ($${byId[who].price}). They'll join your nights from now on.`);
+      walkMessage(`Salvaged ${byId[who].name} ($${byId[who].price}). They'll join your nights from now on.` +
+        (quotaMet() ? ' Quota met: head back to the exit and leave.' : ''));
     }
   } else salvageT = 0;
 }
-// A little loop that runs only while something on the walk screen is being held (Salvage, or the right
-// mouse button for light), so the screen updates; it stops itself the rest of the time.
+// The walk screen's loop: walks, salvages and redraws about 30 times a second. It only runs while the
+// walk screen is showing, and stops by itself as soon as it isn't.
 function startWalkLoop() {
   if (walkLooping) return;
   walkLooping = true;
-  let last = performance.now();
+  let last = performance.now(), sinceDraw = 1, sinceSave = 0;
   const frame = now => {
+    if (currentScreen !== 'walk') { walkLooping = false; saveRun(); return; }
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     walkTick(dt);
-    renderWalk();
-    if (currentScreen === 'walk' && (salvageHeld || flashMouse)) requestAnimationFrame(frame);
-    else { walkLooping = false; renderWalk(); }
+    sinceSave += dt;
+    if (sinceSave > 2) { saveRun(); sinceSave = 0; }   // where you are is saved now and then
+    sinceDraw += dt;
+    if (sinceDraw > 1 / 30) { renderWalk(); sinceDraw = 0; }
+    requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
-function setSalvageHeld(on) {
-  salvageHeld = on;
-  if (on) startWalkLoop();
+function setSalvageHeld(on) { salvageHeld = on; }
+function setWalkHeld(key, on) { if (key in walkHeld) walkHeld[key] = on; }
+function stopWalking() { for (const k in walkHeld) walkHeld[k] = false; salvageHeld = false; }
+
+// Talk to Mendo: when you're facing him close up, his shop opens.
+function talkToMendo() {
+  const t = walkTarget();
+  if (currentScreen !== 'walk' || !t || t.kind !== 'mendo') { walkMessage('Walk up to Mendo (the room marked $ on the map) to shop.'); sfx.deny(); return; }
+  stopWalking();
+  openMendo();
 }
 
-// Leave the location (only from the entrance, once the quota is met): on to the night.
+// Leave the location (at the exit door, once the quota is met): on to the night.
 function leaveLocation() {
   if (currentScreen !== 'walk') return;
-  if (run.walk.room !== WALK_ENTRANCE) { walkMessage('The way out is at the entrance.'); sfx.deny(); renderWalk(); return; }
+  const t = walkTarget();
+  if (!t || t.kind !== 'exit') { walkMessage('The way out is the EXIT door at the back of the entrance.'); sfx.deny(); return; }
   const need = Math.min(difficulty.quota, run.fresh.length + Object.keys(run.walk.where).length);
-  if (run.fresh.length < need) { walkMessage(`You need to salvage at least ${need} here before you leave.`); sfx.deny(); renderWalk(); return; }
+  if (run.fresh.length < need) { walkMessage(`You need to salvage ${need} here before you leave.`); sfx.deny(); return; }
+  stopWalking();
   run.at++;          // this location is done; the next one comes after the next night
   run.walk = null;
   run.phase = 'night';
@@ -268,36 +337,42 @@ function leaveLocation() {
 let walkMsgText = '';
 function walkMessage(text) { walkMsgText = text; }
 
-// Draw the walk screen: the room, the map and the buttons.
+// Draw the walk screen: the view, the map and the buttons.
 function renderWalk() {
-  if (!run || !run.walk) return;
-  const loc = runLocation(), room = run.walk.room, who = walkWho(), lit = walkLit();
+  if (!run || !run.walk || run.walk.x == null) return;
+  const W = run.walk, loc = runLocation(), room = roomAt(W.x, W.y), lit = walkLit(), target = walkTarget();
+  const who = target && target.id;
   $('walkLoc').textContent = loc.name.toUpperCase();
-  $('walkRoom').textContent = WALK_NAMES[loc.id][room];
+  $('walkRoom').textContent = room >= 0 ? WALK_NAMES[loc.id][room] : 'Doorway';
   $('walkQuota').textContent = `Salvaged here: ${run.fresh.length} / ${difficulty.quota}`;
   $('walkMoney').textContent = `$${run.money}`;
-  setHtml($('walkArt'), toHtml(walkGrid(loc.id, room, lit ? who : null, !lit && !!who)));
-  setHtml($('walkMap'), walkMapHtml(loc.id, room, run.walk.where));
-  for (const dir of ['up', 'down', 'left', 'right']) $('go-' + dir).disabled = walkNeighbor(room, dir) < 0;
+  setHtml($('walkArt'), toHtml(walkView3d({ x: W.x, y: W.y, a: W.a, lit, people: walkPeople() })));
+  setHtml($('walkMap'), walkMapHtml(loc.id, room, W.mendo));
   const canSalvage = !!who && lit;
-  $('btnSalvageHold').disabled = !who;
-  $('stSalvage').textContent = !who ? 'NOBODY HERE' : !lit ? 'TOO DARK' : salvageT > 0
+  $('btnSalvageHold').disabled = !who || quotaMet();
+  $('stSalvage').textContent = quotaMet() ? 'QUOTA MET' : !who ? 'GET CLOSE' : !lit ? 'TOO DARK' : salvageT > 0
     ? bar(Math.round(salvageT / SALVAGE_HOLD * 10), 10) : `${byId[who].name} · $${byId[who].price}`;
   $('btnSalvageHold').classList.toggle('on', canSalvage && salvageHeld);
   $('btnWalkLight').classList.toggle('on', lit);
   $('stWalkLight').textContent = lit ? 'ON' : 'OFF';
-  $('btnLeave').disabled = room !== WALK_ENTRANCE;
+  $('btnMendo').disabled = !(target && target.kind === 'mendo');
+  $('btnLeave').disabled = !(target && target.kind === 'exit');
   $('walkMsg').textContent = walkMsgText;
-  // The salvage text (SALVAGE_TEXT in data.js) of whoever the flashlight is on.
+  // The salvage text (SALVAGE_TEXT in data.js) of whoever the flashlight is on, or what's in front of you.
   $('walkNote').innerHTML = canSalvage
     ? `<b class="c-${who}">${byId[who].name.toUpperCase()}</b> <span class="dim">· worth $${byId[who].price}</span><br>${SALVAGE_TEXT[who]}`
-    : who ? '<span class="dim">Something is lying here in the dark. Turn the flashlight on.</span>'
-      : '<span class="dim">Nobody here.</span>';
+    : who ? '<span class="dim">Something is standing right in front of you in the dark. Turn the flashlight on.</span>'
+    : target && target.kind === 'mendo' ? '<b class="c-end">MENDO</b> <span class="dim">· "Parts! Upgrades! Fair prices, mostly!"</span> Press T or the Mendo button to shop.'
+    : target && target.kind === 'exit' ? '<span class="dim">The way out. Press L or the Leave button once you\'ve met the quota.</span>'
+    : '<span class="dim">Walk around and look for animatronics. Get close to one to salvage it.</span>';
 }
 
 // ======================================================================
 // The Mendo shop
 // ======================================================================
+// Since 2026-12-03 it's inside the locations: Mendo stands in one room of each (on request, "add mendo
+// to them as well", as "a shopkeeper in a room"). Talking to him opens this screen; leaving it takes you
+// back to where you were standing.
 function openMendo() {
   show('mendo');
   renderMendo();
@@ -309,7 +384,7 @@ function renderMendo() {
     return `<button type="button" class="shop-item${owned ? ' owned' : ''}" data-up="${u.id}"${owned || poor ? ' disabled' : ''}>
       <b>${u.name}</b><span class="dim">${u.desc}</span><span class="price">${owned ? 'Owned' : '$' + u.price}</span></button>`;
   }).join('');
-  $('btnMendoNext').innerHTML = `Next: ${locationBefore(run) ? runLocation().name : 'Night ' + run.night} <kbd>Enter</kbd>`;
+  $('btnMendoNext').innerHTML = `Back to ${runLocation().name} <kbd>Enter</kbd>`;
 }
 function buyUpgrade(id) {
   const u = UPGRADES.find(x => x.id === id);
@@ -320,10 +395,8 @@ function buyUpgrade(id) {
   sfx.buy();
   renderMendo();
 }
-// Leave the shop: on to the next location, or straight to the next night if there isn't one before it.
+// Leave the shop: back to the location, where you were standing.
 function leaveMendo() {
-  run.phase = locationBefore(run) ? 'walk' : 'night';
-  saveRun();
-  if (run.phase === 'walk') enterLocation();
-  else startNight('run');
+  show('walk');
+  startWalkLoop();
 }

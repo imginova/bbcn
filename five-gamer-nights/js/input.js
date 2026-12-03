@@ -76,9 +76,12 @@ $('shopList').addEventListener('click', e => {
 $('lolbit').addEventListener('pointerdown', e => { e.stopPropagation(); sfx.deny(); });
 
 // ---------- the salvage walk screen and the Mendo shop (salvage.js) ----------
-for (const dir of ['up', 'down', 'left', 'right']) onClick('go-' + dir, () => walkMove(dir));
+// The keys that walk (held), and the same as on-screen buttons for the mouse or a phone.
+const WALK_KEYS = { w: 'fwd', ArrowUp: 'fwd', s: 'back', ArrowDown: 'back', a: 'left', ArrowLeft: 'left',
+  d: 'right', ArrowRight: 'right', q: 'sideL', e: 'sideR' };
+onClick('btnMendo', talkToMendo);
 onClick('btnLeave', leaveLocation);
-onClick('btnWalkTitle', () => show('title'));
+onClick('btnWalkTitle', () => { stopWalking(); show('title'); });
 onClick('btnWalkLight', toggleWalkLight);   // a switch here, not held (see salvage.js)
 // The Salvage button works while HELD.
 function holdButton(id, set) {
@@ -88,6 +91,11 @@ function holdButton(id, set) {
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 holdButton('btnSalvageHold', setSalvageHeld);
+// Forward, back and turning, while held.
+holdButton('go-up', on => setWalkHeld('fwd', on));
+holdButton('go-down', on => setWalkHeld('back', on));
+holdButton('go-left', on => setWalkHeld('left', on));
+holdButton('go-right', on => setWalkHeld('right', on));
 // The right mouse button over the room is the flashlight there too.
 $('walkView').addEventListener('mousedown', e => { if (e.button === 2) { sfx.init(); flashMouse = true; startWalkLoop(); e.preventDefault(); } });
 $('walkView').addEventListener('contextmenu', e => e.preventDefault());
@@ -266,14 +274,15 @@ document.addEventListener('keydown', e => {
     else if (k === 'h') openHowto();
 
   } else if (currentScreen === 'walk') {
-    // Walking around a salvage location (salvage.js).
-    const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[k];
-    if (dir) { e.preventDefault(); if (!e.repeat) walkMove(dir); }
+    // Walking around a salvage location in first person (salvage.js): movement keys count while held.
+    const move = WALK_KEYS[k];
+    if (move) { e.preventDefault(); setWalkHeld(move, true); }
     else if (k === 'f') { if (!e.repeat) toggleWalkLight(); }
     else if (k === 'g') { if (!e.repeat) setSalvageHeld(true); }
+    else if (k === 't' || k === 'Enter') { e.preventDefault(); talkToMendo(); }
     else if (k === 'l') leaveLocation();
-    else if (k === 'Escape') show('title');
-    else if (k === 'h') openHowto();
+    else if (k === 'Escape') { stopWalking(); show('title'); }
+    else if (k === 'h') { stopWalking(); openHowto(); }
 
   } else if (currentScreen === 'mendo') {
     if (k === 'Enter') { e.preventDefault(); leaveMendo(); }
@@ -323,20 +332,21 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// Letting go of F switches the flashlight off; letting go of G stops salvaging (on the walk screen).
+// Letting go of F switches the flashlight off; letting go of G stops salvaging, and of a movement key
+// stops that movement (on the walk screen).
 document.addEventListener('keyup', e => {
-  const k = e.key.toLowerCase();
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'f') flashKey = false;
   if (k === 'g') setSalvageHeld(false);
-  if (currentScreen === 'walk') renderWalk();
+  if (WALK_KEYS[k]) setWalkHeld(WALK_KEYS[k], false);
 });
-window.addEventListener('mouseup', e => { if (e.button === 2 && currentScreen === 'walk') renderWalk(); });
 
 // If the window loses focus (you clicked another window or alt-tabbed away), pause the night so
 // nothing gets you while you're not looking. Also, a key held down at that moment would never be
 // seen being released, so let go of the flashlight.
 window.addEventListener('blur', () => {
-  flashKey = flashMouse = flashButton = salvageHeld = false;
+  flashKey = flashMouse = flashButton = false;
+  stopWalking();   // keys held on the walk screen would never be seen being released
   if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);
 });
 

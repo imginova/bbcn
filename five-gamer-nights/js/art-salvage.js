@@ -1105,3 +1105,30 @@ const WALK_PROPS = {
  |__|______|__|`),
   ],
 };
+
+// ---------------------------------------------------------------------
+// Mendo, the shopkeeper (2026-12-03): on request ("add mendo to them as well", as "a shopkeeper in a
+// room"), he stands in one room of every location, and walking up to him opens the Mendo shop. A
+// friendly repair endoskeleton under a MENDO sign, with a wrench. Not an animatronic you salvage.
+SPRITES.mendo = {
+  body: art(String.raw`
+  .--------.
+  | MENDO! |
+  '---++---'
+     .--.
+    ( OO )
+     \==/
+  o==[##]==o
+  |  [##]  T
+  w  [##]
+     /  \
+    _|  |_`),
+};
+ICONS.mendo = ['.-+-.', '(O O)', ' \=/ '];
+ICON_ACCENTS.mendo = ['', ' g g', ''];
+{
+  const M = SPRITES.mendo.body;
+  region(M, 0, 2, 'k');            // the gold sign
+  tint(M, 'O', 'g');               // friendly green eyes
+  region(M, 7, 7, 'G', 11, 11);    // the wrench
+}
