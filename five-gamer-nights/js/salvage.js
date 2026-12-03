@@ -1,21 +1,26 @@
 /* =====================================================================
-   salvage.js: the SALVAGE part of the game (2026-12-02), after Night 5.
+   salvage.js: the RUN through the story, with the salvage locations
+   between the nights (2026-12-02/03).
 
    Inspired by the fan game Five Nights at Frickbear's 3 (the owner's
-   pick): "walk around the location and pick up guys". A salvage run:
-     1. walk around a wrecked location, room by room, with a flashlight,
-        and salvage at least the difficulty's quota of animatronics
-        (Easy 1, Normal 2, Hard 3: the owner's numbers)
-     2. survive a night with the band plus EVERYONE you've salvaged so
-        far (they join your nights from then on)
-     3. get paid their salvage prices, and spend the money on upgrades in
-        the Mendo shop
-   ...three times, once per location, in a random order. Then the end
-   (for now: the owner has a secret ending planned).
+   pick): "walk around the location and pick up guys". On request, the
+   locations come BETWEEN the nights ("between the nights", 2026-12-03;
+   at first they all came after Night 5):
+
+     Night 1 -> a location -> Night 2 -> a location -> Night 3
+             -> a location -> Night 4 -> Night 5 -> the end (for now)
+
+   At a location you walk room to room with a flashlight and salvage at
+   least the difficulty's quota of animatronics (Easy 1, Normal 2, Hard 3:
+   the owner's numbers). Everyone you salvage joins every night after.
+   Surviving the night after a location pays their salvage prices, and
+   the money buys upgrades in the Mendo shop. The three locations come in
+   a random order.
 
    The run is saved in the browser (store key 'salvage'), so you can stop
    and carry on later. Dying on a night just means trying it again; you
-   keep what you salvaged.
+   keep what you salvaged. The title's Night 1 to 5 buttons are separate:
+   plain replays of nights you've beaten, with just the band.
    ===================================================================== */
 
 // ---------- difficulty ----------
@@ -32,88 +37,124 @@ const scaleLevel = level => level ? clampLevel(Math.max(1, Math.round(level * di
 
 // ---------- the run ----------
 // run = {
+//   night     the next story night to play on this run (1 to 5; 6 once Night 5 is beaten)
 //   order     the three location ids, shuffled when the run starts
-//   at        which of them you're on (0, 1, 2; 3 once they're all done)
-//   phase     'walk' (at the location), 'night' (the night after it), 'shop' (the Mendo shop) or 'done'
+//   at        how many locations are done (0 to 3); the next one is order[at]
+//   phase     'night' (play `night` next), 'walk' (at the location), 'shop' (the Mendo shop) or 'done'
 //   salvaged  ids of everyone salvaged on this run, in order
-//   fresh     the ones from the location you're on (paid for when you survive its night)
+//   fresh     the ones from the last location (paid for when you survive the night after it)
 //   money     dollars
 //   upgrades  ids of the Mendo shop upgrades bought
 //   walk      at the location: { room, where: { roomId: characterId } } (who is lying in which room)
 // }
-// Older saves don't have it: then there's no run yet. Anything missing is filled in with a default.
+// A brand-new run: Night 1 next, a fresh shuffle of the locations.
+const newRunState = () => ({ night: 1, order: LOCATIONS.map(l => l.id).sort(() => Math.random() - 0.5), at: 0,
+  phase: 'night', salvaged: [], fresh: [], money: 0, upgrades: [], walk: null });
+// Does run r visit a location before its next night? Before Nights 2, 3 and 4, while there are
+// locations left (Night 1 comes first, and there's none between Night 4 and Night 5).
+const locationBefore = r => r.at < LOCATIONS.length && r.night >= 2 && r.night <= 4;
+// (These two come first because loadRun, just below, uses them straight away.)
 let run = loadRun();
 function loadRun() {
   const r = store.get('salvage', null);
-  if (!r || !Array.isArray(r.order)) return null;
-  return { at: 0, phase: 'walk', salvaged: [], fresh: [], money: 0, upgrades: [], walk: null, ...r };
+  if (!r || !Array.isArray(r.order)) {
+    // No run saved. A save from before runs that is part-way through the story (Night 2 to 5 next)
+    // carries on from that night, with the locations still to come: nothing beaten is lost.
+    if (storyNight >= 2 && storyNight <= NIGHTS.length) {
+      const fresh = newRunState();
+      fresh.night = storyNight;
+      fresh.phase = locationBefore(fresh) ? 'walk' : 'night';
+      return fresh;
+    }
+    return null;
+  }
+  const loaded = { at: 0, phase: 'walk', salvaged: [], fresh: [], money: 0, upgrades: [], walk: null, ...r };
+  if (r.night == null) {
+    // A run saved before the locations moved between the nights (they all came after Night 5): it
+    // keeps everything it salvaged, its money and upgrades, and carries on in the new order. Location
+    // k now comes before Night k + 2, so a run at location k goes on from there.
+    if (loaded.phase === 'done' || loaded.at >= LOCATIONS.length) { loaded.night = NIGHTS.length + 1; loaded.phase = 'done'; }
+    else {
+      loaded.night = loaded.at + 2;
+      // Back then `at` only moved on after the night; now it moves on when you leave the location.
+      if (loaded.phase === 'night') loaded.at++;
+    }
+  }
+  return loaded;
 }
 const saveRun = () => store.set('salvage', run);
 // How many runs you've finished, kept separately so a new run never wipes it.
 let runsDone = Number(store.get('salvageRuns', 0)) || 0;
 
-// Is the salvage part open? Once Night 5 is beaten.
-const salvageOpen = () => storyNight > NIGHTS.length;
 const runLocation = () => run && LOCATIONS.find(l => l.id === run.order[run.at]);
 
-// Has the run got upgrade `id`, and is it a salvage night (the only nights upgrades work on)?
-const hasUpgrade = id => mode === 'salvage' && !!run && run.upgrades.includes(id);
+// Has the run got upgrade `id`, and is this a night of the run (the only nights upgrades work on)?
+const hasUpgrade = id => mode === 'run' && !!run && run.upgrades.includes(id);
 
-// Start a new run: a fresh shuffle of the locations. Only from the title, when there's no run or the
-// last one is finished (an unfinished run is never thrown away).
+// Start a new run. Only when there's no run or the last one is finished (an unfinished run is never
+// thrown away).
 function newRun() {
-  run = { order: LOCATIONS.map(l => l.id).sort(() => Math.random() - 0.5), at: 0, phase: 'walk',
-    salvaged: [], fresh: [], money: 0, upgrades: [], walk: null };
+  run = newRunState();
   saveRun();
 }
 
-// The title's salvage button: carry on wherever the run is.
-function continueSalvage() {
-  if (!salvageOpen()) return;
+// The title's big button (and the 6 AM screen's): carry on wherever the run is.
+function continueRun() {
   if (!run || run.phase === 'done') newRun();
   sfx.init();
   if (run.phase === 'walk') enterLocation();
-  else if (run.phase === 'night') startNight('salvage');
   else if (run.phase === 'shop') openMendo();
+  else startNight('run');
 }
 
-// ---------- tonight's levels on a salvage night ----------
-// The band at Night 3's levels, and everyone salvaged so far at SALVAGE_LEVEL, a bit higher after each
-// location (SALVAGE_RISE). All of it through the difficulty.
-function salvageLevels() {
-  const base = NIGHTS[2].levels.slice();
-  const lvl = SALVAGE_LEVEL + SALVAGE_RISE * run.at;
+// ---------- tonight's levels on a night of the run ----------
+// The story night's own levels (and its wake-ups, game.js), plus everyone salvaged so far at
+// SALVAGE_LEVEL, a bit higher each night after Night 2 (SALVAGE_RISE). All through the difficulty.
+function runLevels() {
+  const base = NIGHTS[run.night - 1].levels.slice();
+  const lvl = SALVAGE_LEVEL + SALVAGE_RISE * Math.max(0, run.night - 2);
   for (const id of run.salvaged) base[SETUP.indexOf(byId[id])] = lvl;
   return base.map(scaleLevel);
 }
 
-// ---------- surviving a salvage night ----------
-// Called by win() in game.js. Pays for the new salvages and moves the run on.
-function salvageNightWon() {
+// ---------- surviving a night of the run ----------
+// Called by win() in game.js. Pays for the last location's salvages and moves the run on: to the next
+// location (after the Mendo shop, if there was money to spend), the next night, or the end.
+function runNightWon() {
+  const n = run.night;
   const earned = run.fresh.reduce((sum, id) => sum + byId[id].price, 0);
-  const loc = runLocation();
   run.money += earned;
   run.fresh = [];
-  run.at++;
-  run.walk = null;
-  run.phase = run.at >= LOCATIONS.length ? 'done' : 'shop';
-  if (run.phase === 'done') { runsDone++; store.set('salvageRuns', runsDone); }
+  run.night = n + 1;
+  storyNight = Math.max(storyNight, n + 1);   // the story's progress (game.js), which only goes up
+  store.set('night', storyNight);
+  if (n >= NIGHTS.length) {
+    run.phase = 'done';
+    runsDone++;
+    store.set('salvageRuns', runsDone);
+  } else run.phase = earned > 0 ? 'shop' : locationBefore(run) ? 'walk' : 'night';
   saveRun();
-  $('winTitle').textContent = `${loc.name}: night survived`;
+  $('winTitle').textContent = `Night ${n} complete`;
   $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
-  $('winLevels').innerHTML = `<span>Paid for your salvage: <b>$${earned}</b> · You have <b>$${run.money}</b></span>`;
+  $('winLevels').innerHTML = earned ? `<span>Paid for your salvage: <b>$${earned}</b> · You have <b>$${run.money}</b></span>` : '';
   if (run.phase === 'done') {
-    $('winBest').innerHTML = `<b>Every location salvaged.</b> ${run.salvaged.length} animatronics, $${run.money} left over.<br>THE END... for now.`;
+    $('winBest').innerHTML = `<b>You survived the whole week</b>, with ${run.salvaged.length} animatronics salvaged and $${run.money} left over. The custom night is open.<br>THE END... for now.`;
     $('btnAgainWin').innerHTML = 'Title <kbd>Enter</kbd>';
   } else {
-    $('winBest').innerHTML = `Next: <b>${runLocation().name}</b>. First, the Mendo shop.`;
-    $('btnAgainWin').innerHTML = 'Mendo shop <kbd>Enter</kbd>';
+    $('winBest').innerHTML = `Next: <b>${nextStepName()}</b>.`;
+    $('btnAgainWin').innerHTML = `${run.phase === 'shop' ? 'Mendo shop' : run.phase === 'walk' ? runLocation().name : 'Night ' + run.night} <kbd>Enter</kbd>`;
   }
   $('winBest').innerHTML += unlockLine();   // who just unlocked on the custom night (screens.js)
   $('btnLevelsWin').innerHTML = 'Title <kbd>C</kbd>';
   show('win');
 }
-
+// What comes next on the run, in words (the win screen, the title's button and the Mendo shop).
+function nextStepName() {
+  if (!run || run.phase === 'done') return 'Night 1';
+  const after = locationBefore(run) ? runLocation().name : `Night ${run.night}`;
+  if (run.phase === 'shop') return `the Mendo shop, then ${after}`;
+  return run.phase === 'walk' ? runLocation().name : `Night ${run.night}`;
+}
 // ======================================================================
 // Walking around a location
 // ======================================================================
@@ -217,9 +258,11 @@ function leaveLocation() {
   if (run.walk.room !== WALK_ENTRANCE) { walkMessage('The way out is at the entrance.'); sfx.deny(); renderWalk(); return; }
   const need = Math.min(difficulty.quota, run.fresh.length + Object.keys(run.walk.where).length);
   if (run.fresh.length < need) { walkMessage(`You need to salvage at least ${need} here before you leave.`); sfx.deny(); renderWalk(); return; }
+  run.at++;          // this location is done; the next one comes after the next night
+  run.walk = null;
   run.phase = 'night';
   saveRun();
-  startNight('salvage');
+  startNight('run');
 }
 
 let walkMsgText = '';
@@ -266,7 +309,7 @@ function renderMendo() {
     return `<button type="button" class="shop-item${owned ? ' owned' : ''}" data-up="${u.id}"${owned || poor ? ' disabled' : ''}>
       <b>${u.name}</b><span class="dim">${u.desc}</span><span class="price">${owned ? 'Owned' : '$' + u.price}</span></button>`;
   }).join('');
-  $('btnMendoNext').innerHTML = `Next: ${runLocation().name} <kbd>Enter</kbd>`;
+  $('btnMendoNext').innerHTML = `Next: ${locationBefore(run) ? runLocation().name : 'Night ' + run.night} <kbd>Enter</kbd>`;
 }
 function buyUpgrade(id) {
   const u = UPGRADES.find(x => x.id === id);
@@ -277,8 +320,10 @@ function buyUpgrade(id) {
   sfx.buy();
   renderMendo();
 }
+// Leave the shop: on to the next location, or straight to the next night if there isn't one before it.
 function leaveMendo() {
-  run.phase = 'walk';
+  run.phase = locationBefore(run) ? 'walk' : 'night';
   saveRun();
-  enterLocation();
+  if (run.phase === 'walk') enterLocation();
+  else startNight('run');
 }

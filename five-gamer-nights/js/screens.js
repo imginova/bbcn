@@ -23,36 +23,32 @@ function show(name) {
 }
 
 // ---------- title (and the story nights) ----------
-// The big button carries on with the next night you haven't beaten. Under it, one button per night:
-// the ones you've reached can be replayed, the later ones are locked. Nothing is ever reset.
+// The big button carries on with the run (salvage.js): the next night, location or Mendo shop. Under
+// it, one button per night to replay the ones you've beaten, with just the band. Nothing is reset here
+// (only the Reset progress button does that).
 function renderTitle() {
   const done = storyNight > NIGHTS.length;
-  // After Night 5 the big button carries on with the salvage locations (salvage.js).
-  const salvageLabel = !run || run.phase === 'done' ? (runsDone ? 'New salvage run' : 'Start salvaging')
-    : run.phase === 'walk' ? `Salvage: ${runLocation().name}` : run.phase === 'night' ? `Salvage night ${run.at + 1}` : 'Salvage: Mendo shop';
-  $('btnContinue').innerHTML = done
-    ? `${salvageLabel} <kbd>Enter</kbd>`
-    : `${storyNight === 1 ? 'Start' : 'Continue'}: Night ${storyNight} <kbd>Enter</kbd>`;
-  $('nightPicker').innerHTML = NIGHTS.map((_, i) => {
-    const n = i + 1, open = n <= storyNight;
+  $('btnContinue').innerHTML = (!run ? 'Start: Night 1'
+    : run.phase === 'done' ? 'New run: Night 1'
+    : `Continue: ${run.phase === 'shop' ? 'Mendo shop' : nextStepName()}`) + ' <kbd>Enter</kbd>';
+  $('nightPicker').innerHTML = '<span class="lab dim">Replay</span>' + NIGHTS.map((_, i) => {
+    const n = i + 1, open = n < storyNight;   // only nights already beaten
     return `<button type="button" data-night="${n}"${open ? '' : ' disabled'}>Night ${n}${open ? '' : ' · locked'}</button>`;
   }).join('');
-  // The difficulty (salvage.js): changes the levels on story and salvage nights, and the salvage quota.
+  // The difficulty (salvage.js): changes the levels on the story's nights, and the salvage quota.
   $('diffPicker').innerHTML = '<span class="lab dim">Difficulty</span>' + DIFFICULTIES.map(d =>
     `<button type="button" data-diff="${d.id}"${d === difficulty ? ' class="picked" aria-pressed="true"' : ''}>${d.name} · quota ${d.quota}</button>`).join('');
   // After Night 5 the custom night opens (on request: it's "for after you beat the game").
   $('btnPlay').disabled = !done;
   $('btnPlay').textContent = done ? 'Custom night' : 'Custom night · beat Night 5';
-  $('salvageNote').hidden = !done;
-  $('salvageNote').textContent = !run ? 'The salvage locations are open: three wrecked places, and everyone you salvage joins your nights.'
-    : run.phase === 'done' ? `Salvage runs finished: ${runsDone}. Start another any time.`
-    : `Salvage run: location ${run.at + 1} of ${LOCATIONS.length}, $${run.money}, ${run.salvaged.length} salvaged.`;
+  // How the run is going.
+  $('salvageNote').hidden = !run;
+  if (run) $('salvageNote').textContent = run.phase === 'done'
+    ? `Weeks survived: ${runsDone}. Start another run any time.`
+    : `This run: Night ${Math.min(run.night, NIGHTS.length)}, ${run.at} of ${LOCATIONS.length} locations salvaged, ${run.salvaged.length} animatronics, $${run.money}.`;
 }
-// The title's big button: the next story night, or after Night 5 the salvage locations.
-function titleContinue() {
-  if (storyNight > NIGHTS.length) continueSalvage();
-  else startNight(storyNight);
-}
+// The title's big button: carry on with the run (salvage.js).
+const titleContinue = () => continueRun();
 
 // The pause panel also lists who is on right now (level above 0), as small cards, at their level right
 // now (on story nights some wake up or get busier later). Pointing at one shows how it works in
@@ -145,30 +141,23 @@ function showWin(sum, isBest, challenge, firstTime) {
   show('win');
 }
 
-// After story night n. The big button goes on to the next night; after Night 5 the week is done
-// (the salvage locations come next, once they're made).
+// After replaying story night n (from the title's night buttons): just a well done. The run's own
+// nights have their 6 AM screen in salvage.js (runNightWon).
 function showStoryWin(n) {
-  const last = n >= NIGHTS.length;
-  $('winTitle').textContent = `Night ${n} complete`;
-  $('winMsg').textContent = last
-    ? 'You survived the whole week. GG!'
-    : `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
+  $('winTitle').textContent = `Night ${n} replayed`;
+  $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
   $('winLevels').innerHTML = '';
-  $('winBest').innerHTML = (last
-    ? 'The salvage locations are open, and so is the custom night.'
-    : `Night ${n + 1} is unlocked.`) + unlockLine();
-  $('btnAgainWin').innerHTML = last ? 'Salvage <kbd>Enter</kbd>' : `Night ${n + 1} <kbd>Enter</kbd>`;
+  $('winBest').innerHTML = 'A replay doesn\'t move your run on: carry on from the title.' + unlockLine();
+  $('btnAgainWin').innerHTML = 'Replay again <kbd>Enter</kbd>';
   $('btnLevelsWin').innerHTML = 'Title <kbd>C</kbd>';
   show('win');
 }
 
-// The big button on the win screen: the next story night, or (after Night 5) the salvage locations,
-// or the Mendo shop after a salvage night, or another go at the same custom night.
+// The big button on the win screen: the run's next step (salvage.js), another go at the same replay or
+// custom night, or the title once the run is over.
 function winNext() {
-  if (mode === 'salvage') { if (run.phase === 'done') show('title'); else openMendo(); return; }
-  if (mode !== 'story') { startNight('custom'); return; }
-  if (nightNo >= NIGHTS.length) { continueSalvage(); return; }
-  startNight(nightNo + 1);
+  if (mode === 'run') { if (run.phase === 'done') show('title'); else continueRun(); return; }
+  startNight();
 }
 
 // ---------- custom night (level picker) ----------

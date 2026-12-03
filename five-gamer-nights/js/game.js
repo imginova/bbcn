@@ -21,7 +21,8 @@ if (levels.every(l => l === 0)) levels = PRESETS[0].levels.slice();   // first v
 
 let best = store.get('best', null);   // hardest custom night survived: { sum, levels } or null
 
-// The story: the next night to play, 1 to 5. 6 means the whole week is done. Never goes back down.
+// The story: the furthest night reached, 1 to 5 (6 means the whole week is done). Never goes back down.
+// It moves on when a night of the run is won (runNightWon in salvage.js); replays don't move it.
 let storyNight = Math.max(1, Math.min(NIGHTS.length + 1, Math.round(Number(store.get('night', 1)) || 1)));
 
 // How many times each character has got you, by its id: { fre: 3, bon: 1, ... }. Saved in the browser
@@ -93,9 +94,9 @@ const MAX_SCORE = SETUP.length * MAX_LEVEL;
 // ---------- the current night ----------
 let G = null;        // all the state of the night in progress (built by newGame)
 let dirty = true;    // "something changed, redraw now" (render.js also redraws 15x a second anyway)
-// What kind of night is being played: 'story' (Nights 1 to 5), 'salvage' (the night after visiting a
-// salvage location, salvage.js) or 'custom'. `nightNo` is the story night's number, and `tonight` holds
-// tonight's levels at 12 AM (a story or salvage night's, or the custom ones).
+// What kind of night is being played: 'run' (the next night of the run through the story, with the
+// salvaged animatronics: salvage.js), 'story' (replaying a night you've beaten, just the band) or
+// 'custom'. `nightNo` is the story night's number, and `tonight` holds tonight's levels at 12 AM.
 // `tonightWake` is a story night's level changes by hour (`wake` in NIGHTS); custom nights have none.
 let mode = 'custom', nightNo = 0, tonight = levels, tonightWake = {};
 
@@ -556,8 +557,9 @@ function setPaused(p) {
   if (!p) wakeLoop();   // the loop stops while paused (main.js), so start it again
 }
 
-// Start a night. `which` is 'custom' (the custom night levels), 'salvage' (the night after a salvage
-// location, salvage.js) or a story night's number (1 to 5). With nothing given, it's the same night again.
+// Start a night. `which` is 'run' (the run's next night, with everyone salvaged so far: salvage.js),
+// 'custom' (the custom night levels) or a story night's number (1 to 5) to replay it with just the band.
+// With nothing given, it's the same night again.
 function startNight(which = mode === 'story' ? nightNo : mode) {
   sfx.init();
   if (which === 'custom') {
@@ -565,10 +567,11 @@ function startNight(which = mode === 'story' ? nightNo : mode) {
     tonight = levels;
     tonightWake = {};
     store.set('levels', levels);
-  } else if (which === 'salvage') {
-    mode = 'salvage';
-    tonight = salvageLevels();
-    tonightWake = {};
+  } else if (which === 'run') {
+    mode = 'run';
+    nightNo = run.night;
+    tonight = runLevels();
+    tonightWake = NIGHTS[run.night - 1].wake || {};
   } else {
     mode = 'story';
     nightNo = which;
@@ -592,14 +595,8 @@ function win() {
   sfx.humOff();
   sfx.chime();
   newlyUnlocked = unlockTonight();   // everyone on tonight is now on the custom night (screens.js says so)
-  if (mode === 'salvage') { salvageNightWon(); return; }
-  if (mode === 'story') {
-    // The next night is unlocked (it never goes back down, even if you replay an old night).
-    storyNight = Math.max(storyNight, Math.min(NIGHTS.length + 1, nightNo + 1));
-    store.set('night', storyNight);
-    showStoryWin(nightNo);
-    return;
-  }
+  if (mode === 'run') { runNightWon(); return; }   // the run moves on (salvage.js)
+  if (mode === 'story') { showStoryWin(nightNo); return; }   // a replay: the story moves on only in the run
   const sum = nightScore();
   const isBest = !best || sum > best.sum;
   if (isBest) {
