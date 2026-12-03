@@ -8,7 +8,7 @@
    element.hidden = true hides it, element.hidden = false shows it.
    ===================================================================== */
 
-let currentScreen = 'title';   // which screen is showing: 'title', 'setup', 'game' or 'win'
+let currentScreen = 'title';   // which screen is showing: 'title', 'setup', 'game', 'win', 'walk' or 'mendo'
 let sel = 0;            // which card is selected on the custom night screen
 let scareTimer = 0;     // the timer that swaps the jumpscare for the Game Over text
 let deathVoice = null;  // the death line playing on the game over screen (stopped when you leave it)
@@ -16,7 +16,7 @@ let deathVoice = null;  // the death line playing on the game over screen (stopp
 // Show one screen and hide the others.
 function show(name) {
   currentScreen = name;
-  for (const s of ['title', 'setup', 'game', 'win']) $('scr-' + s).hidden = s !== name;
+  for (const s of ['title', 'setup', 'game', 'win', 'walk', 'mendo']) $('scr-' + s).hidden = s !== name;
   if (name === 'title') renderTitle();
   if (name === 'setup') renderSetup();
   if (name === 'game') dirty = true;
@@ -27,17 +27,32 @@ function show(name) {
 // the ones you've reached can be replayed, the later ones are locked. Nothing is ever reset.
 function renderTitle() {
   const done = storyNight > NIGHTS.length;
+  // After Night 5 the big button carries on with the salvage locations (salvage.js).
+  const salvageLabel = !run || run.phase === 'done' ? (runsDone ? 'New salvage run' : 'Start salvaging')
+    : run.phase === 'walk' ? `Salvage: ${runLocation().name}` : run.phase === 'night' ? `Salvage night ${run.at + 1}` : 'Salvage: Mendo shop';
   $('btnContinue').innerHTML = done
-    ? 'Week complete! Replay Night 5 <kbd>Enter</kbd>'
+    ? `${salvageLabel} <kbd>Enter</kbd>`
     : `${storyNight === 1 ? 'Start' : 'Continue'}: Night ${storyNight} <kbd>Enter</kbd>`;
   $('nightPicker').innerHTML = NIGHTS.map((_, i) => {
     const n = i + 1, open = n <= storyNight;
     return `<button type="button" data-night="${n}"${open ? '' : ' disabled'}>Night ${n}${open ? '' : ' · locked'}</button>`;
   }).join('');
+  // The difficulty (salvage.js): changes the levels on story and salvage nights, and the salvage quota.
+  $('diffPicker').innerHTML = '<span class="lab dim">Difficulty</span>' + DIFFICULTIES.map(d =>
+    `<button type="button" data-diff="${d.id}"${d === difficulty ? ' class="picked" aria-pressed="true"' : ''}>${d.name} · quota ${d.quota}</button>`).join('');
+  // After Night 5 the custom night opens (on request: it's "for after you beat the game").
+  $('btnPlay').disabled = !done;
+  $('btnPlay').textContent = done ? 'Custom night' : 'Custom night · beat Night 5';
   $('salvageNote').hidden = !done;
+  $('salvageNote').textContent = !run ? 'The salvage locations are open: three wrecked places, and everyone you salvage joins your nights.'
+    : run.phase === 'done' ? `Salvage runs finished: ${runsDone}. Start another any time.`
+    : `Salvage run: location ${run.at + 1} of ${LOCATIONS.length}, $${run.money}, ${run.salvaged.length} salvaged.`;
 }
-// The night the big button starts.
-const continueNight = () => Math.min(storyNight, NIGHTS.length);
+// The title's big button: the next story night, or after Night 5 the salvage locations.
+function titleContinue() {
+  if (storyNight > NIGHTS.length) continueSalvage();
+  else startNight(storyNight);
+}
 
 // The pause panel also lists who is on right now (level above 0), as small cards, at their level right
 // now (on story nights some wake up or get busier later). Pointing at one shows how it works in
@@ -51,14 +66,14 @@ function showPause(visible) {
     ? on.map(({ c, i }) => `<div class="mini-card" data-i="${i}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${levelNow(c)}</span></div>`).join('')
     : '<p class="dim">Nobody is on tonight.</p>';
   $('pauseInfo').innerHTML = on.length ? '<span class="dim">Point at someone to see how they work.</span>' : '';
-  $('btnQuit').textContent = mode === 'story' ? 'Quit to title' : 'Quit to setup';
+  $('btnQuit').textContent = mode === 'custom' ? 'Quit to setup' : 'Quit to title';
 }
 
 // The text that explains one character: name, where it comes from, how to stop it and its kill tally.
 // Used by the info box on the custom night screen and on the pause panel.
 function whoHtml(i) {
   const c = SETUP[i], n = kills[c.id] || 0;
-  return `<b class="c-${c.id}">${c.name.toUpperCase()}</b> <span class="dim">· ${c.where}</span><br>${c.desc}` +
+  return `<b class="c-${c.id}">${c.name.toUpperCase()}</b> <span class="dim">· ${c.where}${c.price ? ' · salvage $' + c.price : ''}</span><br>${c.desc}` +
     (n ? `<br><span class="kills">☠ Got you ${n === 1 ? 'once' : n + ' times'}</span>` : '');
 }
 
@@ -67,7 +82,7 @@ function whoHtml(i) {
 function leaveNight() {
   hideScare();
   if (G) { G.over = true; sfx.humOff(); }
-  show(mode === 'story' ? 'title' : 'setup');
+  show(mode === 'custom' ? 'setup' : 'title');
 }
 
 // ---------- jumpscare and game over ----------
@@ -77,7 +92,7 @@ function leaveNight() {
 function showScare(message, artHtml, id) {
   const art = $('scareArt'), cover = $('scare');
   $('loseMsg').innerHTML = message;
-  $('btnLevelsLose').innerHTML = mode === 'story' ? 'Title <kbd>C</kbd>' : 'Change levels <kbd>C</kbd>';
+  $('btnLevelsLose').innerHTML = mode === 'custom' ? 'Change levels <kbd>C</kbd>' : 'Title <kbd>C</kbd>';
   art.innerHTML = artHtml;
   art.hidden = false;
   $('scareMsg').hidden = true;
@@ -128,18 +143,19 @@ function showStoryWin(n) {
     : `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
   $('winLevels').innerHTML = '';
   $('winBest').innerHTML = last
-    ? 'The salvage locations are on their way. Until then, try the custom night.'
+    ? 'The salvage locations are open, and so is the custom night.'
     : `Night ${n + 1} is unlocked.`;
-  $('btnAgainWin').innerHTML = last ? 'Custom night <kbd>Enter</kbd>' : `Night ${n + 1} <kbd>Enter</kbd>`;
+  $('btnAgainWin').innerHTML = last ? 'Salvage <kbd>Enter</kbd>' : `Night ${n + 1} <kbd>Enter</kbd>`;
   $('btnLevelsWin').innerHTML = 'Title <kbd>C</kbd>';
   show('win');
 }
 
-// The big button on the win screen: the next story night, or (after Night 5) the custom night screen,
-// or another go at the same custom night.
+// The big button on the win screen: the next story night, or (after Night 5) the salvage locations,
+// or the Mendo shop after a salvage night, or another go at the same custom night.
 function winNext() {
+  if (mode === 'salvage') { if (run.phase === 'done') show('title'); else openMendo(); return; }
   if (mode !== 'story') { startNight('custom'); return; }
-  if (nightNo >= NIGHTS.length) { mode = 'custom'; show('setup'); return; }
+  if (nightNo >= NIGHTS.length) { continueSalvage(); return; }
   startNight(nightNo + 1);
 }
 
@@ -239,7 +255,8 @@ function setAllLevels(value) {
 // the left side is missing" (a best score saved before a character existed has no level for it).
 function bestText() {
   if (!best) return 'No custom night survived yet.';
-  const parts = SETUP.map((c, i) => `${faceHtml(c)} ${best.levels[i] ?? '–'}`).join(' · ');
+  // Only the ones that were on (with 23 characters the full list would be very long).
+  const parts = SETUP.map((c, i) => best.levels[i] ? `${faceHtml(c)} ${best.levels[i]}` : '').filter(Boolean).join(' · ');
   return `Best: survived on ${parts} <b>(total ${best.sum} / ${MAX_SCORE})</b>`;
 }
 

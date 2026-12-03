@@ -20,7 +20,7 @@ const onClick = (id, fn) => $(id).addEventListener('click', e => {
 });
 
 onClick('btnMute', toggleMute);
-onClick('btnContinue', () => startNight(continueNight()));
+onClick('btnContinue', titleContinue);
 onClick('btnPlay', () => { mode = 'custom'; show('setup'); });
 onClick('btnHowTitle', openHowto);
 onClick('btnHowSetup', openHowto);
@@ -49,6 +49,51 @@ $('nightPicker').addEventListener('click', e => {
   sfx.init();
   startNight(Number(b.dataset.night));
 });
+
+// The difficulty buttons on the title (salvage.js). data-diff="hard" means Hard.
+$('diffPicker').addEventListener('click', e => {
+  const b = e.target.closest('button[data-diff]');
+  if (b) { sfx.init(); setDifficulty(b.dataset.diff); }
+});
+
+// ---------- the salvage locations' tools (tools.js) ----------
+onClick('btnShock', shockCamera);
+onClick('btnHeater', toggleHeater);
+onClick('btnFan', toggleFan);
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]');
+  if (b) { setTab(b.dataset.tab); if (e.detail) b.blur(); }
+});
+$('shopList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-buy]');
+  if (b) { buyItem(b.dataset.buy); if (e.detail) b.blur(); }
+});
+// Lolbit's box catches clicks, so nothing under it can be clicked (on request: "disabling interacting
+// under it until you type lol"). stopPropagation keeps the click from reaching the view behind it.
+$('lolbit').addEventListener('pointerdown', e => { e.stopPropagation(); sfx.deny(); });
+
+// ---------- the salvage walk screen and the Mendo shop (salvage.js) ----------
+for (const dir of ['up', 'down', 'left', 'right']) onClick('go-' + dir, () => walkMove(dir));
+onClick('btnLeave', leaveLocation);
+onClick('btnWalkTitle', () => show('title'));
+// The Flashlight and Salvage buttons work while HELD, like the night's Flashlight button.
+function holdButton(id, set) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => { sfx.init(); set(true); b.setPointerCapture?.(e.pointerId); e.preventDefault(); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdButton('btnWalkLight', on => { walkLightBtn = on; if (on) startWalkLoop(); });
+holdButton('btnSalvageHold', setSalvageHeld);
+// The right mouse button over the room is the flashlight there too.
+$('walkView').addEventListener('mousedown', e => { if (e.button === 2) { sfx.init(); flashMouse = true; startWalkLoop(); e.preventDefault(); } });
+$('walkView').addEventListener('contextmenu', e => e.preventDefault());
+$('mendoList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-up]');
+  if (b) buyUpgrade(b.dataset.up);
+});
+onClick('btnMendoNext', leaveMendo);
+onClick('btnMendoTitle', () => show('title'));
 
 // Clicking the doors themselves works too.
 $('doorL').addEventListener('click', () => toggleDoor('L'));
@@ -91,6 +136,14 @@ function updateAim(e) {
 view.addEventListener('pointermove', updateAim);
 view.addEventListener('pointerdown', updateAim);   // on a phone there's no "move" before a tap
 view.addEventListener('pointerleave', () => { aim.where = null; });
+// A left click (or a tap) on the pictures: coins, vents and the arcade on the monitor; Toy Chica's
+// cupcakes and Bonnet's nose in the office (tools.js). It runs after updateAim above, so `aim` is fresh.
+view.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const r = Math.round(aim.r), c = Math.round(aim.c);
+  if (aim.where === 'feed') clickFeed(r, c);
+  else if (aim.where === 'office') clickOffice(r, c);
+});
 
 // The flashlight shines while the RIGHT mouse button is held down over the view (or F, or the
 // Flashlight button). We use mousedown/mouseup here, not pointer events: a second mouse button pressed
@@ -206,8 +259,22 @@ document.addEventListener('keydown', e => {
   }
 
   if (currentScreen === 'title') {
-    if (k === 'Enter') { e.preventDefault(); startNight(continueNight()); }
+    if (k === 'Enter') { e.preventDefault(); titleContinue(); }
     else if (k === 'h') openHowto();
+
+  } else if (currentScreen === 'walk') {
+    // Walking around a salvage location (salvage.js).
+    const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[k];
+    if (dir) { e.preventDefault(); if (!e.repeat) walkMove(dir); }
+    else if (k === 'f') { flashKey = true; startWalkLoop(); }
+    else if (k === 'g') { if (!e.repeat) setSalvageHeld(true); }
+    else if (k === 'l') leaveLocation();
+    else if (k === 'Escape') show('title');
+    else if (k === 'h') openHowto();
+
+  } else if (currentScreen === 'mendo') {
+    if (k === 'Enter') { e.preventDefault(); leaveMendo(); }
+    else if (k === 'Escape') show('title');
 
   } else if (currentScreen === 'setup') {
     // % SETUP.length wraps around: going down from the last card lands on the first.
@@ -222,6 +289,10 @@ document.addEventListener('keydown', e => {
   } else if (currentScreen === 'game' && G && !G.over) {
     if (k === 'p' || k === 'Escape') { setPaused(!G.paused); return; }
     if (G.paused) return;
+    // Playing one of Toy Freddy's games (arcade.js): the arrows, Enter and Backspace go to the game.
+    if (arcadeKey(k)) { e.preventDefault(); return; }
+    // Lolbit's box is up: L and O are for typing LOL (threats.js).
+    if ((k === 'l' || k === 'o') && G.lol.up) { if (!e.repeat) typeLol(k); return; }
     // e.repeat is true for the extra presses a held-down key sends; most keys ignore those, so
     // holding A doesn't slam the door open and shut over and over.
     if (k === 'f') { flashKey = true; return; }          // held: released in keyup below
@@ -234,6 +305,13 @@ document.addEventListener('keydown', e => {
     else if (k === 'w') { if (G.cam) windBox(); else toggleMask(); }
     // 1 to 7 pick a camera. /^[1-7]$/ means "exactly one digit from 1 to 7".
     else if (/^[1-7]$/.test(k)) setCam(CAM_ORDER[Number(k) - 1]);
+    // The salvage locations' tools (tools.js): the monitor's tabs, the shock, the heater and the fan.
+    else if (k === 'c') setTab('cams');
+    else if (k === 'v') setTab('vents');
+    else if (k === 'b') setTab('shop');
+    else if (k === 'x') shockCamera();
+    else if (k === 'r') toggleHeater();
+    else if (k === 'e') toggleFan();
     else if (k === 'h') openHowto();
 
   } else if (currentScreen === 'win') {
@@ -242,14 +320,20 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// Letting go of F switches the flashlight off.
-document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'f') flashKey = false; });
+// Letting go of F switches the flashlight off; letting go of G stops salvaging (on the walk screen).
+document.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'f') flashKey = false;
+  if (k === 'g') setSalvageHeld(false);
+  if (currentScreen === 'walk') renderWalk();
+});
+window.addEventListener('mouseup', e => { if (e.button === 2 && currentScreen === 'walk') renderWalk(); });
 
 // If the window loses focus (you clicked another window or alt-tabbed away), pause the night so
 // nothing gets you while you're not looking. Also, a key held down at that moment would never be
 // seen being released, so let go of the flashlight.
 window.addEventListener('blur', () => {
-  flashKey = flashMouse = flashButton = false;
+  flashKey = flashMouse = flashButton = walkLightBtn = salvageHeld = false;
   if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);
 });
 

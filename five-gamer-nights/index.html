@@ -57,7 +57,9 @@
       </div>
       <!-- One button per story night, filled by renderTitle() in screens.js. -->
       <div class="menu nights" id="nightPicker"></div>
-      <p class="keys" id="salvageNote" hidden>Week complete! The salvage locations are on their way.</p>
+      <!-- The difficulty (DIFFICULTIES in data.js), filled by renderTitle(). -->
+      <div class="menu nights" id="diffPicker"></div>
+      <p class="keys" id="salvageNote" hidden></p>
       <p class="keys">Turn sound on: they warn you with sounds first.</p>
       <p class="keys">An unofficial fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's.</p>
     </section>
@@ -91,7 +93,12 @@
         <div><div class="night-tag" id="nightTag">NIGHT 1</div><div class="clock" id="clock">12:00 AM</div></div>
         <div class="meter"><span class="lab">POWER</span><b id="pw">100%</b><span class="bars" id="pwbar"></span></div>
         <div class="meter"><span class="lab">USAGE</span><span class="bars" id="usage"></span></div>
+        <!-- Tokens (tools.js) and the temperature. -->
+        <div class="meter" id="tokMeter"><span class="lab">TOKENS</span><b id="tokens">0</b><span class="bars" id="traps"></span></div>
+        <div class="meter" id="tempMeter"><span class="lab">TEMP</span><b id="temp">70°</b></div>
       </div>
+      <!-- A line of text at the top: Funtime Freddy's words, Toy Freddy's reminders (say() in threats.js). -->
+      <p class="caption" id="caption" aria-live="polite"></p>
 
       <div class="viewport" id="viewport">
         <div class="office" id="office">
@@ -101,6 +108,12 @@
         </div>
         <!-- THE MONITOR: raised with the Camera button. A camera feed and the map. -->
         <div class="cams" id="cams" hidden>
+          <!-- The monitor's tabs (tools.js). VENTS only shows on nights with someone in the vents. -->
+          <div class="tabs" id="tabs">
+            <button type="button" data-tab="cams">CAMS <kbd>C</kbd></button>
+            <button type="button" data-tab="vents">VENTS <kbd>V</kbd></button>
+            <button type="button" data-tab="shop">SHOP <kbd>B</kbd></button>
+          </div>
           <div class="cam-pane" id="camPane">
             <div class="feed">
               <div class="feed-head"><span id="feedName">CAM 1 · SHOW STAGE</span><span class="rec">REC</span></div>
@@ -108,6 +121,10 @@
               <div class="wind" id="wind" hidden>
                 <span class="bars" id="windBar"></span>
                 <button id="btnWind" type="button">Wind <kbd>W</kbd></button>
+              </div>
+              <div class="wind" id="shockRow" hidden>
+                <span class="dim">Controlled shock: zaps this camera</span>
+                <button id="btnShock" type="button">Shock <kbd>X</kbd></button>
               </div>
             </div>
             <!-- Each map button has an empty .mw span for its warning (the music box's ♪!). -->
@@ -122,7 +139,16 @@
               <button type="button" data-room="ehall" style="grid-area:ehall">CAM 5<br>East hall<span class="mw"></span></button>
             </div>
           </div>
+          <!-- The SHOP tab: spend tonight's tokens (SHOP in config.js). Filled by render.js. -->
+          <div class="shop-pane" id="shopPane" hidden>
+            <p class="eyebrow">Shop · tokens reset every night</p>
+            <div class="shop-list" id="shopList"></div>
+          </div>
         </div>
+        <!-- Lolbit, covering part of the view until you type L-O-L (threats.js). -->
+        <div class="lolbit" id="lolbit" hidden><pre class="art" id="lolArt"></pre><span id="lolTyped"></span></div>
+        <!-- "SNAP!": a beartrap just caught someone (tools.js). -->
+        <p class="snap" id="snap" hidden></p>
         <!-- The flashlight's circle of light; render.js moves it to the pointer. -->
         <div class="beam" id="beam" hidden></div>
         <!-- The mask: covers the whole view except two eye holes. An SVG is a drawing made of shapes;
@@ -141,8 +167,10 @@
         <button id="btnR" type="button"><span>Right door<kbd>D</kbd></span><span class="state" id="stR">OPEN</span></button>
         <button id="btnFlash" type="button" class="hold"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stFlash">HOLD</span></button>
         <button id="btnMask" type="button"><span>Mask<kbd>W</kbd></span><span class="state" id="stMask">OFF</span></button>
+        <button id="btnHeater" type="button"><span>Heater<kbd>R</kbd></span><span class="state" id="stHeater">OFF</span></button>
+        <button id="btnFan" type="button"><span>Fan<kbd>E</kbd></span><span class="state" id="stFan">OFF</span></button>
       </div>
-      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–7 cameras · W: mask in the office, wind on CAM 7 · P pauses · M sound</p>
+      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–7 cameras · W: mask in the office, wind on CAM 7 · C / V / B: camera, vent and shop tabs · X shock · R heater · E fan · P pauses · M sound</p>
 
       <div class="overlay" id="pause" hidden>
         <h2>PAUSED</h2>
@@ -155,6 +183,44 @@
         <p class="eyebrow">On tonight</p>
         <p class="who-box" id="pauseInfo"></p>
         <div class="mini-roster" id="pauseRoster"></div>
+      </div>
+    </section>
+
+    <!-- SALVAGE: walking around a location (salvage.js). -->
+    <section id="scr-walk" hidden>
+      <div class="hud">
+        <div><div class="night-tag" id="walkLoc">LOCATION</div><div class="clock walk-room" id="walkRoom">Entrance</div></div>
+        <div class="meter"><span class="lab">QUOTA</span><b class="small" id="walkQuota">0 / 2</b></div>
+        <div class="meter"><span class="lab">MONEY</span><b id="walkMoney">$0</b></div>
+      </div>
+      <div class="walk-view" id="walkView">
+        <pre class="art" id="walkArt"></pre>
+        <pre class="art walk-map" id="walkMap"></pre>
+      </div>
+      <p class="who-box walk-note" id="walkNote"></p>
+      <div class="controls walk-controls">
+        <button id="go-up" type="button"><span>Ahead<kbd>↑</kbd></span></button>
+        <button id="go-left" type="button"><span>Left<kbd>←</kbd></span></button>
+        <button id="go-right" type="button"><span>Right<kbd>→</kbd></span></button>
+        <button id="go-down" type="button"><span>Back<kbd>↓</kbd></span></button>
+        <button id="btnWalkLight" type="button" class="hold"><span>Flashlight<kbd>F</kbd></span><span class="state">HOLD</span></button>
+        <button id="btnSalvageHold" type="button" class="hold"><span>Salvage<kbd>G</kbd></span><span class="state" id="stSalvage">HOLD</span></button>
+        <button id="btnLeave" type="button"><span>Leave<kbd>L</kbd></span><span class="state">AT THE ENTRANCE</span></button>
+        <button id="btnWalkTitle" type="button"><span>Title<kbd>Esc</kbd></span><span class="state">SAVED</span></button>
+      </div>
+      <p class="keys" id="walkMsg"></p>
+      <p class="keys hint">Arrow keys walk · hold F (or the right mouse button) for the flashlight · hold G (or the button) on an animatronic to salvage it · leave from the entrance once you've met the quota</p>
+    </section>
+
+    <!-- SALVAGE: the Mendo shop between locations (salvage.js). -->
+    <section id="scr-mendo" class="setup" hidden>
+      <p class="eyebrow">Between locations</p>
+      <h2>MENDO SHOP</h2>
+      <p class="sub">Spend your salvage money on upgrades. They work on every salvage night for the rest of this run. You have <b id="mendoMoney">$0</b>.</p>
+      <div class="shop-list" id="mendoList"></div>
+      <div class="setup-actions">
+        <button id="btnMendoNext" type="button" class="primary">Next location <kbd>Enter</kbd></button>
+        <button id="btnMendoTitle" type="button">Title</button>
       </div>
     </section>
 
@@ -200,6 +266,10 @@
       <li><b class="c-fox">Foxy</b> gets ready in Pirate Cove (CAM 3), one stage at a time. Keep the flashlight on the cove to push him back one stage at a time. If he runs, shut the left door; his bang costs some power.</li>
       <li><b class="c-pup">The Puppet</b> waits in the music box on CAM 7. One tap of Wind (or W) fills it. A ♪! on the Camera button and on CAM 7's map button means it's getting low.</li>
       <li>Freddy, Bonnie and Chica stay on the stage (CAM 1) on nights they're switched off.</li>
+      <li><b>After Night 5: salvaging.</b> Visit three wrecked locations in a random order. Walk room to room with the arrow keys, hold the flashlight to see, and hold Salvage on an animatronic to take it (at least 1, 2 or 3 per location, by difficulty). Everyone you salvage joins your nights from then on. Survive the night to get paid their price, then spend it on upgrades in the Mendo shop. The custom night opens after Night 5 too.</li>
+      <li><b>Tokens:</b> pick up coins on the cameras and send animatronics away to earn them. Spend them in the SHOP tab: battery packs, and a beartrap that catches the next one to get you.</li>
+      <li><b>The vents:</b> click a vent on the VENTS tab to play an audio lure there and pull crawlers away. The heater (R) slows them but warms you up; the fan (E) cools you down. Get too hot and you pass out. If something comes out of your vent, put the mask on.</li>
+      <li><b>The controlled shock</b> (X) zaps the camera you're looking at: it stops Mangle and pushes Circus Baby back.</li>
     </ul>
     <div class="table-wrap">
       <table>
@@ -209,6 +279,11 @@
         <tr><td>Flashlight</td><td>Hold F or the right mouse button (or hold the Flashlight button) and point with the mouse</td></tr>
         <tr><td>Mask</td><td>W in the office, or the Mask button (not with the monitor up)</td></tr>
         <tr><td>Wind the music box</td><td>W or the Wind button while on CAM 7</td></tr>
+        <tr><td>Monitor tabs</td><td>C cameras, V vents, B shop (or click the tab)</td></tr>
+        <tr><td>Shock, heater, fan</td><td>X, R, E (or their buttons)</td></tr>
+        <tr><td>Toy Freddy's games (CAM 6)</td><td>Click a cabinet; Enter, the up arrow or a click to play; left/right to steer; Backspace stops</td></tr>
+        <tr><td>Lolbit</td><td>Type L, O, L</td></tr>
+        <tr><td>Toy Chica's cupcakes, Bonnet</td><td>Click them in the office</td></tr>
         <tr><td>Pause</td><td>P or Esc</td></tr>
         <tr><td>Sound</td><td>M, or the button at the top</td></tr>
       </table>
@@ -228,7 +303,13 @@
 <script src="js/voices.js"></script>   <!-- the voice recordings, packed by tools/pack-voices (don't edit) -->
 <script src="js/sound.js"></script>    <!-- every sound effect, and the voice player -->
 <script src="js/art.js"></script>      <!-- ASCII pictures and the tools that draw them -->
+<script src="js/art-salvage.js"></script>  <!-- the salvage locations' animatronics, and the walk screen's rooms -->
+<script src="js/art-places.js"></script>   <!-- drawn by code: the vent map, the walk rooms, spots in the office -->
 <script src="js/game.js"></script>     <!-- the rules: moving, doors, power, winning, losing -->
+<script src="js/tools.js"></script>    <!-- tokens, the shop, the beartrap, the vents, heat and the shock -->
+<script src="js/threats.js"></script>  <!-- the rules for the salvage locations' 18 animatronics -->
+<script src="js/arcade.js"></script>   <!-- Toy Freddy's four arcade games -->
+<script src="js/salvage.js"></script>  <!-- after Night 5: walking the locations, salvaging, the Mendo shop -->
 <script src="js/render.js"></script>   <!-- draws the night onto the screen -->
 <script src="js/screens.js"></script>  <!-- switching screens, title, custom night, how to play -->
 <script src="js/input.js"></script>    <!-- mouse and keyboard controls -->

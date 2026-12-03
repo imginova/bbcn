@@ -790,14 +790,15 @@ const POSES = {
 };
 
 // ---------- the office ----------
-// The middle of the office: 36 wide and 16 tall. Two posters on the wall, the desk with the monitor
-// in the middle, and the floor. Everything else is drawn on top by render.js.
+// The middle of the office: 36 wide and 16 tall. Two posters on the wall with the vent between them (the
+// vent crawlers come out of it, threats.js), the desk with the monitor in the middle, and the floor.
+// Everything else is drawn on top by render.js.
 const OFFICE_ART = art(String.raw`
 ____________________________________
- .--------.             .--------.
- | SINCE  |             |HI-SCORE|
- | DAY 1! |             | 999999 |
- '--------'             '--------'
+ .--------.  .---------.  .--------.
+ | SINCE  |  |=========|  |HI-SCORE|
+ | DAY 1! |  |=========|  | 999999 |
+ '--------'  '---------'  '--------'
 
            .-------------.
            | .---------. |

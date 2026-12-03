@@ -63,8 +63,9 @@ const MAX_SCORE = SETUP.length * MAX_LEVEL;
 // ---------- the current night ----------
 let G = null;        // all the state of the night in progress (built by newGame)
 let dirty = true;    // "something changed, redraw now" (render.js also redraws 15x a second anyway)
-// What kind of night is being played: 'story' (Nights 1 to 5) or 'custom'. `nightNo` is the story
-// night's number, and `tonight` holds tonight's levels at 12 AM (a story night's, or the custom ones).
+// What kind of night is being played: 'story' (Nights 1 to 5), 'salvage' (the night after visiting a
+// salvage location, salvage.js) or 'custom'. `nightNo` is the story night's number, and `tonight` holds
+// tonight's levels at 12 AM (a story or salvage night's, or the custom ones).
 // `tonightWake` is a story night's level changes by hour (`wake` in NIGHTS); custom nights have none.
 let mode = 'custom', nightNo = 0, tonight = levels, tonightWake = {};
 
@@ -79,8 +80,9 @@ const aim = { where: null, r: 0, c: 0, x: 0, y: 0 };
 
 // Is there power to use things right now? Not after a power-out.
 const powered = () => !G.powerOut;
-// Is the flashlight on? It needs power. It works on the office AND the cameras.
-const flashOn = () => (flashKey || flashMouse || flashButton) && powered();
+// Is the flashlight on? It needs power, and BB may have run off with it (G.flashGoneUntil, threats.js).
+// It works on the office AND the cameras.
+const flashOn = () => (flashKey || flashMouse || flashButton) && powered() && G.t >= G.flashGoneUntil;
 // Is the light's oval around the pointer on row r, column c? (dx / BEAM_COLS)² + (dy / BEAM_ROWS)² <= 1
 // is the maths for "inside that oval".
 const inBeam = (r, c) => {
@@ -139,7 +141,12 @@ function newGame() {
     pup: { level: levelOf(PUPPET), wind: 100, out: false, outTimer: 0, warnT: 0 },
     // How Freddy, Bonnie and Chica are posed on camera: { bon: { room: 'stage', i: 1 }, ... }.
     poses: {},
+    caption: null,                 // a line of text at the top of the screen (say() in threats.js)
   };
+  G.power = maxPower();            // 110 with the Large battery upgrade (tools.js)
+  newTools();                      // tokens, the shop, vents, heat, shock (tools.js)
+  newThreats();                    // the salvage locations' animatronics (threats.js)
+  newArcade();                     // Toy Freddy's arcade games (arcade.js)
   updatePoses();
 }
 
@@ -170,7 +177,9 @@ function update(dt) {
   const hour = Math.floor(G.t / HOUR_SECONDS);
   if (hour !== G.hour) { G.hour = hour; wakeUp(hour); }
 
-  updatePuppet(dt);   // the music box keeps unwinding even in a power-out
+  // With the Head start upgrade (salvage.js), nobody moves for the first HEAD_START seconds.
+  const quiet = hasUpgrade('headstart') && G.t < HEAD_START;
+  if (!quiet) updatePuppet(dt);   // the music box keeps unwinding even in a power-out
   if (G.over) return;
 
   if (G.powerOut) {
@@ -181,8 +190,11 @@ function update(dt) {
   }
 
   updatePower(dt);
+  updateTools(dt);    // coins, the temperature (tools.js)
+  updateArcade(dt);   // Toy Freddy's games, if one is on (arcade.js)
+  if (quiet) return;
   // Each character in turn. `for...of` runs the function for each one; we stop as soon as one ends the night.
-  for (const step of [updateFreddy, updateBonnie, updateChica, updateFoxy]) {
+  for (const step of [updateFreddy, updateBonnie, updateChica, updateFoxy, updateThreats]) {
     if (G.over || G.powerOut) return;
     step(dt);
   }
@@ -194,16 +206,18 @@ function update(dt) {
 // a number in G (G.fox.level...), so each character's own update picks the new one up straight away.
 // Object.entries turns { fox: 1, fre: 2 } into [['fox', 1], ['fre', 2]].
 function wakeUp(hour) {
-  for (const [id, level] of Object.entries(tonightWake[hour] || {})) G[id].level = level;
+  for (const [id, level] of Object.entries(tonightWake[hour] || {})) G[id].level = scaleLevel(level);   // through the difficulty (salvage.js)
   dirty = true;
 }
 
-// How many things are using power right now (0 to 4): the monitor, each closed door and the flashlight.
-// true counts as 1 and false as 0 when you add them up.
-const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn();
+// How many things are using power right now (0 to 6): the monitor, each closed door, the flashlight,
+// and the heater and the fan (tools.js). true counts as 1 and false as 0 when you add them up.
+const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn() + G.heater + G.fan;
 
 function updatePower(dt) {
-  G.power -= UNIT_DRAIN * powerUnits() * dt;
+  // The Night mode upgrade (salvage.js) makes the monitor cheaper to run.
+  const monitor = G.cam * (hasUpgrade('nightmode') ? NIGHT_MODE_MUL : 1);
+  G.power -= UNIT_DRAIN * (powerUnits() - G.cam + monitor) * dt;
   if (G.power <= 0) powerOutStart();
 }
 
@@ -277,6 +291,7 @@ function freddyHome() {
   F.step = 0;
   F.timer = FREDDY_INTERVAL * rand(0.7, 1.3);
   sfx.freddyOut();
+  earn();   // a token for sending him off (tools.js)
   dirty = true;
 }
 
@@ -336,6 +351,7 @@ function walkerHome(W, who, interval) {
   W.holdT = 0;
   W.timer = interval * rand(0.7, 1.3);
   if (who === CHICA) W.route = chicaRoute();
+  earn();   // a token for sending them off (tools.js)
   dirty = true;
 }
 const updateBonnie = dt => updateWalker(G.bon, BONNIE, BONNIE_INTERVAL, 120, dt);
@@ -357,6 +373,7 @@ function updateFoxy(dt) {
     if (!G.doors.L) { lose(FOXY, 'L'); return; }
     sfx.bang();
     sfx.bonk('L');   // and the bonk, like everyone else who runs into a shut door
+    earn();
     G.power -= FOXY_COST;
     X.phase = 'cove';
     X.stage = 0;
@@ -438,6 +455,8 @@ function powerOutStart() {
   G.mask = false;
   G.outTimer = rand(...POWER_OUT_WAIT);   // ...POWER_OUT_WAIT spreads the [lowest, highest] pair into rand(lowest, highest)
   G.fre.inside = false;
+  G.heater = G.fan = false;
+  threatsPowerOut();   // anyone in your office or vent backs off too (threats.js)
   sfx.humOff();
   sfx.powerDown();
   dirty = true;
@@ -469,6 +488,7 @@ function toggleCam() {
   G.cam = !G.cam;
   sfx.cam();
   if (G.cam) camStatic(0.2);
+  else onCamDown();   // Golden Freddy might be sitting there now (threats.js)
   dirty = true;
 }
 
@@ -478,6 +498,7 @@ function setCam(room) {
   if (!powered() || G.mask) { sfx.deny(); return; }
   G.cam = true;
   G.camRoom = room;
+  G.tab = 'cams';   // picking a camera always shows the CAMS tab (tools.js)
   sfx.cam();
   camStatic(0.22);
   dirty = true;
@@ -502,18 +523,23 @@ function setPaused(p) {
   if (!p) wakeLoop();   // the loop stops while paused (main.js), so start it again
 }
 
-// Start a night. `which` is 'custom' (the custom night levels) or a story night's number (1 to 5).
-function startNight(which = mode === 'story' ? nightNo : 'custom') {
+// Start a night. `which` is 'custom' (the custom night levels), 'salvage' (the night after a salvage
+// location, salvage.js) or a story night's number (1 to 5). With nothing given, it's the same night again.
+function startNight(which = mode === 'story' ? nightNo : mode) {
   sfx.init();
   if (which === 'custom') {
     mode = 'custom';
     tonight = levels;
     tonightWake = {};
     store.set('levels', levels);
+  } else if (which === 'salvage') {
+    mode = 'salvage';
+    tonight = salvageLevels();
+    tonightWake = {};
   } else {
     mode = 'story';
     nightNo = which;
-    tonight = NIGHTS[which - 1].levels;
+    tonight = NIGHTS[which - 1].levels.map(scaleLevel);   // through the difficulty (salvage.js)
     tonightWake = NIGHTS[which - 1].wake || {};
   }
   flashKey = flashMouse = flashButton = false;
@@ -531,6 +557,7 @@ function win() {
   G.over = true;
   sfx.humOff();
   sfx.chime();
+  if (mode === 'salvage') { salvageNightWon(); return; }
   if (mode === 'story') {
     // The next night is unlocked (it never goes back down, even if you replay an old night).
     storyNight = Math.max(storyNight, Math.min(NIGHTS.length + 1, nightNo + 1));
@@ -558,6 +585,7 @@ function win() {
 // Character c (from data.js) got you. `side` is 'L' or 'R' when it came through a door, or null when
 // it got you some other way. `dark` is true when the power had run out.
 function lose(c, side = null, dark = false) {
+  if (beartrap(c, dark)) return;   // a beartrap caught them instead (tools.js)
   G.over = true;
   sfx.humOff();
   sfx.scream();
