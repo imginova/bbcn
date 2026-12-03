@@ -165,3 +165,9 @@ function walkMapHtml(here) {
   }
   return rows.join('\n');
 }
+
+// Where you stand after getting up from your desk: in the office doorway (its door tile), so you're
+// not in the office any more and walking back in sits you down again.
+function doorwayPoint() {
+  return doorTile ? [doorTile[1] + 0.5, doorTile[0] + 0.5] : roomPoint('office');
+}

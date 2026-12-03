@@ -23,67 +23,114 @@ function renderGame() {
   $('clock').textContent = clockText();
   setHtml($('strikes'), Array.from({ length: STRIKES_MAX }, (_, i) => i < G.strikes ? '<span class="low">X</span>' : '<span class="dim">_</span>').join(' '));
   const bat = Math.round(G.battery);
-  setHtml($('battery'), `<span class="${bat < 25 ? 'low' : ''}">${bat}%</span>`);
-  $('contained').textContent = G.contained;
+  setHtml($('battery'), `<span class="${bat < 25 ? 'low' : ''}">${bat}%${G.charging ? ' +' : ''}</span>`);
+  $('reportedCount').textContent = G.reported;
   const pow = Math.ceil(G.power);
-  setHtml($('power'), `<span class="${pow < 25 ? 'low' : ''}">${pow}%</span>`);
-  $('whereTag').textContent = G.monitor ? 'AT THE CAMERAS' : ROOMS[G.room].name.toUpperCase();
+  setHtml($('power'), G.tripped ? '<span class="low blink">OUT</span>' : `<span class="${pow < 25 ? 'low' : ''}">${pow}%</span>`);
+  $('whereTag').textContent = G.monitor ? 'AT THE CAMERAS' : G.sitting ? `OFFICE · ${['LEFT WALL', 'FRONT', 'RIGHT WALL'][G.face]}` : ROOMS[G.room].name.toUpperCase();
 
-  // The view: the cameras if the monitor is up, otherwise what you see standing there.
+  // The view: the cameras if the monitor is up, the office wall you're facing if you're sitting, or what
+  // you see standing in the restaurant.
   $('camView').hidden = !G.monitor;
   $('walkWrap').hidden = G.monitor;
   if (G.monitor) renderCams();
   else {
-    setHtml($('walkArt'), toHtml(walkView({ x: G.x, y: G.y, a: G.a, ir: G.ir, things: walkThings() })));
+    const g = G.sitting ? officePicture() : walkView({ x: G.x, y: G.y, a: G.a, ir: G.ir, things: walkThings() });
+    setHtml($('walkArt'), toHtml(g));
     setHtml($('walkMap'), walkMapHtml(G.room));
   }
   $('view').classList.toggle('ir', G.ir);
   $('view').classList.toggle('flash', G.flashT > 0);   // the camera flash: a soft glow, no strobing
 
-  // The report panel.
+  // The report panel: for the room you're in, or the room on the camera.
   $('reportPanel').hidden = !G.reporting;
   if (G.reporting) {
-    $('reportWhere').textContent = ROOMS[G.room].name.toUpperCase();
-    for (const id of KIND_IDS) $('rep-' + id).classList.toggle('needs-ir', !!KINDS[id].ir && !G.ir);
+    $('reportWhere').textContent = ROOMS[reportRoom()].name.toUpperCase() + (G.monitor ? ' (ON CAMERA)' : '');
+    for (const id of KIND_IDS) $('rep-' + id).classList.toggle('needs-ir', !!KINDS[id].ir && (!G.ir || G.monitor));
   }
 
-  // The buttons: lit up while on, and what they say about why they can't be used right now.
+  // Which buttons show: walking, sitting (and which wall), or at the monitor.
+  const sit = G.sitting && !G.monitor, wall = FACES[G.face];
+  const shown = {
+    'go-up': !G.sitting, 'go-down': !G.sitting, 'go-left': !G.monitor, 'go-right': !G.monitor,
+    btnGoggles: !G.monitor, btnReport: true, btnPause: true,
+    btnMonitor: G.monitor || (sit && wall === 'front'), btnDoor: sit && wall === 'front', btnFlash: sit,
+    btnStand: sit && wall === 'front', btnCharger: sit && wall === 'left',
+    btnReboot: sit && wall === 'right', btnReset: sit && wall === 'right',
+  };
+  for (const [id, on] of Object.entries(shown)) $(id).hidden = !on;
   $('btnGoggles').classList.toggle('on', G.ir);
-  $('stGoggles').textContent = G.ir ? 'ON' : G.monitor ? 'MONITOR UP' : 'OFF';
+  $('stGoggles').textContent = G.ir ? 'ON' : G.charging ? 'ON CHARGER' : 'OFF';
   $('btnMonitor').classList.toggle('on', G.monitor);
-  $('stMonitor').textContent = G.monitor ? 'UP' : inOffice() ? 'AT YOUR DESK' : 'IN THE OFFICE';
-  $('btnMonitor').disabled = !G.monitor && !inOffice();
+  $('stMonitor').textContent = G.monitor ? 'UP' : G.tripped ? 'NO POWER' : 'AT YOUR DESK';
   $('btnReport').classList.toggle('on', G.reporting);
-  $('btnReport').disabled = G.monitor;
-  for (const id of ['go-up', 'go-down', 'go-left', 'go-right']) $(id).disabled = G.monitor;
-  // The office tools.
+  $('stReport').textContent = G.monitor ? 'THIS CAMERA' : 'THIS ROOM';
   $('btnDoor').classList.toggle('on', G.door);
-  $('stDoor').textContent = G.door ? 'SHUT' : inOffice() ? 'OPEN' : 'IN THE OFFICE';
-  $('btnDoor').disabled = !G.door && (!inOffice() || G.power <= 0);
-  $('stFlash').textContent = inOffice() ? `-${FLASH_COST}% POWER` : 'IN THE OFFICE';
-  $('btnFlash').disabled = !inOffice() || G.monitor || G.power < FLASH_COST;
-  $('btnPA').disabled = G.power < PA_COST;
-  $('note').textContent = G.msg || warning() || (G.monitor ? 'Pick a camera. Space puts the monitor down.'
-    : inOffice() && G.battery < IR_MAX && !G.ir ? 'Charging the goggles...' : '');
+  $('stDoor').textContent = G.door ? 'SHUT' : 'OPEN';
+  $('btnDoor').disabled = !G.door && G.tripped;
+  $('btnFlash').disabled = G.tripped || G.power < FLASH_COST;
+  $('btnCharger').classList.toggle('on', G.charging);
+  $('stCharger').textContent = G.charging ? 'CHARGING' : 'OFF THE CHARGER';
+  $('btnReboot').classList.toggle('on', G.reboot > 0);
+  $('btnReset').classList.toggle('on', G.reset > 0);
+  $('btnSpeaker').disabled = G.power < SPEAKER_COST || !!G.broken[G.cam];
+  $('note').textContent = G.msg || warning() || (G.monitor ? 'Pick a camera. R reports what\'s wrong on it. Space puts the monitor down.'
+    : G.charging && G.battery < IR_MAX ? 'The goggles are charging.' : '');
 }
 // The most urgent thing happening to you right now, for the line under the view (or nothing).
 function warning() {
-  const hunters = G.anoms.filter(a => a.hunt);
-  if (hunters.some(a => a.room === G.room && a.hunt.bangT == null && a.kind !== 'phantom')) {
-    const h = hunters.find(a => a.room === G.room && a.hunt.bangT == null && a.kind !== 'phantom');
+  const near = G.anoms.filter(a => a.hunt && a.room === G.room && a.hunt.bangT == null && a.kind !== 'phantom');
+  // One waiting in the office that you haven't turned and seen yet gives no warning but its creak.
+  const h = near.find(a => !(a.hunt.wait > 0 && G.sitting && !a.hunt.seen && officeSide(a.hunt) !== FACES[G.face]));
+  if (h) {
     if (h.hunt.stunT > 0) return 'It\'s frozen by the flash! Goggles on, then REPORT it!';
     return h.hunt.wait > 0 ? 'Something is IN YOUR OFFICE. Flash it (V), goggles on (G), report it (R)!' : 'IT\'S COMING AT YOU! Goggles on and REPORT it!';
   }
-  if (hunters.some(a => a.hunt.bangT != null)) return 'BANG! BANG! Something is at the office door.';
+  if (G.anoms.some(a => a.hunt && a.hunt.bangT != null)) return 'BANG! BANG! Something is at the office door.';
+  if (G.tripped) return 'The power is out. Turn right and hold "Reset power" at the fuse box.';
   return '';
+}
+
+// ---------- the office (sitting at the desk) ----------
+// The wall you're facing (officeGrid in art.js), with whatever is in the office by that wall drawn on top.
+// In the goggles the room turns green and anything there glows white hot (Invisible ones only show then).
+function officePicture() {
+  const wall = FACES[G.face], g = officeGrid(wall);
+  if (G.ir) for (const row of g) for (const c of row) if (c.ch !== ' ') c.cls = 'ir-wall2';
+  for (const a of G.anoms) {
+    if (!a.hunt || (a.kind === 'phantom' && !G.ir)) continue;
+    const cls = G.ir ? 'ir-hot' : `c-${a.char} glare${a.kind === 'phantom' ? ' phantom' : ''}`;
+    // Banging on the shut door: its eyes through the bars.
+    if (a.hunt.bangT != null) {
+      if (wall === 'front') { write(g, 5, 27, '@    @', G.ir ? 'ir-hot' : 'acc-red glare'); write(g, 1, 26, ' BANG! ', 'low blink'); }
+      continue;
+    }
+    if (a.room !== 'office' || officeSide(a.hunt) !== wall) continue;
+    if (wall !== 'front') { standAt(g, 14, wall === 'left' ? 45 : 14, SPRITES[a.char].twisted, cls); continue; }
+    // In front of you: in the doorway while it's far, right over your desk once it's close.
+    const dist = Math.hypot(a.hunt.x - G.x, a.hunt.y - G.y);
+    standAt(g, dist > 2 ? 10 : 15, 30, SPRITES[a.char].twisted, cls);
+  }
+  return g;
 }
 
 // ---------- the cameras ----------
 function renderCams() {
-  // The camera buttons (built for today's rooms), with the one you're watching lit.
-  for (const id of camRooms()) $('cam-' + id).setAttribute('aria-current', G.cam === id ? 'true' : 'false');
+  // The camera buttons (built for today's rooms), with the one you're watching lit and broken ones marked.
+  for (const id of camRooms()) {
+    $('cam-' + id).setAttribute('aria-current', G.cam === id ? 'true' : 'false');
+    $('cam-' + id).classList.toggle('broken', !!G.broken[id]);
+  }
   $('feedName').textContent = `CAM ${ROOMS[G.cam].cam} · ${ROOMS[G.cam].name.toUpperCase()}`;
-  setHtml($('feed'), toHtml(camPicture(G.cam)));
+  setHtml($('feed'), toHtml(G.broken[G.cam] ? noSignal() : camPicture(G.cam)));
+}
+// A knocked-out camera: static, and NO SIGNAL.
+function noSignal() {
+  const g = blank(CAM_W, CAM_H);
+  border(g);
+  for (let r = 1; r < CAM_H - 1; r++) for (let c = 1; c < CAM_W - 1; c++) if (Math.random() < 0.35) g[r][c] = { ch: pick(['.', ':', '~', '-']), cls: 'static' };
+  write(g, 7, 11, '  NO SIGNAL: reboot the cameras at the fuse box  ', 'static-warn');
+  return g;
 }
 
 // One camera's picture: the room, the animatronics in it, the customers, and static if something
@@ -111,8 +158,8 @@ function camPicture(room) {
     const [bottom, col] = ROOMS[room].hunt;
     standAt(g, bottom, col, SPRITES[f.char].twisted, `c-${f.char} glare`);
   }
-  // The PA playing in this room.
-  if (G.pa && G.pa.room === room) write(g, 14, 20, ' ((( HAPPY BIRTHDAY! ))) ', 'sign blink');
+  // The speaker playing in this room.
+  if (G.speaker && G.speaker.room === room) write(g, 14, 20, ' ((( HAPPY BIRTHDAY! ))) ', 'sign blink');
   // Static: a phantom always shakes the signal a little (more once it's OBVIOUS); any other OBVIOUS
   // anomalee adds one line of it.
   let lines = 0;

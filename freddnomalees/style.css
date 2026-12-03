@@ -267,3 +267,10 @@ button.pa .dim { font-size: 10px; margin-left: 4px; }
   .view { min-height: 330px; align-items: center; }
   .report-list button span { display: none; }
 }
+
+/* ---------- the office walls (sitting at the desk) ---------- */
+.monitor-art { color: #9fb3c8; }                   /* the camera monitor on your desk */
+.charge-on { color: var(--ir); text-shadow: 0 0 5px var(--ir); }   /* lights that mean "OK" or "charging" */
+.poster { color: #c98f6a; }
+/* A camera with no signal: its button is dashed and red. */
+.cam-buttons button.broken { border-style: dashed; color: var(--danger); }

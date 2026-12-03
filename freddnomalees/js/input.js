@@ -32,7 +32,9 @@ onClick('btnReport', openReport);
 onClick('btnPause', () => setPaused(true));
 onClick('btnDoor', toggleDoor);
 onClick('btnFlash', useFlash);
-onClick('btnPA', useAnnouncement);
+onClick('btnSpeaker', useSpeaker);
+onClick('btnStand', standUp);
+onClick('btnCharger', toggleCharger);
 $('camButtons').addEventListener('click', e => {
   const b = e.target.closest('button[data-cam]');
   if (b) setCam(b.dataset.cam);
@@ -42,13 +44,19 @@ $('reportPanel').addEventListener('click', e => {
   if (b) report(b.dataset.kind);
   if (e.target.closest('#btnReportCancel')) G.reporting = false;
 });
-// The walking buttons work while HELD, like the keys. pointerdown/up cover the mouse and fingers;
-// pointerleave and pointercancel let go if the pointer slides off the button.
-const WALK_BUTTONS = { 'go-up': 'fwd', 'go-down': 'back', 'go-left': 'left', 'go-right': 'right' };
-for (const [id, dir] of Object.entries(WALK_BUTTONS)) {
+// Buttons that work while HELD, like keys: walking, and the fuse box switches. pointerdown/up cover the
+// mouse and fingers; pointerleave and pointercancel let go if the pointer slides off the button.
+// Sitting in the office, Turn left / Turn right turn you to the next wall once per press instead.
+const HOLD_BUTTONS = { 'go-up': 'fwd', 'go-down': 'back', 'go-left': 'left', 'go-right': 'right', btnReboot: 'reboot', btnReset: 'reset' };
+for (const [id, what] of Object.entries(HOLD_BUTTONS)) {
   const b = $(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); sfx.init(); held[dir] = true; });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { held[dir] = false; });
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    sfx.init();
+    if (G && G.sitting && (what === 'left' || what === 'right')) return turnOffice(what === 'left' ? -1 : 1);
+    held[what] = true;
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { held[what] = false; });
 }
 
 // ---------- keys ----------
@@ -58,6 +66,8 @@ const WALK_KEYS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   KeyQ: 'sl', KeyE: 'sr',
 };
+// At the fuse box, holding 1 or 2 holds its switch.
+const FUSE_KEYS = { Digit1: 'reboot', Digit2: 'reset' };
 document.addEventListener('keydown', e => {
   sfx.init();
   if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); renderMute(); return; }
@@ -70,19 +80,29 @@ document.addEventListener('keydown', e => {
     return setPaused(!G.paused);
   }
   if (G.paused) return;
-  if (WALK_KEYS[e.code]) { held[WALK_KEYS[e.code]] = true; e.preventDefault(); return; }
+  const n = e.code.startsWith('Digit') ? +e.code.slice(5) : 0;
+  if (n && G.reporting) { if (!e.repeat) report(KIND_IDS[n - 1]); return; }
+  // Sitting in the office: A / D (or the arrows) turn to the next wall, W gets up, 1 and 2 work the wall's things.
+  if (G.sitting && !G.monitor) {
+    const dir = WALK_KEYS[e.code];
+    if (dir === 'left' || dir === 'right') { e.preventDefault(); if (!e.repeat) turnOffice(dir === 'left' ? -1 : 1); return; }
+    if (dir === 'fwd') { e.preventDefault(); if (!e.repeat) standUp(); return; }
+    if (FUSE_KEYS[e.code] && facing('right')) { held[FUSE_KEYS[e.code]] = true; return; }
+    if (e.code === 'Digit1' && facing('left')) { if (!e.repeat) toggleCharger(); return; }
+  } else if (WALK_KEYS[e.code] && !G.monitor) { held[WALK_KEYS[e.code]] = true; e.preventDefault(); return; }
   if (e.repeat) return;   // holding a key down repeats it; for toggles we only want the first press
   if (e.code === 'KeyG') return toggleGoggles();
   if (e.code === 'KeyR') return openReport();
   if (e.code === 'KeyF') return toggleDoor();
   if (e.code === 'KeyV') return useFlash();
-  if (e.code === 'KeyX') return useAnnouncement();
+  if (e.code === 'KeyX') return useSpeaker();
   if (e.code === 'Space' || e.code === 'KeyC') { e.preventDefault(); return toggleMonitor(); }
-  const n = e.code.startsWith('Digit') ? +e.code.slice(5) : 0;
-  if (n && G.reporting) return report(KIND_IDS[n - 1]);
   if (n && G.monitor) return setCam(camRooms()[n - 1]);
 });
-document.addEventListener('keyup', e => { if (WALK_KEYS[e.code]) held[WALK_KEYS[e.code]] = false; });
+document.addEventListener('keyup', e => {
+  if (WALK_KEYS[e.code]) held[WALK_KEYS[e.code]] = false;
+  if (FUSE_KEYS[e.code]) held[FUSE_KEYS[e.code]] = false;
+});
 
 // Switching to another tab or window pauses the shift (and lets go of every key, since we'd never
 // see them being released).

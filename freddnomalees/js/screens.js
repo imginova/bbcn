@@ -77,9 +77,9 @@ function showScare(a) {
     $('scareTitle').textContent = 'DEAD';
     const where = ROOMS[a.room].name;
     $('scareMsg').textContent = a.kind === 'phantom'
-      ? `${anomaleeName(a)} reached you in the ${where}. You never saw it coming (without your goggles, nobody does).`
-      : a.hunt && a.hunt.lunge ? `${CAST[a.char].name} was waiting in your office when you put the monitor down.`
-      : `${anomaleeName(a)} hunted you down in the ${where}.`;
+      ? `An invisible ${CAST[a.char].name} reached you in the ${where}. You never saw it coming (without your goggles, nobody does).`
+      : a.hunt && a.hunt.lunge ? `${CAST[a.char].name} was waiting in your office, by the wall you weren't looking at.`
+      : `${CAST[a.char].name} got you in the ${where}.`;
     $('scareStats').textContent = statsLine();
     $('scareText').hidden = false;
   }, SCARE_TIME * 1000);
@@ -95,12 +95,12 @@ function showFired(why, a) {
   } else $('scareArt').hidden = true;
   $('scareTitle').textContent = 'FIRED';
   $('scareMsg').textContent = why === 'reveal'
-    ? `${anomaleeName(a)} revealed itself to the customers in the ${ROOMS[a.room].name}. Somebody got hurt. Nobody's coming back to this restaurant, and neither are you.`
+    ? `${CAST[a.char].name} showed itself to the customers in the ${ROOMS[a.room].name}. Somebody got hurt. Nobody's coming back to this restaurant, and neither are you.`
     : `Three false reports. Management has "concerns" about you. Please hand in your goggles on the way out.`;
   $('scareStats').textContent = statsLine();
   $('scareText').hidden = false;
 }
-const statsLine = () => `You made it to ${clockText()} and contained ${G.contained} anomalee${G.contained === 1 ? '' : 's'}.`;
+const statsLine = () => `You made it to ${clockText()} and reported ${G.reported} anomalee${G.reported === 1 ? '' : 's'}.`;
 // A drawing (lines of text) as a grid, so toHtml can color it with its accents.
 function grid(lines) {
   const w = Math.max(...lines.map(l => l.length));
@@ -113,7 +113,7 @@ function grid(lines) {
 function showWin() {
   const next = DAYS[G.day + 1];
   $('winTitle').textContent = `${G.D.name.toUpperCase()} IS DONE`;
-  $('winText').textContent = `6:00 PM. The doors are locked and you're still employed. You contained ${G.contained} anomalee${G.contained === 1 ? '' : 's'} with ${G.strikes} strike${G.strikes === 1 ? '' : 's'}.`;
+  $('winText').textContent = `6:00 PM. The doors are locked and you're still employed. You reported ${G.reported} anomalee${G.reported === 1 ? '' : 's'} with ${G.strikes} strike${G.strikes === 1 ? '' : 's'}.`;
   $('winNext').textContent = !next ? 'That was the whole week.'
     : next.built ? `Tomorrow is ${next.name}.` : `Next up: ${next.name}, when ${next.opens} opens with ${next.newCast}. That day is coming soon.`;
   $('btnNextDay').hidden = !(next && next.built);

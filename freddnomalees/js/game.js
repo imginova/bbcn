@@ -7,11 +7,16 @@
    then draws whatever G says. This file never touches the page
    directly, except through the screens.js functions at the endings.
 
+   You're either WALKING around the restaurant (first person) or
+   SITTING in your office (like the real games), turning between its
+   three walls. G.sitting says which.
+
    An ANOMALEE is one record in G.anoms:
      { char, kind, room, spot, age, stage, hunt }
        char   who it is (fre, bon, chi...)
-       kind   what's wrong: missing, moved, extra, twisted or phantom
-       room   the room it's in (where you have to report it)
+       kind   what's wrong: missing, moved, extra, twisted or phantom (the code's names; the player
+              sees KINDS[kind].name: Gone, Wrong place, Two of them, Looks wrong, Invisible)
+       room   the room it's in (where it has to be reported)
        spot   which spot in that room (the rooms' spots in data.js)
        age    seconds since it appeared
        stage  1 SUBTLE, 2 OBVIOUS
@@ -20,14 +25,18 @@
               x, y   its place on the walking map (tiles)
               stepT  seconds until it moves to the next room
               stunT  seconds it's frozen by the flash
-              wait   (office visitors) seconds before it lunges, and `lunge` makes it fast
+              wait   (ones waiting in your office) seconds before it lunges, and `lunge` makes it fast
               bangT  seconds of banging on the shut office door before it gives up
               back   { room, spot } where it goes back to if it gives up
    ===================================================================== */
 
 let G = null;                  // the shift in progress (null on the menus)
 let cleared = store.get('cleared', []);   // the days you've finished, like [1] once Monday is done
-const held = {};               // which walking keys or buttons are held right now (input.js fills it)
+const held = {};               // which keys or buttons are held right now (input.js fills it)
+
+// The office's three walls, left to right. G.face is an index into this list.
+const FACES = ['left', 'front', 'right'];
+const FRONT = 1;
 
 // ---------- starting a shift ----------
 function newShift(dayIndex) {
@@ -36,20 +45,22 @@ function newShift(dayIndex) {
     day: dayIndex, D, rooms: D.rooms.slice(),
     t: 0, hour: OPEN_HOUR,
     x: 0, y: 0, a: -Math.PI / 2, room: START_ROOM,   // -PI/2 faces "up" the map, toward the door
-    monitor: false, cam: D.rooms.find(id => ROOMS[id].cam) || null,
-    ir: false, battery: IR_MAX,
-    power: OFFICE_POWER, door: false, pa: null, flashT: 0,
+    sitting: true, face: FRONT,                       // every shift starts sitting at your desk
+    monitor: false, cam: D.rooms.find(id => ROOMS[id].cam) || null, broken: {},
+    ir: false, battery: IR_MAX, charging: false,
+    power: POWER_MAX, tripped: false, door: false, speaker: null, flashT: 0,
+    reboot: 0, reset: 0,                              // how long "Reboot cameras" / "Reset power" have been held
     reporting: false, reportCd: 0,
-    strikes: 0, contained: 0,
+    strikes: 0, reported: 0,
     anoms: [], nextAt: D.firstAt,
-    visitAt: D.visitAt[0], visitDue: false,
+    visitAt: D.visitAt[0],
     crowd: {},
     msg: '', msgT: 0,
     humT: 0, whisperT: 0, bandT: 0, bandI: 0, stepT: 0,
     over: false, paused: false,
   };
   buildMap(G.rooms);
-  [G.x, G.y] = roomPoint(START_ROOM, 0, 0.6);   // at your desk, which is behind you
+  [G.x, G.y] = deskPoint();
   // Today's customers: a few random places in each room, kids and grown-ups in mixed colors.
   for (const id of G.rooms) {
     const places = ROOMS[id].crowd.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, D.crowd);
@@ -62,8 +73,9 @@ const clockHour = () => OPEN_HOUR + Math.floor(G.t / HOUR_SECONDS);
 const shiftLength = () => (CLOSE_HOUR - OPEN_HOUR) * HOUR_SECONDS;
 const homeRoom = c => CAST[c].home[0];
 const anomOf = c => G.anoms.find(a => a.char === c);
-// Are you inside the office (not in its doorway)? The monitor, the charger and the tools are there.
-const inOffice = () => roomAt(G.x, G.y) === 'office';
+const deskPoint = () => roomPoint('office', 0, 0.6);   // where your chair is
+// Sitting and looking at one wall (and not at the monitor)?
+const facing = f => G.sitting && !G.monitor && FACES[G.face] === f;
 // The cameras open today, in camera number order.
 const camRooms = () => G.rooms.filter(id => ROOMS[id].cam).sort((a, b) => ROOMS[a].cam - ROOMS[b].cam);
 // How many rooms apart two rooms are on the grid (1 = next door).
@@ -88,12 +100,12 @@ function figures() {
   for (const c of G.D.cast) {
     const A = anomOf(c), [home, homeSpot] = CAST[c].home;
     const obvious = A && A.stage === 2;
-    // At home as normal: nothing wrong, or the anomalee is a copy of them (an Extra or a Phantom).
+    // At home as normal: nothing wrong, or the anomalee is a copy of them (Two of them, or Invisible).
     if (!A || A.kind === 'extra' || A.kind === 'phantom') out.push({ char: c, room: home, spot: homeSpot, look: 'body' });
     if (!A) continue;
     if (A.hunt) {
       out.push({ char: c, room: A.room, x: A.hunt.x, y: A.hunt.y, look: 'twisted', twisted: true, hot: true, blink: true,
-        phantom: A.kind === 'phantom', hunting: true });
+        phantom: A.kind === 'phantom', hunting: true, anom: A });
       continue;
     }
     if (A.kind === 'twisted') out.push({ char: c, room: home, spot: homeSpot, look: obvious ? 'twisted' : 'tell', twisted: true, hot: true, blink: obvious });
@@ -104,7 +116,7 @@ function figures() {
   return out;
 }
 
-// A short message under the view for a few seconds ("Contained!", "STRIKE 1"...).
+// A short message under the view for a few seconds ("Reported!", "STRIKE 1"...).
 function say(text, seconds = 3) { G.msg = text; G.msgT = seconds; }
 
 // ---------- the clock ----------
@@ -130,7 +142,7 @@ function update(dt) {
 // Forward/back moves along the way you face; stepping sideways moves at a right angle to it.
 // cos and sin turn an angle into "how much x" and "how much y".
 function updateWalking(dt) {
-  if (G.monitor) return;   // you're sitting at the cameras
+  if (G.sitting) return;   // sitting in the office: you turn between walls instead (turnOffice)
   const turn = (held.right ? 1 : 0) - (held.left ? 1 : 0);
   G.a += turn * TURN_SPEED * dt;
   const fwd = ((held.fwd ? 1 : 0) - (held.back ? 1 : 0)) * WALK_SPEED * dt;
@@ -145,14 +157,47 @@ function updateWalking(dt) {
   const r = roomAt(G.x, G.y);
   if (r) G.room = r;   // in a doorway you still count as being in the room you came from
   if ((G.stepT -= dt) <= 0) { G.stepT = 0.38; sfx.step(); }
+  if (r === 'office') sitDown();   // walking into the office sits you down at your desk
+}
+
+// ---------- sitting in the office ----------
+function sitDown() {
+  G.sitting = true;
+  G.face = FRONT;
+  G.room = 'office';
+  [G.x, G.y] = deskPoint();
+  Object.keys(held).forEach(k => held[k] = false);   // stop walking
+}
+// Get up and walk out: you're put in the office doorway, facing the Dining Area.
+function standUp() {
+  if (!G || G.over || !facing('front')) return;
+  if (G.door) { sfx.refuse(); return say('The door is shut. Open it (F) first.'); }
+  G.sitting = false;
+  [G.x, G.y] = doorwayPoint();
+  G.a = -Math.PI / 2;
+  G.ir = G.ir && !G.charging;
+}
+// Turn to the wall on your left (-1) or right (+1).
+function turnOffice(dir) {
+  if (!G || G.over || !G.sitting || G.monitor) return;
+  const next = Math.max(0, Math.min(FACES.length - 1, G.face + dir));
+  if (next === G.face) return;
+  G.face = next;
+  G.reboot = G.reset = 0;   // a held fuse box switch is let go when you turn away
+  sfx.turn();
+  // Finding one waiting by this wall: a sting (once).
+  for (const a of G.anoms) {
+    if (a.hunt && a.room === 'office' && !a.hunt.seen && officeSide(a.hunt) === FACES[G.face]) { a.hunt.seen = true; sfx.sting(); }
+  }
 }
 
 // ---------- the IR goggles ----------
+// They charge only on the charger (the office's left wall), and you can't wear them while they're on it.
 function updateGoggles(dt) {
   if (G.ir) {
     G.battery = Math.max(0, G.battery - IR_DRAIN * dt);
-    if (G.battery === 0) { G.ir = false; sfx.gogglesDead(); say('The goggles are out of battery. Charge them in the office.'); }
-  } else if (inOffice()) {
+    if (G.battery === 0) { G.ir = false; sfx.gogglesDead(); say('The goggles are out of battery. Put them on the charger in the office.'); }
+  } else if (G.charging) {
     G.battery = Math.min(IR_MAX, G.battery + IR_CHARGE * dt);
   }
 }
@@ -160,21 +205,35 @@ function toggleGoggles() {
   if (!G || G.over) return;
   if (G.ir) { G.ir = false; sfx.gogglesOff(); return; }
   if (G.monitor) return sfx.refuse();
-  if (G.battery < 3) { sfx.refuse(); return say('No battery. Stand in the office to charge the goggles.'); }
+  if (G.charging) {
+    // Grabbing them off the charger: only from the charger's wall (they're over there).
+    if (!facing('left')) { sfx.refuse(); return say('The goggles are on the charger (turn left).'); }
+    G.charging = false;
+  }
+  if (G.battery < 3) { sfx.refuse(); return say('No battery. Put the goggles on the charger in the office (turn left).'); }
   G.ir = true;
   sfx.gogglesOn();
+}
+// Put the goggles on the charger, or take them off it (left wall).
+function toggleCharger() {
+  if (!G || G.over || !facing('left')) return;
+  G.charging = !G.charging;
+  if (G.charging) G.ir = false;
+  sfx.charger(G.charging);
 }
 
 // ---------- the monitor (cameras) ----------
 function toggleMonitor() {
   if (!G || G.over) return;
-  if (!G.monitor && !inOffice()) { sfx.refuse(); return say('The camera monitor is on your desk, in the office.'); }
+  if (!G.monitor) {
+    if (!G.sitting) { sfx.refuse(); return say('The camera monitor is on your desk, in the office.'); }
+    if (FACES[G.face] !== 'front') { sfx.refuse(); return say('The monitor is on your desk (turn to the front).'); }
+    if (G.tripped) { sfx.refuse(); return say('The power is out. Reset it at the fuse box (turn right).'); }
+  }
   G.monitor = !G.monitor;
   if (G.monitor) G.ir = false;   // you can't look at a screen through heat goggles
   G.reporting = false;
   sfx.monitor(G.monitor);
-  // Putting the monitor down is when something may be standing in your office (see officeVisit).
-  if (!G.monitor && G.visitDue) officeVisit();
 }
 function setCam(id) {
   if (!G || !G.monitor || !camRooms().includes(id)) return;
@@ -182,18 +241,30 @@ function setCam(id) {
   G.cam = id;
 }
 
-// ---------- the office: power, the door, the flash, the PA ----------
+// ---------- the office: power, the door, the flash, the speaker, the fuse box ----------
 function updateOffice(dt) {
-  if (G.door) {
-    G.power = Math.max(0, G.power - DOOR_DRAIN * dt);
-    if (G.power === 0) { setDoor(false); sfx.powerOut(); say('OFFICE POWER IS OUT. The door is open, and the flash and PA are dead.', 5); }
+  if (!G.tripped) {
+    G.power = Math.max(0, G.power - ((G.door ? DOOR_DRAIN : 0) + (G.monitor ? MONITOR_DRAIN : 0)) * dt);
+    if (G.power === 0) tripPower();
   }
-  if (G.pa && G.t >= G.pa.until) G.pa = null;
-  // Time for something to turn up in your office? It happens the next time you put the monitor down.
-  if (!G.visitDue && G.t >= G.visitAt) G.visitDue = true;
+  if (G.speaker && G.t >= G.speaker.until) G.speaker = null;
+  // The fuse box switches work while held (and you're looking at the fuse box).
+  G.reboot = held.reboot && facing('right') && Object.keys(G.broken).length ? G.reboot + dt : 0;
+  if (G.reboot >= REBOOT_TIME) { G.broken = {}; G.reboot = 0; sfx.fixed(); say('Cameras rebooted. Every camera is back.'); }
+  G.reset = held.reset && facing('right') && G.tripped ? G.reset + dt : 0;
+  if (G.reset >= RESET_TIME) { G.tripped = false; G.power = RESET_POWER; G.reset = 0; sfx.fixed(); say(`Power reset. You're back on ${RESET_POWER}%.`); }
+  // Time for something to turn up in your office? Only while you're sitting there.
+  if (G.sitting && G.t >= G.visitAt) officeVisit();
 }
-// Shut or open the office door. Shut, its doorway becomes a wall (walk.js): nobody gets in, and you
-// can't get out either.
+// The power ran out: the door opens, the monitor goes dark, the flash and the speaker stop.
+function tripPower() {
+  G.tripped = true;
+  setDoor(false);
+  if (G.monitor) { G.monitor = false; G.reporting = false; }
+  sfx.powerOut();
+  say('THE POWER TRIPPED. The door is open. Reset it at the fuse box (turn right, hold 2).', 5);
+}
+// Shut or open the office door. Shut, its doorway becomes a wall (walk.js): nobody gets in.
 function setDoor(shut) {
   G.door = shut;
   setDoorTile(shut);
@@ -201,30 +272,33 @@ function setDoor(shut) {
 function toggleDoor() {
   if (!G || G.over) return;
   if (!G.door) {
-    if (!inOffice()) { sfx.refuse(); return say('Be inside the office to shut its door.'); }
-    if (G.power <= 0) { sfx.refuse(); return say('No office power for the door.'); }
+    if (!facing('front')) { sfx.refuse(); return say(G.sitting ? 'The door is in front of you (turn to the front).' : 'Sit at your desk to work the door.'); }
+    if (G.tripped) { sfx.refuse(); return say('The power is out. Reset it at the fuse box.'); }
   }
   setDoor(!G.door);
   sfx.door(G.door);
 }
 // The flash: freezes every anomalee in your office, or banging on the door, for FLASH_STUN seconds.
+// It's a hand-held camera flash, so it works whichever wall you're facing.
 function useFlash() {
   if (!G || G.over) return;
-  if (!inOffice() || G.monitor) { sfx.refuse(); return say(G.monitor ? 'Put the monitor down to use the flash.' : 'The flash is on your desk, in the office.'); }
-  if (G.power < FLASH_COST) { sfx.refuse(); return say('Not enough office power for the flash.'); }
+  if (!G.sitting || G.monitor) { sfx.refuse(); return say(G.monitor ? 'Put the monitor down to use the flash.' : 'The flash is in the office.'); }
+  if (G.tripped) { sfx.refuse(); return say('The power is out. Reset it at the fuse box.'); }
+  if (G.power < FLASH_COST) { sfx.refuse(); return say('Not enough power for the flash.'); }
   G.power -= FLASH_COST;
   G.flashT = 0.35;   // how long the view glows (render.js)
   sfx.flash();
   for (const a of G.anoms) if (a.hunt && (a.room === 'office' || a.hunt.bangT != null)) a.hunt.stunT = FLASH_STUN;
 }
-// The PA: a "Happy birthday!" announcement in the room on camera. Hunters on their way go there
-// instead of to you for PA_TIME seconds (but not one that's already in the room with you).
-function useAnnouncement() {
+// The speaker: play the restaurant's "Happy birthday!" message in the camera's room. Things coming for
+// you go there instead for SPEAKER_TIME seconds (but not one already in the room with you).
+function useSpeaker() {
   if (!G || G.over || !G.monitor) return;
-  if (G.power < PA_COST) { sfx.refuse(); return say('Not enough office power for the PA.'); }
-  G.power -= PA_COST;
-  G.pa = { room: G.cam, until: G.t + PA_TIME };
-  sfx.pa();
+  if (G.broken[G.cam]) { sfx.refuse(); return say('That camera has no signal. Reboot the cameras first.'); }
+  if (G.power < SPEAKER_COST) { sfx.refuse(); return say('Not enough power for the speaker.'); }
+  G.power -= SPEAKER_COST;
+  G.speaker = { room: G.cam, until: G.t + SPEAKER_TIME };
+  sfx.speaker();
   say(`"Happy birthday from Freddy and friends!" plays in the ${ROOMS[G.cam].name}.`);
 }
 
@@ -239,8 +313,14 @@ function updateAnomalees(dt) {
     if (a.hunt) updateHunter(a, dt);
     else {
       a.age += dt;
+      const was = a.stage;
       a.stage = a.age < G.D.stage1 ? 1 : 2;
-      if (a.kind === 'phantom' && a.stage === 2) startHunt(a);   // a phantom comes for you as soon as it's OBVIOUS
+      // Turning OBVIOUS can knock out its room's camera ("NO SIGNAL" until you reboot the cameras).
+      if (was === 1 && a.stage === 2 && ROOMS[a.room].cam && Math.random() < CAM_BREAK_CHANCE) {
+        G.broken[a.room] = true;
+        sfx.camDown();
+      }
+      if (a.kind === 'phantom' && a.stage === 2) startHunt(a);   // an Invisible one comes for you as soon as it's OBVIOUS
       else if (a.age >= G.D.stage1 + G.D.stage2) timeUp(a);
     }
     if (G.over) return;
@@ -251,7 +331,7 @@ function updateAnomalees(dt) {
 // If the kind doesn't fit right now (no free spot), try again a few times with other picks.
 function spawnAnomalee() {
   const kinds = { ...G.D.kinds };
-  if (clockHour() < G.D.phantomHour) kinds.phantom = 0;   // no phantoms this early
+  if (clockHour() < G.D.phantomHour) kinds.phantom = 0;   // no Invisible ones this early
   for (let tries = 0; tries < 10; tries++) {
     const kind = weightedPick(kinds);
     const free = G.D.cast.filter(c => !anomOf(c));   // each animatronic can only be one anomalee at a time
@@ -270,21 +350,21 @@ function spawnAnomalee() {
   }
 }
 
-// An OBVIOUS anomalee's time is up. Its temperament decides: the customers (you're fired), or you.
+// An OBVIOUS anomalee's time is up. Who it goes after decides: the customers (you're fired), or you.
 function timeUp(a) {
   const goes = CAST[a.char].goes;
   if (goes === 'you' || (goes === 'both' && Math.random() < HUNT_CHANCE)) return startHunt(a);
   fired('reveal', a);
 }
 
-// ---------- hunting ----------
+// ---------- coming for you ----------
 // It leaves its spot and comes for you. (If you're standing right there, it's already in your room.)
 function startHunt(a) {
   const [x, y] = a.spot != null ? roomPoint(a.room, ...ROOMS[a.room].spots[a.spot].walk) : roomPoint(a.room);
   a.hunt = { x, y, stepT: huntStep(a), stunT: 0, wait: 0, lunge: false, bangT: null, back: { room: a.room, spot: a.spot } };
   a.stage = 2;
   a.spot = null;
-  if (a.kind !== 'phantom') { sfx.stomp(1); say(`Something heavy just stepped off its spot...`, 3); }
+  if (a.kind !== 'phantom') { sfx.stomp(1); say('Something heavy just stepped off its spot...', 3); }
 }
 const huntStep = a => a.kind === 'phantom' ? PHANTOM_STEP : HUNT_STEP;
 
@@ -300,8 +380,8 @@ function updateHunter(a, dt) {
     if (h.bangT <= 0) giveUp(a);
     return;
   }
-  // Where is it going? To you, unless an announcement is pulling it somewhere else.
-  const target = G.pa && a.room !== G.room ? G.pa.room : G.room;
+  // Where is it going? To you, unless the speaker is pulling it somewhere else.
+  const target = G.speaker && a.room !== G.room ? G.speaker.room : G.room;
   if (a.room !== target) {
     if ((h.stepT -= dt) > 0) return;
     h.stepT = huntStep(a);
@@ -316,8 +396,8 @@ function updateHunter(a, dt) {
     }
     return enterRoom(a, next);
   }
-  if (a.room !== G.room) return;   // waiting where the announcement is playing
-  // In your room. An office visitor stands still for a moment first; then it comes at you.
+  if (a.room !== G.room) return;   // waiting where the speaker is playing
+  // In your room. One waiting in your office stands still for a moment first; then it comes at you.
   if (h.wait > 0) { h.wait -= dt; return; }
   const dx = G.x - h.x, dy = G.y - h.y, dist = Math.hypot(dx, dy);
   if (dist < HUNT_REACH) return die(a);
@@ -326,7 +406,7 @@ function updateHunter(a, dt) {
   h.y += dy / dist * speed * dt;
 }
 // It steps into the next room through the doorway it used: 2.2 tiles from the new room's middle, toward
-// the old room. Its footsteps are louder the closer that is to you (phantoms make no sound walking).
+// the old room. Its footsteps are louder the closer that is to you (Invisible ones make no sound walking).
 function enterRoom(a, room) {
   const [fr, fc] = ROOMS[a.room].pos, [tr, tc] = ROOMS[room].pos;
   a.room = room;
@@ -360,54 +440,59 @@ function nextRoomToward(from, to) {
   return step;
 }
 
-// Something is in your office: you put the monitor down and it's just THERE. Only animatronics that
-// go after you (or anyone) do this, and only one at a time.
+// Something is in your office, by the wall you're NOT looking at (left or right): you find it when you
+// turn. A creak from that side is the only warning. Only animatronics that go after you (or anyone) do
+// this, and only one that isn't out already.
 function officeVisit() {
-  G.visitDue = false;
   G.visitAt = G.t + rand(G.D.visitAt[1], G.D.visitAt[2]);
   const free = G.D.cast.filter(c => !anomOf(c) && CAST[c].goes !== 'customers');
   if (!free.length) return;
-  // It stands in whichever front corner of the office is further from you.
-  const [cx] = roomPoint('office'), side = G.x < cx ? 1 : -1;
-  const [x, y] = roomPoint('office', side * 1.8, -1.2);
+  const side = FACES[G.face] === 'left' ? 1 : FACES[G.face] === 'right' ? -1 : pick([-1, 1]);
+  const [x, y] = roomPoint('office', side * 1.9, 0.4);
   G.anoms.push({ char: pick(free), kind: 'moved', room: 'office', spot: null, age: 0, stage: 2,
     hunt: { x, y, stepT: HUNT_STEP, stunT: 0, wait: OFFICE_WINDOW, lunge: true, bangT: null, back: null } });
-  sfx.sting();
+  sfx.creak(side);
+}
+// Which of the office's walls something in the office is by: 'left', 'right' or 'front'.
+function officeSide(h) {
+  const rel = h.x - G.x;
+  return rel < -1.2 ? 'left' : rel > 1.2 ? 'right' : 'front';
 }
 
 // ---------- reporting ----------
+// You report the room you're in, or, with the monitor up, the room on the camera.
 function openReport() {
-  if (!G || G.over || G.monitor) return;
+  if (!G || G.over) return;
+  if (G.monitor && G.broken[G.cam]) { sfx.refuse(); return say('No signal on this camera. Reboot the cameras at the fuse box.'); }
   G.reporting = !G.reporting;
 }
-// Report that `kind` of anomalee in the room you're standing in.
+const reportRoom = () => G.monitor ? G.cam : G.room;
 function report(kind) {
   if (!G || G.over || !G.reporting || G.reportCd > 0) return;
-  const room = G.room;
-  // The one it matches (the oldest, if two do). A MOVED one can also be reported as MISSING from home.
-  // Hunters don't count here: they're handled below.
-  const match = G.anoms.find(a => !a.hunt && a.room === room && a.kind === kind)
+  const room = reportRoom(), onCam = G.monitor;
+  if (onCam && KINDS[kind].ir) { sfx.refuse(); return say('You can\'t see an Invisible one on a camera. Go there with your goggles on.'); }
+  // The one it matches (the oldest, if two do). Wrong place can also be reported as Gone at their home.
+  // Ones coming at you don't count here: they're handled below.
+  const match = G.anoms.find(a => !a.hunt && a.room === room && a.kind === kind && (!KINDS[kind].ir || G.ir))
     || (kind === 'missing' && G.anoms.find(a => !a.hunt && a.kind === 'moved' && homeRoom(a.char) === room));
-  // A hunter in the room with you: any report contains it, but only with the goggles on.
-  const hunter = G.anoms.find(a => a.hunt && a.room === room && a.hunt.bangT == null);
+  // One coming at you in the room you're in: any report stops it, but only face to face with the goggles on.
+  const hunter = !onCam && G.anoms.find(a => a.hunt && a.room === room && a.hunt.bangT == null);
   if (!match && hunter && !G.ir) { sfx.refuse(); return say('It\'s right here! Goggles on (G), THEN report it.'); }
-  if (!match && !hunter && KINDS[kind].ir && !G.ir) { sfx.refuse(); return say(`Put your IR goggles on (G) to report a ${KINDS[kind].name.toUpperCase()} one.`); }
+  if (!match && !hunter && KINDS[kind].ir && !G.ir) { sfx.refuse(); return say('Put your goggles on (G) to report an Invisible one.'); }
   G.reportCd = REPORT_COOLDOWN;
   G.reporting = false;
   const got = match || hunter;
   if (got) {
     G.anoms = G.anoms.filter(a => a !== got);
-    G.contained++;
-    sfx.contained();
-    return say(`CONTAINED: ${anomaleeName(got)}. Back to normal.`);
+    G.reported++;
+    sfx.reported();
+    return say(`REPORTED: ${CAST[got.char].name}. Back to normal.`);
   }
   G.strikes++;
   sfx.wrong();
   if (G.strikes >= STRIKES_MAX) return fired('strikes');
-  say(`Nothing ${KINDS[kind].name.toUpperCase()} in the ${ROOMS[room].name}. That's STRIKE ${G.strikes} of ${STRIKES_MAX}.`, 4);
+  say(`Nothing "${KINDS[kind].name}" in the ${ROOMS[room].name}. That's STRIKE ${G.strikes} of ${STRIKES_MAX}.`, 4);
 }
-// What an anomalee is called on the endings and messages, like "Twisted Bonnie".
-const anomaleeName = a => `${a.hunt && a.kind !== 'phantom' ? 'Hunting' : ANOMALEE_TITLE[a.kind]} ${CAST[a.char].name}`;
 
 // ---------- sounds that depend on where you are ----------
 function updateSounds(dt) {
@@ -425,7 +510,7 @@ function updateSounds(dt) {
     G.humT = HUM_EVERY;
     if (G.anoms.some(a => a.stage === 2 && a.kind !== 'phantom' && a.room === G.room)) sfx.hum();
   }
-  // A hunting phantom close by whispers, louder as it gets nearer, from its side.
+  // An Invisible one coming for you whispers, louder as it gets nearer, from its side.
   if ((G.whisperT -= dt) <= 0) {
     G.whisperT = 1.1;
     for (const a of G.anoms) {
