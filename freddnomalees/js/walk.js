@@ -36,8 +36,18 @@ function buildMap(openRooms) {
     if (at(r + 1, c)) m[(r + 1) * ROOM_TILES][c * ROOM_TILES + mid] = 0;   // a doorway to the room below
   }
   tiles = m;
+  // The office door is the doorway in the office's top (north) wall, if the room above is open.
+  const [or, oc] = ROOMS.office.pos;
+  doorTile = open('office') && at(or - 1, oc) ? [or * ROOM_TILES, oc * ROOM_TILES + mid] : null;
 }
 const isWall = (x, y) => (tiles[Math.floor(y)] || [])[Math.floor(x)] !== 0;
+
+// The office door: [row, column] of its tile. Shut, that tile holds 2 instead of 0: a wall (isWall only
+// asks "is it 0?"), which castRay notices so it can draw it as a door instead of a plain wall.
+let doorTile = null;
+function setDoorTile(shut) {
+  if (doorTile) tiles[doorTile[0]][doorTile[1]] = shut ? 2 : 0;
+}
 
 // Which open room the point (x, y) is in, or null in a doorway between rooms.
 function roomAt(x, y) {
@@ -66,9 +76,11 @@ function castRay(x, y, a) {
     const lastX = mx, lastY = my;
     let side;
     if (sideX < sideY) { sideX += ddx; mx += stepX; side = 0; } else { sideY += ddy; my += stepY; side = 1; }
-    if (isWall(mx + 0.5, my + 0.5)) return { dist: side === 0 ? sideX - ddx : sideY - ddy, side, room: roomAt(lastX + 0.5, lastY + 0.5) };
+    if (isWall(mx + 0.5, my + 0.5)) {
+      return { dist: side === 0 ? sideX - ddx : sideY - ddy, side, room: roomAt(lastX + 0.5, lastY + 0.5), door: tiles[my][mx] === 2 };
+    }
   }
-  return { dist: 64, side: 0, room: null };
+  return { dist: 64, side: 0, room: null, door: false };
 }
 
 // The first-person picture. `view` = { x, y, a, ir, things: [{ x, y, look, cls, heat }] }.
@@ -85,9 +97,10 @@ function walkView(view) {
     const h = Math.min(VIEW_H * 2, VIEW_H * WALL_SCALE / Math.max(dist, 0.1));
     const top = Math.round(mid - h / 2), bottom = Math.round(mid + h / 2);
     const s = hit.side;
-    const ch = dist < 1.5 ? (s ? '#' : 'H') : dist < 3 ? (s ? '%' : '=') : dist < 5 ? (s ? '+' : '-') : dist < 8 ? ':' : '.';
+    let ch = dist < 1.5 ? (s ? '#' : 'H') : dist < 3 ? (s ? '%' : '=') : dist < 5 ? (s ? '+' : '-') : dist < 8 ? ':' : '.';
     const shade = dist < 2.5 ? 1 : dist < 5 ? 2 : 3;
-    const cls = view.ir ? `ir-wall${shade}` : `rw-${hit.room || 'door'} wall${shade}`;
+    let cls = view.ir ? `ir-wall${shade}` : `rw-${hit.room || 'door'} wall${shade}`;
+    if (hit.door) { ch = '|'; cls = view.ir ? 'ir-wall1' : 'door-shut'; }   // the shut office door: steel bars
     for (let r = Math.max(0, top); r <= Math.min(VIEW_H - 1, bottom); r++) g[r][col] = { ch, cls };
     // The floor below the wall: dots that get denser closer to you.
     for (let r = bottom + 1; r < VIEW_H; r++) if ((r + col) % (r > VIEW_H - 4 ? 2 : 3) === 0) g[r][col] = { ch: '.', cls: view.ir ? 'ir-floor' : 'floor' };
