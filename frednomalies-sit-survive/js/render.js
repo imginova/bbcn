@@ -59,13 +59,13 @@ function renderGame() {
   $('stInfrared').textContent = G.infrared ? 'ON' : 'OFF';
   $('btnPA').disabled = !camsOk || !ROOMS[G.cam].guests;
   $('note').textContent = G.msg || G.caption || warning() || (G.monitor
-    ? 'Pick a camera. R reports what\'s wrong on it, I is infrared, X clears the room. Space puts it down.'
-    : 'A / D doors · Q / E shock a doorway · G goggles · Space cameras');
+    ? `Pick a camera. ${keyName('report')} reports what's wrong on it, ${keyName('infrared')} is infrared, ${keyName('pa')} clears the room. ${keyName('monitor')} puts it down.`
+    : `${keyName('doorL')} / ${keyName('doorR')} doors · ${keyName('shockL')} / ${keyName('shockR')} shock a doorway · ${keyName('goggles')} goggles · ${keyName('monitor')} cameras`);
 }
 // The most urgent thing you can SEE happening right now, for the line under the view (or nothing).
 function warning() {
   if (G.power <= 0) return 'The power is out. Hold on until 6 PM.';
-  if (G.camsCut) return G.goggles ? 'Watch the left door. Shock it (Q) the moment he\'s through!' : 'The cameras are dead. Something is at the left door... goggles on (G)?';
+  if (G.camsCut) return G.goggles ? `Watch the left door. Shock it (${keyName('shockL')}) the moment he's through!` : `The cameras are dead. Something is at the left door... goggles on (${keyName('goggles')})?`;
   if (G.majors.some(m => m.at === 'door' && !MAJOR[m.char].unseen)) return 'Something is IN THE DOORWAY. Shut the door!';
   return '';
 }
@@ -148,7 +148,7 @@ function camPicture(room) {
   if (ROOMS[room].guests && !crowdHere(room)) write(g, 14, 19, ` [ AREA CLEARED ${Math.ceil(G.cleared[room] - G.t)} s ] `, 'sign');
   for (const m of G.majors) {
     if (m.room !== room || m.mode !== 'guests') continue;
-    if (m.flagged) write(g, 1, 14, ' [ REPORTED: CLEAR THE AREA (X) ] ', 'sign blink');
+    if (m.flagged) { const sign = ` [ REPORTED: CLEAR THE AREA (${keyName('pa')}) ] `; write(g, 1, 30 - Math.floor(sign.length / 2), sign, 'sign blink'); }
     if (MAJOR[m.char].weaken && ir) {
       const bar = m.weak ? ' [ WEAKENED: REPORT HER ] ' : ` WEAKENING [${'#'.repeat(Math.round(10 * m.weakT / WEAKEN_TIME)).padEnd(10)}] `;
       write(g, 1, 30 - Math.floor(bar.length / 2), bar, m.weak ? 'sign blink' : 'ir-hot');

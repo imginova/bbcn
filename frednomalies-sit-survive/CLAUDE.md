@@ -25,7 +25,7 @@ This file holds everything a new Claude session, or a person, needs to keep work
 - **Make a plan before big features**, and ask about genuinely ambiguous design choices. Small requests can be done directly.
 - **Commit only when asked.** After each change, ask "Commit these changes?". Commit as `imginova <107283216+imginova@users.noreply.github.com>`. No work email may appear in files or commits.
 - **Land changes with a pull request** into `main` (merging deploys the site).
-- **Never wipe saved progress.** The only saved keys are `cleared` (days finished, a list that only grows) and `muted`, with the prefix `frednomalies-sit:`. Never remove or shrink anything saved.
+- **Never wipe saved progress.** The only saved keys are `cleared` (days finished, a list that only grows), `muted` and `keys` (the player's keybinds), with the prefix `frednomalies-sit:`. Never remove or shrink anything saved.
 - **After every change, republish the private Artifact link.**
 - **Plain names**, not made-up ones (owner: "don't make up weird names for things"). The anomaly names are the owner's own words: Clone, Phantom, Move, Disappear, Dissect, Consume.
 - **Keep the split by job and the beginner-friendly comments.**
@@ -43,6 +43,8 @@ You sit in the office all day (9 AM to 6 PM, 25 s per hour, 3 min 45 s). The off
 | Infrared camera setting | `I` | free (it was 0.35%/s more) |
 | PA: clear the area (customers leave the room on the camera for `PA_CLEAR_TIME` 10 s) | `X` | free (it was 8%) |
 | Report | `R`, then `Tab` switches ANOMALY / MAJOR, `1`–`6` pick | |
+
+**Keybinds** (on request, 2026-12-04: "add the ability to change keybinds"): the keys above are the defaults. The **Controls** button at the top opens a screen (`#keysPanel`, `renderKeysPanel` in `screens.js`) where you click an action and press its new key; picking a key another action has swaps the two. They're saved as `keys` (action -> `e.code`); `loadKeys` in `input.js` lays a saved set over the defaults, ignoring anything broken. Escape, Enter and the number keys can't be picked (they always close/pause, start a day, and pick cameras or report choices). Every `<kbd data-key="...">` on the page and every message that names a key shows the chosen key (`keyName`, `renderKeyLabels`). The old extra keys (S for the cameras, the arrow keys for the doors) went away with this: each action has one key.
 
 At 0% power the doors open and nothing but the goggles works until 6 PM (`powerOut`).
 

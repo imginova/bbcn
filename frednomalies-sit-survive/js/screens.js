@@ -145,3 +145,24 @@ function goTitle() {
 // ---------- How to play, and the sound button ----------
 function setHowto(open) { $('howto').hidden = !open; }
 function renderMute() { $('btnMute').textContent = sfx.muted ? 'Sound: off' : 'Sound: on'; }
+
+// ---------- the Controls screen (keybinds) ----------
+// It covers everything; opening it during a shift pauses the shift first.
+function setKeysPanel(open) {
+  if (open && currentScreen === 'game' && G && !G.over) setPaused(true);
+  rebinding = null;
+  $('keysPanel').hidden = !open;
+  if (open) renderKeysPanel();
+}
+// One button per action, showing its key. The one waiting for a new key says so. `note` is a line of
+// feedback under the list (a swap, a key that can't be used...).
+function renderKeysPanel(note = '') {
+  $('keysList').innerHTML = KEY_ACTIONS.map(([id, name]) =>
+    `<button type="button" class="bind${rebinding === id ? ' waiting' : ''}" data-bind="${id}"><span>${name}</span>` +
+    `<kbd>${rebinding === id ? 'press a key...' : esc(keyName(id))}</kbd></button>`).join('');
+  $('keysNote').textContent = note || (rebinding ? 'Press the new key (Esc to cancel).' : 'Click a control, then press the key you want for it.');
+}
+// Every <kbd data-key="..."> on the page (buttons, shift notes, How to play) shows that action's key.
+function renderKeyLabels() {
+  for (const k of document.querySelectorAll('kbd[data-key]')) k.textContent = keyName(k.dataset.key);
+}

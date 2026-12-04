@@ -280,3 +280,10 @@ pre [class*="c-"] { font-weight: 600; }
 .blink { animation: blink 0.8s steps(2) infinite; }
 /* Ten buttons under the view: five across, in two rows. */
 .controls button:disabled .state { color: var(--faint); }
+/* The Controls screen: one wide button per action, with its key on the right. */
+#keysPanel { z-index: 10; justify-content: flex-start; }
+.keys-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; width: min(100%, 640px); }
+.keys-list button { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; text-transform: none; letter-spacing: .02em; padding: 8px 10px; }
+.keys-list kbd { font-size: 13px; color: var(--fg); min-width: 4ch; text-align: center; }
+.keys-list button.waiting { border-color: var(--gold); }
+.keys-list button.waiting kbd { color: var(--gold); border-color: var(--gold); }

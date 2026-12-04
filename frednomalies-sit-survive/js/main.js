@@ -37,6 +37,7 @@ window.frednomalies = {
 
 function boot() {
   buildTitle();
+  renderKeyLabels();
   renderMute();
   show('title');
 }

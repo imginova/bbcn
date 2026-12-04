@@ -205,7 +205,7 @@ function setCam(id) {
 // The infrared setting: the camera shows heat. Phantoms only show up on it, and it weakens Chica.
 function toggleInfrared() {
   if (!G || G.over || G.paused) return;
-  if (!G.monitor) return say('Put the monitor up first (Space).');
+  if (!G.monitor) return say(`Put the monitor up first (${keyName('monitor')}).`);
   if (!camsWork()) { sfx.refuse(); return say('The cameras are down.'); }
   G.infrared = !G.infrared;
   sfx.infrared(G.infrared);
@@ -292,7 +292,7 @@ function strike(text) {
 // MAJOR tab for anomalees going after the customers.
 function openReport() {
   if (!G || G.over || G.paused) return;
-  if (!G.monitor) return say('Put the monitor up (Space) and report from a camera.');
+  if (!G.monitor) return say(`Put the monitor up (${keyName('monitor')}) and report from a camera.`);
   if (!camsWork()) { sfx.refuse(); return say('The cameras are down.'); }
   G.reporting = !G.reporting;
   G.reportTab = 'anomaly';
@@ -307,7 +307,7 @@ function reportHere(a, room) {
 function report(kind) {
   if (!G || !G.reporting || G.reportCd > 0 || !KINDS[kind]) return;
   const room = G.cam;
-  if (KINDS[kind].ir && !G.infrared) { sfx.refuse(); return say('You can\'t see a phantom without the infrared setting (I).'); }
+  if (KINDS[kind].ir && !G.infrared) { sfx.refuse(); return say(`You can't see a phantom without the infrared setting (${keyName('infrared')}).`); }
   G.reportCd = REPORT_COOLDOWN;
   G.reporting = false;
   const a = G.anoms.find(a => a.kind === kind && reportHere(a, room));
@@ -324,13 +324,13 @@ function reportMajor(c) {
   const M = MAJOR[c], name = CAST[c].name;
   if (M.goes === 'you') { sfx.refuse(); return say(`${name}'s anomalee only comes after you. It isn't hurting business: deal with it yourself.`); }
   const m = G.majors.find(m => m.char === c && m.mode === 'guests' && m.arrived && m.room === G.cam);
-  if (m && M.weaken && !m.weak) { sfx.refuse(); return say(`${name} is too strong to report. Weaken her with the infrared setting (I) first.`); }
-  if (m && m.flagged) { sfx.refuse(); return say('Already reported. Now clear the area with the PA (X)!'); }
+  if (m && M.weaken && !m.weak) { sfx.refuse(); return say(`${name} is too strong to report. Weaken her with the infrared setting (${keyName('infrared')}) first.`); }
+  if (m && m.flagged) { sfx.refuse(); return say(`Already reported. Now clear the area with the PA (${keyName('pa')})!`); }
   G.reportCd = REPORT_COOLDOWN;
   G.reporting = false;
   if (!m) return strike(`No ${name} anomalee is after the customers in the ${ROOMS[G.cam].name}. Strike!`);
   sfx.reported();
-  if (M.afterReport === 'pa') { m.flagged = true; return say(`Reported! Now clear the area with the PA (X) before ${name} hurts someone.`, 5); }
+  if (M.afterReport === 'pa') { m.flagged = true; return say(`Reported! Now clear the area with the PA (${keyName('pa')}) before ${name} hurts someone.`, 5); }
   removeMajor(m);
   G.reported++;
   say(`Reported: the ${name} anomalee. She went back in.`);
@@ -397,7 +397,7 @@ function updateGuestMajor(m, dt) {
   // Chica: looking at her on the infrared camera weakens her.
   if (M.weaken && !m.weak && G.monitor && G.infrared && camsWork() && G.cam === m.room) {
     m.weakT += dt;
-    if (m.weakT >= WEAKEN_TIME) { m.weak = true; sfx.weakened(); say(`${CAST[m.char].name} is weakened! Report her now (R, then the MAJOR tab).`, 5); }
+    if (m.weakT >= WEAKEN_TIME) { m.weak = true; sfx.weakened(); say(`${CAST[m.char].name} is weakened! Report her now (${keyName('report')}, then the MAJOR tab).`, 5); }
   }
 }
 // After you: it walks its route to one of your doors, then waits in the doorway.
