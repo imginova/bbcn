@@ -27,7 +27,7 @@ The game is split into files by job. Every file starts with a comment that expla
 | `js/art.js` | The ASCII pictures: Freddy, Bonnie and Chica (normal and twisted), Bonnie's pieces, customers, tables, the camera rooms and your office |
 | `js/game.js` | The rules: power, the doors and shocks, the goggles, the cameras and infrared, the PA, anomalies appearing and being reported, the anomalees moving around, the endings |
 | `js/render.js` | Draws the shift on the screen every frame |
-| `js/screens.js` | The title, the shift notes, pause, DEAD, FIRED and the 6 PM screen |
+| `js/screens.js` | The title, the shift notes, pause, DEAD, FIRED and the 5 PM screen |
 | `js/input.js` | The keyboard and mouse, and the keybinds (which key does what, changed on the Controls screen) |
 | `js/main.js` | The game loop and starting up |
 | `tools/build.js` | Turns the files into the public website (run by GitHub, not by you) |

@@ -64,7 +64,7 @@ function renderGame() {
 }
 // The most urgent thing you can SEE happening right now, for the line under the view (or nothing).
 function warning() {
-  if (G.power <= 0) return 'The power is out. Hold on until 6 PM.';
+  if (G.power <= 0) return 'The power is out. Hold on until 5 PM.';
   if (G.camsCut) {
     // Which door Bonnie is coming through (he can pick either).
     const b = G.majors.find(m => m.at === 'phase' || m.at === 'through'), side = b && b.door === 'R' ? 'right' : 'left';

@@ -136,7 +136,7 @@ function update(dt) {
   if (G.captionT > 0 && (G.captionT -= dt) <= 0) G.caption = '';
   G.reportCd = Math.max(0, G.reportCd - dt);
   for (const side of ['L', 'R']) G.sparks[side] = Math.max(0, G.sparks[side] - dt);
-  // A new hour: the chime. At 6 PM the shift is over.
+  // A new hour: the chime. At 5 PM the shift is over.
   if (G.t >= shiftLength()) return winShift();
   if (clockHour() !== G.hour) { G.hour = clockHour(); sfx.hour(); }
 
@@ -159,14 +159,14 @@ function updatePower(dt) {
   G.power -= drain * dt;
   if (G.power <= 0) powerOut();
 }
-// Out of power: the doors slide open, the monitor dies, and nothing in the office works until 6 PM.
+// Out of power: the doors slide open, the monitor dies, and nothing in the office works until 5 PM.
 // (The goggles have their own battery, so they still work.)
 function powerOut() {
   G.power = 0;
   G.doors.L = G.doors.R = false;
   G.monitor = G.infrared = G.reporting = false;
   sfx.powerOut();
-  say('The power is OUT. The doors are open and the cameras are dead. Hold on until 6 PM...', 6);
+  say('The power is OUT. The doors are open and the cameras are dead. Hold on until 5 PM...', 6);
 }
 
 // ---------- your desk: doors, shocks, goggles, monitor ----------
@@ -338,7 +338,8 @@ function reportMajor(c) {
   if (!G || !G.reporting || G.reportCd > 0 || !MAJOR[c]) return;
   const M = MAJOR[c], name = CAST[c].name;
   if (M.goes === 'you') { sfx.refuse(); return say(`${name}'s anomalee only comes after you. It isn't hurting business: deal with it yourself.`); }
-  const m = G.majors.find(m => m.char === c && m.mode === 'guests' && m.arrived && m.room === G.cam);
+  // (Wherever it is, Backstage too: one on its way to the customers can be reported before it gets there.)
+  const m = G.majors.find(m => m.char === c && m.mode === 'guests' && m.room === G.cam);
   if (m && M.weaken && !m.weak) { sfx.refuse(); return say(`${name} is too strong to report. Weaken her with the infrared setting (${keyName('infrared')}) first.`); }
   if (m && m.flagged) { sfx.refuse(); return say(`Already reported. Now clear the area with the PA (${keyName('pa')})!`); }
   G.reportCd = REPORT_COOLDOWN;
@@ -395,6 +396,12 @@ function moveTo(m, room) {
 // when it runs out, someone gets hurt and you're fired.
 function updateGuestMajor(m, dt) {
   const M = MAJOR[m.char];
+  // Chica: looking at her on the infrared camera weakens her. This comes first so it also works while
+  // she's still Backstage on her way to the customers (it used to only work once she got there).
+  if (M.weaken && !m.weak && G.monitor && G.infrared && camsWork() && G.cam === m.room) {
+    m.weakT += dt;
+    if (m.weakT >= WEAKEN_TIME) { m.weak = true; sfx.weakened(); say(`${CAST[m.char].name} is weakened! Report her now (${keyName('report')}, then the MAJOR tab).`, 5); }
+  }
   if (!m.arrived) {
     if ((m.stepT -= dt) <= 0) {
       if (moveTo(m, pick(M.guestRooms.filter(hasFree)) || M.guestRooms[0])) { m.arrived = true; m.wanderT = rand(...M.wander) / m.speed; }
@@ -411,11 +418,6 @@ function updateGuestMajor(m, dt) {
     const next = M.guestRooms.filter(r => r !== m.room && hasFree(r));
     if (next.length) moveTo(m, pick(next));
     m.wanderT = rand(...M.wander) / m.speed;
-  }
-  // Chica: looking at her on the infrared camera weakens her.
-  if (M.weaken && !m.weak && G.monitor && G.infrared && camsWork() && G.cam === m.room) {
-    m.weakT += dt;
-    if (m.weakT >= WEAKEN_TIME) { m.weak = true; sfx.weakened(); say(`${CAST[m.char].name} is weakened! Report her now (${keyName('report')}, then the MAJOR tab).`, 5); }
   }
 }
 // After you: it walks its route to one of your doors, then waits in the doorway.
