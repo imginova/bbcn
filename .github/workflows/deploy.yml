@@ -69,9 +69,16 @@ jobs:
         run: |
           node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
 
-      # Build all seven games, and put the other six inside the site's dist/ folder, so they go online at
+      # And for Frednomalies: Sit & Survive (the second version of Freddnomalees: stay at your desk), in its own folder too.
+      - name: "Syntax check (Frednomalies: Sit & Survive)"
+        working-directory: frednomalies-sit-survive
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # Build all eight games, and put the other seven inside the site's dist/ folder, so they go online at
       # .../bbcn/ascii-fnaf/, .../bbcn/ascii-fnaf-2/, .../bbcn/ascii-fnaf-simulator/,
-      # .../bbcn/ascii-draft-night/, .../bbcn/five-gamer-nights/ and .../bbcn/freddnomalees/ next to
+      # .../bbcn/ascii-draft-night/, .../bbcn/five-gamer-nights/, .../bbcn/freddnomalees/ and
+      # .../bbcn/frednomalies-sit-survive/ next to
       # Bare Bones Custom Night.
       - name: Build the site
         run: |
@@ -88,6 +95,8 @@ jobs:
           cp -r five-gamer-nights/dist dist/five-gamer-nights
           node freddnomalees/tools/build.js
           cp -r freddnomalees/dist dist/freddnomalees
+          node frednomalies-sit-survive/tools/build.js
+          cp -r frednomalies-sit-survive/dist dist/frednomalies-sit-survive
 
       - uses: actions/upload-pages-artifact@v3
         with:

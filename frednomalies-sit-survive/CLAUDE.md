@@ -1,0 +1,93 @@
+# Frednomalies: Sit & Survive: project handoff
+
+This file holds everything a new Claude session, or a person, needs to keep working on this game. Claude Code reads `CLAUDE.md` automatically when it starts in this folder. [`README.md`](README.md) is the beginner-friendly guide.
+
+## What this is
+
+**Frednomalies: Sit & Survive** (the owner's name, "Frednomalies sit & survive") is the second version of [Freddnomalees](../freddnomalees/CLAUDE.md), requested 2026-12-03: "just sit and survive without the freeroam, have a few characters be different and rework most characters alongside the addition of the anomalee versions being tied to the standard version but able to move and exist mostly on their own". It lives in the `frednomalies-sit-survive/` folder of the BBCN repository (https://github.com/imginova/bbcn, public) and shares no code with the other games; its drawings and sounds started as copies from the walking version.
+
+- **The owner says this is the version they care about MORE going forward.** Put new effort here first.
+- **Owner:** the `imginova` GitHub account (Jake Harris's child). They're new to programming, so explain changes in plain language and avoid jargon.
+- **Private Artifact link:** https://claude.ai/artifact/36YkhxbVztyeuqD3YMSeGf (only the owner and people they share it with can open it).
+- **Public site:** https://imginova.github.io/bbcn/frednomalies-sit-survive/ (redeployed when a pull request is merged into `main`).
+
+## Fan game rules (keep these)
+
+- **It stays free.** No price, ads or donations.
+- **It must say it's an unofficial fan game.** The title screen says "Not affiliated with Scott Cawthon or Five Nights at Freddy's". Don't remove that.
+- **Nothing is copied from the real games.** Drawings and sounds are original.
+- **No strobe or flashing** on the jumpscare (it only shakes) or anywhere else.
+
+## Working agreements with the owner
+
+- **The owner makes the cast.** Never invent characters. They send guidelines per character; anything they leave out gets a suggested default that's checked with them.
+- **The custom night's exclusive characters come from the owner, with mechanics they came up with, only after the six days are done** ("I won't give the custom night exclusives until after the rest of the game"). Never invent exclusives. Its challenges should be "at a difficulty slightly above the main game".
+- **Make a plan before big features**, and ask about genuinely ambiguous design choices. Small requests can be done directly.
+- **Commit only when asked.** After each change, ask "Commit these changes?". Commit as `imginova <107283216+imginova@users.noreply.github.com>`. No work email may appear in files or commits.
+- **Land changes with a pull request** into `main` (merging deploys the site).
+- **Never wipe saved progress.** The only saved keys are `cleared` (days finished, a list that only grows) and `muted`, with the prefix `frednomalies-sit:`. Never remove or shrink anything saved.
+- **After every change, republish the private Artifact link.**
+- **Plain names**, not made-up ones (owner: "don't make up weird names for things"). The anomaly names are the owner's own words: Clone, Phantom, Move, Disappear, Dissect, Consume.
+- **Keep the split by job and the beginner-friendly comments.**
+
+## The game as it stands (Monday built, 2026-12-03)
+
+You sit in the office all day (9 AM to 6 PM, 25 s per hour, 3 min 45 s). The office has a **left door** (onto the West Hall) and a **right door** (onto the East Hall). Six cameras: CAM 1 Show Stage, 2 Dining Area, 3 Party Room (those three have customers), 4 Backstage, 5 West Hall, 6 East Hall.
+
+| Tool | Keys | Cost |
+|---|---|---|
+| Doors | `A` / `D` | `DOOR_DRAIN` 0.9%/s each |
+| Doorway shock | `Q` / `E` | `SHOCK_COST` 6% |
+| Goggles (heat view of the office; puts the monitor down) | `G` | own battery: `GOGGLE_DRAIN` 7%/s, `GOGGLE_CHARGE` 4%/s while off |
+| Cameras | `Space` / `S`, `1`–`6` | `MONITOR_DRAIN` 0.15%/s |
+| Infrared camera setting | `I` | `INFRARED_DRAIN` 0.35%/s more |
+| PA: clear the area (customers leave the room on the camera for `PA_CLEAR_TIME` 10 s) | `X` | `PA_COST` 8% |
+| Report | `R`, then `Tab` switches ANOMALY / MAJOR, `1`–`6` pick | |
+
+At 0% power the doors open and nothing but the goggles works until 6 PM (`powerOut`).
+
+### Normal anomalies (the owner's guidelines)
+
+| Character | Anomalies (signature in bold) |
+|---|---|
+| Freddy | Clone, **Phantom**, Move |
+| Bonnie | Disappear, **Dissect**, Move |
+| Chica | Clone, Disappear, **Consume** |
+
+- **Phantom:** only shows on the infrared setting; Phantom can only be reported with it on (refused with no strike otherwise).
+- **Dissect:** Bonnie falls into 3 pieces (head, body, legs; `PIECES` in `art.js`) in 3 different rooms. A piece is found once you've seen its camera. Reporting before all 3 are found is a **strike** (owner's rule) and the anomaly stays. It can be reported from the stage or any piece's room. The Dissect button shows "Pieces found: n of 3".
+- **Consume:** Chica sits at the dining tables eating the kids' pizza; the plates empty one by one. It "gets attention quicker": its time is `CONSUME_SPEED` (0.6) of the usual.
+- Each stays SUBTLE for `stage1`, then OBVIOUS (red eyes, static, a hum) for `stage2`, then a customer notices: a **strike** (my default; in the walking version that was FIRED). A wrong report is a strike. `STRIKES_MAX` 3.
+
+### The anomalees (major anomalies, the owner's guidelines)
+
+An anomalee and its normal animatronic **exist at the same time** (owner's answer): the anomalee comes out Backstage and moves on its own while the normal one stays on the stage and can still have normal anomalies. One that's after the customers is reported on the **MAJOR** tab by picking who; one that's after you is never reported ("unless it's hurting the guests don't bother, just deal with it yourself because it isn't hurting business"). This replaced the first "Clone" report idea once clone became a normal anomaly. Rules per character are `MAJOR` in `data.js`.
+
+- **Freddy** (goes after both, a coin flip each time):
+  - *Customers:* roams the Dining Area and Party Room. Report him on the MAJOR tab (`flagged`), then use the PA on his room to clear the area: he goes back in.
+  - *You:* only visible with the goggles on (`unseen`: not on cameras, not in the doorway without goggles). He rattles as he moves (Backstage → Party Room → East Hall → right doorway) and keeps rattling in the doorway. Shut the right door and he leaves. Sounds are captioned under the view for playing muted.
+- **Bonnie** (only after you, can't be reported): Backstage → West Hall → the left doorway (visible). Shut the door within `window` (4.5 s) or he gets you. Shutting it makes him **cut the cameras** (`G.camsCut`, every camera shows NO SIGNAL) and **phase through the shut door** (owner's answer): two stages of `phase` (2.5 s) each, visible only in the goggles (behind the bars, then half through), then he's through and you have `shockWindow` (3 s) to **shock the left doorway**. Shocking too early does nothing but cost power. Opening the door while he's phasing lets him straight through. Once he's through he's still only visible in the goggles (my default, so the goggles stay needed).
+- **Chica** (only after the customers): roams the Dining Area and Party Room. Too strong to report until you've looked at her on the infrared camera for `WEAKEN_TIME` (2.5 s; a WEAKENING bar shows), then report her on the MAJOR tab.
+- A guest anomalee's clock (`hurt`, OBVIOUS from `warn`) only runs while its room has customers, so the PA also buys time. When it runs out someone gets hurt: FIRED.
+
+### Defaults I picked (not from the owner; check with them)
+
+Two doors (Bonnie left, Freddy right); strikes instead of FIRED for a normal anomaly left too long; the PA pausing a guest anomalee's clock; Bonnie only visible in the goggles even once through; one anomalee out at a time on Monday (`majorMax` 1); every number in `config.js` and `MAJOR`.
+
+### Days and the custom night
+
+`DAYS` has six days; only Monday is `built`. The others show "coming soon" until the owner sends their cast. The title also shows a **Custom Night** tile ("coming soon", opens after Day 6) waiting for the owner's exclusives.
+
+## How the code is organized
+
+Same layout as the walking version: `index.html` (a page fragment, no doctype), `style.css`, and plain classic scripts in `js/` sharing the global scope (load order matters, names must be unique): `helpers.js`, `config.js`, `data.js`, `sound.js`, `art.js`, `game.js`, `render.js`, `screens.js`, `input.js`, `main.js`. `tools/build.js` makes `dist/` for the website. The test hook is `window.frednomalies` (`state`, `speed`).
+
+## Publishing
+
+Publish with the Artifact tool: `file_path` `index.html`, `root` this folder, and `files` mapping `style.css` and every `js/*.js` to itself. From a new session, first read https://claude.ai/artifact/36YkhxbVztyeuqD3YMSeGf, then publish with that `url`.
+
+## Testing (2026-12-03)
+
+Tested in the Claude desktop app's browser pane (served by a small local server), driving `update(dt)` directly with `frednomalies.speed = 0`: every script parses alone and together; every camera draws with each anomaly; Phantom refused without infrared and fixed with it; Dissect a strike with 1 of 3 pieces found and fixed with all 3; wrong-room reports are strikes; Consume noticed at 36 s (0.6 of 60); Bonnie's whole run (doorway, door shut, cameras cut, phasing in the goggles, early shock refused, shock once through, cameras back); Freddy after you (hidden on camera and without goggles, visible in goggles, rattling, leaving when the right door shuts); Freddy after customers (report, no wandering once reported, PA sends him back); Chica (refused until weakened on infrared, then reported); Bonnie can't be reported; a wrong MAJOR pick is a strike; Chica hurting a customer fires you; power-out; the 6 PM win saving `cleared`; 30 random-input shifts with no errors; phone width with no sideways scrolling.
+
+**Not verified:** the sounds by ear, and the balance with a real player.

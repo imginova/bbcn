@@ -1,0 +1,282 @@
+/* =====================================================================
+   style.css: how everything LOOKS (colors, fonts, sizes, layout).
+
+   CSS never changes what the game DOES; it only styles the HTML in
+   index.html. Each rule is "selector { property: value; }":
+     .monitor   means "every element with class="monitor""
+     #scare     means "the element with id="scare""
+     button     means "every <button>"
+
+   The look: it's the DAY shift, so instead of the night games' dark
+   neon this is a warm pizza-parlour screen: cream text on a dark red-
+   brown, with the goggles' and infrared camera's green heat view as the creepy contrast.
+   ===================================================================== */
+
+/* ---------- design tokens ----------
+   "--name: value" defines a CSS variable; var(--name) uses it.
+   Change a color here and it changes everywhere it is used. */
+:root {
+  --bg: #120b0a;
+  --panel: #1b1110;
+  --line: #4a2c26;
+  --fg: #f6e7c8;      /* warm cream: the screen's main color */
+  --fg-soft: rgba(246,231,200,.1);
+  --dim: #a98d7c;
+  --faint: #3a2622;
+  --danger: #ff4a3d;
+  --gold: #ffcf4a;
+  --ir: #7dff6b;      /* the goggles' green */
+  /* One color per animatronic (the c- classes below use them). */
+  --c-fre: #c98a4b;   /* Freddy: brown bear */
+  --c-bon: #8f86ff;   /* Bonnie: blue-purple */
+  --c-chi: #f2e05b;   /* Chica: yellow */
+  --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* The size of the ASCII pictures: 16px, or smaller on narrow screens so 60 columns still fit. */
+  --art: min(16px, calc((100vw - 60px) / 37));
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 24px;
+  overflow-x: hidden;
+}
+* { box-sizing: border-box; }
+
+/* The game hides screens with the HTML `hidden` attribute. Any rule that sets `display` (like
+   `.overlay { display: flex }`) would win and show them anyway, so !important makes `hidden` always win.
+   (The Artifact adds this rule by itself, but a double-clicked index.html needs it here.) */
+[hidden] { display: none !important; }
+
+.app { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.topbar .id { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-buttons { display: flex; gap: 8px; flex: none; }
+.topbar button { white-space: nowrap; padding: 6px 10px; font-size: 11px; }
+
+.monitor {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px;
+  overflow: hidden;
+  box-shadow: inset 0 0 80px rgba(0,0,0,.6);
+}
+/* The faint horizontal "scanlines" of an old monitor: a see-through stripe pattern laid on top. */
+.monitor::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.2) 2px 3px);
+}
+
+button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+  cursor: pointer;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+button:hover { border-color: var(--fg); }
+button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button:disabled { opacity: .35; cursor: not-allowed; }
+button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }
+button.primary:hover { background: transparent; color: var(--fg); }
+kbd { font: inherit; font-size: 11px; color: var(--dim); border: 1px solid var(--faint); padding: 0 5px; margin-left: 6px; }
+button.primary kbd { color: inherit; border-color: currentColor; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1; text-wrap: balance; }
+/* clamp(smallest, preferred, largest): 11vw is 11% of the window width, so the title shrinks on phones. */
+h1 { font-size: clamp(40px, 11vw, 92px); letter-spacing: .04em; color: var(--fg); text-shadow: 0 0 18px rgba(255,120,80,.35); }
+h2 { font-size: clamp(36px, 8vw, 56px); letter-spacing: .04em; }
+p { margin: 0; }
+.eyebrow { color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+.eyebrow b { color: var(--fg); }
+.keys { color: var(--dim); font-size: 12px; }
+.sub { color: var(--dim); max-width: 62ch; }
+.dim { color: var(--dim); }
+.low { color: var(--danger); }
+.tick { color: var(--gold); font-weight: 600; }
+.menu { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- ASCII art ----------
+   Every drawing lives in a <pre> ("preformatted") block, which keeps spaces and line breaks exactly as
+   written. A monospace font makes every character the same width, so columns line up. */
+pre.art { font-family: var(--font-mono); font-size: var(--art); line-height: 1.18; margin: 0; white-space: pre; }
+pre.art, .hud, .controls, .icon, .trio, .cam-buttons { user-select: none; -webkit-user-select: none; }
+/* Each animatronic's color, and bold so they stand out from the room. */
+.c-fre { color: var(--c-fre); } .c-bon { color: var(--c-bon); } .c-chi { color: var(--c-chi); }
+pre [class*="c-"] { font-weight: 600; }
+/* Accent colors: a second color on parts of the drawings (the masks in art.js). */
+.acc-red { color: #ff2a2a; text-shadow: 0 0 6px #ff2a2a; } .acc-orange { color: #ff9a1f; } .acc-yellow { color: #f2ee6b; }
+.acc-blue { color: #6fb7ff; } .acc-violet { color: #b04dff; } .acc-pink { color: #ff6fb5; }
+.acc-gold { color: #ffc94a; } .acc-white { color: #ffffff; }
+.acc-burnt { color: #3d2a22; text-shadow: 0 0 2px #ff6a1a; }   /* burnt holes, glowing faintly at the edges */
+/* Black parts (hats, bow ties): black alone vanishes on the dark background, so a thin glow outlines them. */
+.acc-black { color: #0a0a0a; text-shadow: 0 0 1px #fff, 0 0 1px #fff, 0 0 2px #fff; }
+/* An OBVIOUS anomalee: it glares (its red eyes pulse). */
+.glare .acc-red, .glare.acc-red { animation: glare 0.9s steps(2) infinite; }
+@keyframes glare { 50% { color: #5a0000; text-shadow: none; } }
+/* A phantom (in the goggles): see-through, and it flickers. */
+.phantom { opacity: .6; animation: flicker 2.2s steps(1) infinite; }
+@keyframes flicker { 0%, 60%, 66%, 100% { opacity: .65; } 62%, 64% { opacity: .15; } 90% { opacity: .35; } }
+.icon { display: inline-block; white-space: pre; font-family: var(--font-mono); font-weight: 600; font-size: 13px; line-height: 1.05; }
+
+/* Customers, in a few shirt colors. */
+.cust-1 { color: #e86a5a; } .cust-2 { color: #5ab0e8; } .cust-3 { color: #8fd36a; } .cust-4 { color: #e8b25a; }
+/* The rooms on camera. */
+.frame { color: #3d2723; }
+.wall { color: #6b4a3f; }
+.floor { color: #3e2a25; }
+.prop { color: #9a7a62; }
+.curtain { color: #a8283c; }
+.stage-edge { color: #c9a26a; }
+.sign { color: #ffb347; text-shadow: 0 0 6px #ff8a1f; }
+.party { color: #e0567a; }
+.static { color: #c9b8a6; opacity: .7; }
+.static-warn { color: var(--danger); font-weight: 600; animation: blink 0.8s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* The shut office door: grey steel bars. */
+.door-shut { color: #c9d2de; text-shadow: 0 0 4px rgba(201,210,222,.5); font-weight: 600; }
+
+/* ---------- the goggles and the infrared camera ----------
+   Everything turns green, by heat: walls dark, animatronics cold (dim), people warm (yellow-green), and
+   anomalees white hot, glowing. */
+.view.ir { background: rgba(20, 60, 15, .25); }
+.ir-wall1 { color: #2f7a29; } .ir-wall2 { color: #235c1f; }
+.ir-cold { color: #3f8f3a; }
+.ir-warm { color: #d6ff5a; text-shadow: 0 0 5px #b5ff3a; }
+.ir-hot { color: #ffffff; text-shadow: 0 0 6px #fff, 0 0 12px var(--ir); font-weight: 600; }
+.ir-prop { color: #2a6a25; }
+
+/* ---------- title and shift notes ---------- */
+.title, .memo { display: flex; flex-direction: column; gap: 18px; padding-block: 18px; }
+.title .tag-line { font-size: 15px; max-width: 60ch; }
+.title .tag-line b { color: var(--danger); font-weight: 600; }
+.trio { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.trio .icon { font-size: 16px; }
+.trio .arrow { color: var(--danger); font-size: 22px; }
+/* The work week: one wide button per day. */
+.week { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.week .day { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; text-transform: none; letter-spacing: .02em; padding: 10px 12px; }
+.week .day b { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.week .day .dim { font-size: 12px; }
+.week .day.soon { border-style: dashed; }
+.week .soon-tag { color: var(--gold); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.rules b { color: var(--fg); }
+.rules li::marker { color: var(--danger); }
+/* Who goes after whom, on the shift notes: a small list inside the rules, without its own bullet. */
+.rules .goes { list-style: none; }
+.rules .goes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.rules .goes li::marker { color: var(--dim); }
+
+/* ---------- the shift ---------- */
+.hud { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; font-variant-numeric: tabular-nums; }
+.clock { font-family: var(--font-display); font-size: 44px; line-height: 1; }
+.night-tag { color: var(--dim); font-size: 11px; letter-spacing: .16em; }
+.meter { display: flex; align-items: baseline; gap: 8px; font-size: 13px; letter-spacing: .06em; }
+.meter .lab { color: var(--dim); font-size: 11px; letter-spacing: .14em; }
+.meter b { font-family: var(--font-display); font-size: 28px; font-weight: 400; }
+.where { margin-top: 10px; text-align: center; color: var(--gold); font-size: 12px; letter-spacing: .2em; }
+.view { position: relative; display: flex; justify-content: center; margin-top: 8px; min-height: calc(var(--art) * 0.9 * 1.18 * 16 + 40px); transition: background .2s; }
+/* The office and the cameras are 60 x 16, in a slightly smaller font (0.9 of --art) so they fit. */
+#officeArt, #feed { font-size: calc(var(--art) * 0.9); }
+.cam-view { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.feed-head { display: flex; justify-content: space-between; gap: 12px; width: 100%; font-size: 12px; letter-spacing: .12em; }
+.rec { color: var(--danger); }
+.rec::before { content: "\25CF  "; animation: blink 1.2s steps(2) infinite; }
+.cam-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.cam-buttons button { padding: 6px 12px; font-size: 11px; line-height: 1.3; }
+.cam-buttons button[aria-current="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.note { min-height: 1.5em; margin-top: 8px; text-align: center; color: var(--gold); font-size: 13px; }
+
+/* The report panel, over the view. */
+.report-panel { position: absolute; inset: 0; z-index: 3; background: rgba(18,11,10,.94); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 12px; overflow-y: auto; }
+.report-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; width: min(100%, 640px); }
+.report-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; text-transform: none; letter-spacing: .02em; padding: 8px 10px; }
+.report-list button b { text-transform: uppercase; letter-spacing: .08em; }
+.report-list button span { color: var(--dim); font-size: 12px; }
+/* Phantom needs the infrared setting: without it the button is dashed, with a green hint. */
+.report-list button.needs-ir { border-style: dashed; opacity: .55; }
+.report-list button.needs-ir span { color: var(--ir); }
+/* An anomalee that only comes after you can't be reported: its MAJOR button is dashed. */
+.report-list button.cant { border-style: dashed; opacity: .55; }
+
+.controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.controls button { padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+.controls button .state { font-size: 10px; color: var(--dim); letter-spacing: .1em; }
+.controls button.on { border-color: var(--fg); background: var(--fg-soft); }
+.controls button.on .state { color: var(--fg); }
+#btnGoggles.on { border-color: var(--ir); background: rgba(125,255,107,.1); }
+#btnGoggles.on .state { color: var(--ir); }
+.controls button.hold { touch-action: none; user-select: none; -webkit-user-select: none; }
+.hint { margin-top: 10px; text-align: center; }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 5;
+  background: rgba(18,11,10,.95);
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px;
+  padding: 20px; text-align: center;
+  overflow-y: auto;
+}
+#scare { background: #050202; }
+#scareText { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#scareTitle { color: var(--danger); font-size: clamp(56px, 14vw, 110px); text-shadow: 0 0 20px rgba(255,60,40,.6); }
+/* FIRED: the word looks like a red rubber stamp, tilted. */
+#scare.fired #scareTitle { border: 4px solid var(--danger); padding: 4px 18px 0; transform: rotate(-6deg); }
+/* The jumpscare drawing: big and shaking (no flashing). */
+.scare-big { font-size: min(34px, calc((100vw - 60px) / 15)); }
+.shake { animation: shake 0.09s infinite; }
+@keyframes shake { 0% { transform: translate(3px, -2px) scale(1.02); } 50% { transform: translate(-4px, 3px) scale(.99); } 100% { transform: translate(2px, 4px) scale(1.03); } }
+#pause { z-index: 6; }
+#howto { z-index: 10; justify-content: flex-start; }
+.howto-text { display: flex; flex-direction: column; gap: 10px; text-align: left; max-width: 70ch; color: var(--dim); }
+.howto-text b { color: var(--fg); }
+
+/* On a phone the four-wide button rows still fit; the text just gets smaller. */
+@media (max-width: 520px) {
+  .controls button { font-size: 10px; letter-spacing: .02em; }
+  .controls kbd { display: none; }
+  .clock { font-size: 34px; }
+  .meter b { font-size: 22px; }
+  /* The view is short on a phone, so give it room for the report panel and pause, and drop the
+     report buttons' descriptions (the names are enough once you've read How to play). */
+  .view { min-height: 330px; align-items: center; }
+  .report-list button span { display: none; }
+}
+
+/* ---------- the office walls (sitting at the desk) ---------- */
+.monitor-art { color: #9fb3c8; }                   /* the camera monitor on your desk */
+.charge-on { color: var(--ir); text-shadow: 0 0 5px var(--ir); }   /* lights that mean "OK" or "charging" */
+.poster { color: #c98f6a; }
+/* A camera with no signal: its button is dashed and red. */
+.cam-buttons button.broken { border-style: dashed; color: var(--danger); }
+
+/* ---------- added for Sit & Survive ---------- */
+/* The "SIT & SURVIVE" line under the title. */
+.subtitle { font-family: var(--font-display); font-size: clamp(22px, 5vw, 34px); letter-spacing: .3em; color: var(--danger); margin-top: -12px; }
+/* The custom night's tile on the title screen. */
+.week .day.custom b { color: var(--danger); }
+/* The report panel's two tabs: ANOMALY and MAJOR. The open one is filled in. */
+.report-tabs { display: flex; gap: 6px; }
+.report-tabs button { padding: 6px 16px; font-size: 12px; }
+.report-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+/* Pizza on the dining tables, and a doorway shock's sparks. */
+.pizza { color: #ffb347; }
+.zap { color: #bfe8ff; text-shadow: 0 0 6px #6fc8ff, 0 0 12px #6fc8ff; font-weight: 600; }
+.blink { animation: blink 0.8s steps(2) infinite; }
+/* Ten buttons under the view: five across, in two rows. */
+.controls button:disabled .state { color: var(--faint); }
