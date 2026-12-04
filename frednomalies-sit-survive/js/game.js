@@ -155,13 +155,6 @@ function powerOut() {
   sfx.powerOut();
   say('The power is OUT. The doors are open and the cameras are dead. Hold on until 6 PM...', 6);
 }
-// Pay for something that costs power. Returns false (and buzzes) if there isn't enough.
-function spend(cost) {
-  if (G.power < cost) { sfx.refuse(); say('Not enough power for that.'); return false; }
-  G.power -= cost;
-  if (G.power <= 0) powerOut();
-  return true;
-}
 
 // ---------- your desk: doors, shocks, goggles, monitor ----------
 function toggleDoor(side) {
@@ -174,7 +167,6 @@ function toggleDoor(side) {
 function shock(side) {
   if (!G || G.over || G.paused) return;
   if (G.power <= 0) { sfx.refuse(); return say('No power for the shock.'); }
-  if (!spend(SHOCK_COST)) return;
   G.sparks[side] = SHOCK_SHOW;
   sfx.zap(SIDE_PAN[side]);
   const m = G.majors.find(m => m.mode === 'you' && MAJOR[m.char].door === side && m.at === 'through');
@@ -225,7 +217,6 @@ function usePA() {
   if (!G.monitor) return say('Put the monitor up and pick the room to clear.');
   if (!camsWork()) { sfx.refuse(); return say('The cameras are down.'); }
   if (!ROOMS[G.cam].guests) { sfx.refuse(); return say('There are no customers in here to clear.'); }
-  if (!spend(PA_COST)) return;
   G.cleared[G.cam] = G.t + PA_CLEAR_TIME;
   sfx.pa();
   const m = G.majors.find(m => m.mode === 'guests' && m.arrived && m.room === G.cam && MAJOR[m.char].afterReport === 'pa');
