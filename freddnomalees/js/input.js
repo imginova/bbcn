@@ -33,6 +33,8 @@ onClick('btnPause', () => setPaused(true));
 onClick('btnDoor', toggleDoor);
 onClick('btnFlash', useFlash);
 onClick('btnSpeaker', useSpeaker);
+onClick('btnLights', useLights);
+onClick('btnLock', useLock);
 onClick('btnStand', standUp);
 onClick('btnCharger', toggleCharger);
 $('camButtons').addEventListener('click', e => {
@@ -96,6 +98,8 @@ document.addEventListener('keydown', e => {
   if (e.code === 'KeyF') return toggleDoor();
   if (e.code === 'KeyV') return useFlash();
   if (e.code === 'KeyX') return useSpeaker();
+  if (e.code === 'KeyL') return useLights();
+  if (e.code === 'KeyK') return useLock();
   if (e.code === 'Space' || e.code === 'KeyC') { e.preventDefault(); return toggleMonitor(); }
   if (n && G.monitor) return setCam(camRooms()[n - 1]);
 });

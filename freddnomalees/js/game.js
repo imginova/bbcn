@@ -14,20 +14,24 @@
    An ANOMALEE is one record in G.anoms:
      { char, kind, room, spot, age, stage, hunt }
        char   who it is (fre, bon, chi...)
-       kind   what's wrong: missing, moved, extra, twisted or phantom (the code's names; the player
-              sees KINDS[kind].name: Gone, Wrong place, Two of them, Looks wrong, Invisible)
+       kind   what's wrong: missing, moved, extra, twisted, phantom or camonly (the code's names; the
+              player sees KINDS[kind].name: Gone, Wrong place, Two of them, Looks wrong, Invisible,
+              Only on camera)
        room   the room it's in (where it has to be reported)
        spot   which spot in that room (the rooms' spots in data.js)
        age    seconds since it appeared
        stage  1 SUBTLE, 2 OBVIOUS
+       shifts (Only on camera) which rows of its camera picture slide sideways while it's SUBTLE
        hunt   null, or (once it's coming for you) where it is and what it's doing:
-                { x, y, stepT, stunT, wait, lunge, bangT, back }
+                { x, y, stepT, stunT, wait, lunge, bangT, back, eatUntil }
               x, y   its place on the walking map (tiles)
               stepT  seconds until it moves to the next room
               stunT  seconds it's frozen by the flash
               wait   (ones waiting in your office) seconds before it lunges, and `lunge` makes it fast
               bangT  seconds of banging on the shut office door before it gives up
               back   { room, spot } where it goes back to if it gives up
+              eatUntil  (Chica) the time she finishes eating in the Dining Area
+   How each character hunts (fast, slow, shy, loud...) is its `hunt` in CAST, data.js.
    ===================================================================== */
 
 let G = null;                  // the shift in progress (null on the menus)
@@ -49,6 +53,7 @@ function newShift(dayIndex) {
     monitor: false, cam: D.rooms.find(id => ROOMS[id].cam) || null, broken: {},
     ir: false, battery: IR_MAX, charging: false,
     power: POWER_MAX, tripped: false, door: false, speaker: null, flashT: 0,
+    lights: {}, locked: {},                           // { room: time it ends } for the room controls (lights off, doors locked)
     reboot: 0, reset: 0,                              // how long "Reboot cameras" / "Reset power" have been held
     reporting: false, reportCd: 0,
     strikes: 0, reported: 0,
@@ -80,6 +85,12 @@ const facing = f => G.sitting && !G.monitor && FACES[G.face] === f;
 const camRooms = () => G.rooms.filter(id => ROOMS[id].cam).sort((a, b) => ROOMS[a].cam - ROOMS[b].cam);
 // How many rooms apart two rooms are on the grid (1 = next door).
 const roomsApart = (a, b) => Math.abs(ROOMS[a].pos[0] - ROOMS[b].pos[0]) + Math.abs(ROOMS[a].pos[1] - ROOMS[b].pos[1]);
+// Room controls: are this room's lights off, or its doors locked, right now?
+const dark = room => (G.lights[room] || 0) > G.t;
+const locked = room => (G.locked[room] || 0) > G.t;
+// How this anomalee's character hunts (`hunt` in CAST), with ordinary values for anything it doesn't say.
+const HUNT_DEFAULT = { step: 7, speed: 0.6, giveUp: 4, window: 6, loud: 1 };
+const huntOf = a => ({ ...HUNT_DEFAULT, ...CAST[a.char].hunt });
 
 // Spots in a room nobody is using: not someone's home, and no anomalee standing there.
 function freeSpots(room) {
@@ -89,12 +100,13 @@ function freeSpots(room) {
 }
 
 // Everyone who should be DRAWN, as the cameras and the walking view see them. Each figure is
-// { char, room, spot (or x, y), look, hot, blink, phantom, hunting }:
+// { char, room, spot (or x, y), look, hot, blink, phantom, hunting, camonly }:
 //   look     'body' normal, 'tell' red eyes, 'twisted' the full anomalee, 'eyes' just floating eyes
 //   hot      an anomalee (white hot in the goggles)
 //   blink    OBVIOUS: its eyes blink
 //   phantom  only the goggles can see it
 //   hunting  it's out and coming for you (it has no spot: it's drawn at x, y)
+//   camonly  Only on camera: normal everywhere except on its camera, where it glitches (render.js)
 function figures() {
   const out = [];
   for (const c of G.D.cast) {
@@ -112,6 +124,8 @@ function figures() {
     if (A.kind === 'missing' && obvious) out.push({ char: c, room: home, spot: homeSpot, look: 'eyes', hot: true, blink: true });
     if (A.kind === 'moved' || A.kind === 'extra') out.push({ char: c, room: A.room, spot: A.spot, look: obvious ? 'tell' : 'body', hot: true, blink: obvious });
     if (A.kind === 'phantom') out.push({ char: c, room: A.room, spot: A.spot, look: 'twisted', twisted: true, hot: true, phantom: true });
+    // Only on camera: looks normal (not even hot in the goggles); its camera shows the glitch.
+    if (A.kind === 'camonly') out.push({ char: c, room: home, spot: homeSpot, look: 'body', camonly: true, obvious, anom: A });
   }
   return out;
 }
@@ -291,7 +305,8 @@ function useFlash() {
   for (const a of G.anoms) if (a.hunt && (a.room === 'office' || a.hunt.bangT != null)) a.hunt.stunT = FLASH_STUN;
 }
 // The speaker: play the restaurant's "Happy birthday!" message in the camera's room. Things coming for
-// you go there instead for SPEAKER_TIME seconds (but not one already in the room with you).
+// you go there instead for SPEAKER_TIME seconds (but not one already in the room with you, except
+// Chica, and never Bonnie: `lured` and `deaf` in CAST).
 function useSpeaker() {
   if (!G || G.over || !G.monitor) return;
   if (G.broken[G.cam]) { sfx.refuse(); return say('That camera has no signal. Reboot the cameras first.'); }
@@ -300,6 +315,32 @@ function useSpeaker() {
   G.speaker = { room: G.cam, until: G.t + SPEAKER_TIME };
   sfx.speaker();
   say(`"Happy birthday from Freddy and friends!" plays in the ${ROOMS[G.cam].name}.`);
+}
+// Room controls (on request: "make the cameras useful"). Both work on the room the camera shows.
+// Lights off: anything coming for you takes twice as long to get through that room, but the camera
+// can't see into it either, so you can't check it or report from it until the lights come back.
+// Pressing it again on a dark room turns the lights back on early (no power back).
+function useLights() {
+  if (!G || G.over || !G.monitor) return;
+  if (G.broken[G.cam]) { sfx.refuse(); return say('That camera has no signal. Reboot the cameras first.'); }
+  if (dark(G.cam)) { G.lights[G.cam] = 0; sfx.lights(true); return say(`The lights are back on in the ${ROOMS[G.cam].name}.`); }
+  if (G.power < LIGHTS_COST) { sfx.refuse(); return say('Not enough power to switch the lights off.'); }
+  G.power -= LIGHTS_COST;
+  G.lights[G.cam] = G.t + LIGHTS_TIME;
+  G.reporting = false;
+  sfx.lights(false);
+  say(`Lights off in the ${ROOMS[G.cam].name} for ${LIGHTS_TIME} seconds.`);
+}
+// Lock doors: for LOCK_TIME seconds nothing can go into that room or come out of it.
+function useLock() {
+  if (!G || G.over || !G.monitor) return;
+  if (G.broken[G.cam]) { sfx.refuse(); return say('That camera has no signal. Reboot the cameras first.'); }
+  if (locked(G.cam)) { sfx.refuse(); return say('Those doors are already locked.'); }
+  if (G.power < LOCK_COST) { sfx.refuse(); return say('Not enough power to lock the doors.'); }
+  G.power -= LOCK_COST;
+  G.locked[G.cam] = G.t + LOCK_TIME;
+  sfx.lock();
+  say(`The ${ROOMS[G.cam].name}'s doors are locked for ${LOCK_TIME} seconds.`);
 }
 
 // ---------- anomalees appearing and growing ----------
@@ -331,7 +372,8 @@ function updateAnomalees(dt) {
 // If the kind doesn't fit right now (no free spot), try again a few times with other picks.
 function spawnAnomalee() {
   const kinds = { ...G.D.kinds };
-  if (clockHour() < G.D.phantomHour) kinds.phantom = 0;   // no Invisible ones this early
+  // Some kinds only start later in the day (`from` in DAYS): none of them this early.
+  for (const [k, hour] of Object.entries(G.D.from || {})) if (clockHour() < hour) kinds[k] = 0;
   for (let tries = 0; tries < 10; tries++) {
     const kind = weightedPick(kinds);
     const free = G.D.cast.filter(c => !anomOf(c));   // each animatronic can only be one anomalee at a time
@@ -344,7 +386,15 @@ function spawnAnomalee() {
       if (!options.length) continue;
       [room, spot] = pick(options);
     }
-    G.anoms.push({ char: c, kind, room, spot, age: 0, stage: 1, hunt: null });
+    const A = { char: c, kind, room, spot, age: 0, stage: 1, hunt: null };
+    // Only on camera: one or two rows of its camera picture slide a column sideways (until it's OBVIOUS,
+    // when the whole picture shakes). Rows near the top and bottom are left alone so it still looks like them.
+    if (kind === 'camonly') {
+      const rows = SPRITES[c].body.length;
+      A.shifts = Array(rows).fill(0);
+      for (let i = 0; i < 2; i++) A.shifts[1 + Math.floor(Math.random() * (rows - 2))] = pick([-1, 1]);
+    }
+    G.anoms.push(A);
     sfx.spawn();
     return;
   }
@@ -359,39 +409,67 @@ function timeUp(a) {
 
 // ---------- coming for you ----------
 // It leaves its spot and comes for you. (If you're standing right there, it's already in your room.)
+// Each character sets off with its own sound (Freddy laughs, Bonnie's guitar twangs, Chica's pots clatter,
+// Foxy runs), except Invisible ones, which make no sound at all.
 function startHunt(a) {
   const [x, y] = a.spot != null ? roomPoint(a.room, ...ROOMS[a.room].spots[a.spot].walk) : roomPoint(a.room);
-  a.hunt = { x, y, stepT: huntStep(a), stunT: 0, wait: 0, lunge: false, bangT: null, back: { room: a.room, spot: a.spot } };
+  a.hunt = { x, y, stepT: huntStep(a, true), stunT: 0, wait: 0, lunge: false, bangT: null, back: { room: a.room, spot: a.spot } };
   a.stage = 2;
   a.spot = null;
-  if (a.kind !== 'phantom') { sfx.stomp(1); say('Something heavy just stepped off its spot...', 3); }
+  if (a.kind !== 'phantom') { sfx[huntOf(a).start](); say(`${CAST[a.char].name} just stepped off its spot...`, 3); }
 }
-const huntStep = a => a.kind === 'phantom' ? PHANTOM_STEP : HUNT_STEP;
+// Seconds until its next move to another room. `first` is the move right after it sets off (Foxy waits
+// behind his curtain a moment, then sprints). Invisible ones are a bit slower.
+function huntStep(a, first = false) {
+  const T = huntOf(a);
+  return ((first && T.firstStep) || T.step) * (a.kind === 'phantom' ? PHANTOM_SLOW : 1);
+}
+
+// Can you see this hunter right now? On the camera you're watching (not a dark or broken one), or with
+// your own eyes: sitting, facing the wall it's by; walking, in front of you with no wall between.
+// Invisible ones only count while you're looking with the goggles on. (For Freddy, who's `shy`.)
+function watched(a) {
+  const h = a.hunt;
+  if (a.kind === 'phantom' && (!G.ir || G.monitor)) return false;
+  if (G.monitor) return G.cam === a.room && !G.broken[a.room] && !dark(a.room);
+  if (a.room !== G.room) return false;
+  if (G.sitting) return officeSide(h) === FACES[G.face];
+  let ang = Math.atan2(h.y - G.y, h.x - G.x) - G.a;   // its direction compared with the way you face
+  while (ang < -Math.PI) ang += 2 * Math.PI;
+  while (ang > Math.PI) ang -= 2 * Math.PI;
+  return Math.abs(ang) < FOV / 2 && clearLine(G.x, G.y, h.x, h.y);
+}
 
 function updateHunter(a, dt) {
-  const h = a.hunt;
+  const h = a.hunt, T = huntOf(a);
   if (h.stunT > 0) { h.stunT -= dt; return; }   // frozen by the flash
-  // Banging on the shut office door: if it opens, in it comes; if not, it gives up after DOOR_GIVE_UP.
+  // Banging on the shut office door: if it opens, in it comes; if not, it gives up after its `giveUp` time.
   if (h.bangT != null) {
     if (!G.door) { h.bangT = null; return enterRoom(a, 'office'); }
     const before = h.bangT;
     h.bangT -= dt;
-    if (Math.ceil(h.bangT) !== Math.ceil(before)) sfx.bang();   // one bang a second
-    if (h.bangT <= 0) giveUp(a);
+    if (Math.ceil(h.bangT) !== Math.ceil(before)) doorBang(a);   // one bang a second
+    if (h.bangT <= 0 && !G.over) giveUp(a);
     return;
   }
-  // Where is it going? To you, unless the speaker is pulling it somewhere else.
-  const target = G.speaker && a.room !== G.room ? G.speaker.room : G.room;
+  if (T.shy && watched(a)) return;   // Freddy doesn't move while you're looking at him (but he still bangs on the door)
+  // Where is it going? To you, unless the speaker is pulling it somewhere else. The speaker can't pull
+  // one out of the room you're in (except Chica, who can't resist it), and never fools Bonnie.
+  const lured = G.speaker && !T.deaf && (a.room !== G.room || (T.lured && !h.lunge));
+  const target = lured ? G.speaker.room : G.room;
   if (a.room !== target) {
-    if ((h.stepT -= dt) > 0) return;
-    h.stepT = huntStep(a);
+    // In a room with its lights off, its countdown runs at half speed: it has to feel its way through.
+    if ((h.stepT -= dark(a.room) ? dt / 2 : dt) > 0) return;
     const next = nextRoomToward(a.room, target);
+    // Locked doors: it can't leave this room, or get into the next one. It goes the moment they unlock.
+    if (locked(a.room) || locked(next)) { h.stepT = 0; return; }
+    h.stepT = huntStep(a);
     if (next === 'office' && G.door) {
       // The door is shut: it walks up to it and bangs, standing just outside.
       const [rr, rc] = ROOMS[a.room].pos, [or, oc] = ROOMS.office.pos;
       [h.x, h.y] = roomPoint(a.room, (oc - rc) * 2.2, (or - rr) * 2.2);
-      h.bangT = DOOR_GIVE_UP;
-      sfx.bang();
+      h.bangT = T.giveUp;
+      doorBang(a);
       return;
     }
     return enterRoom(a, next);
@@ -401,17 +479,32 @@ function updateHunter(a, dt) {
   if (h.wait > 0) { h.wait -= dt; return; }
   const dx = G.x - h.x, dy = G.y - h.y, dist = Math.hypot(dx, dy);
   if (dist < HUNT_REACH) return die(a);
-  const speed = h.lunge ? OFFICE_LUNGE : a.kind === 'phantom' ? PHANTOM_SPEED : HUNT_SPEED;
+  const speed = h.lunge ? OFFICE_LUNGE : a.kind === 'phantom' ? T.speed / PHANTOM_SLOW : T.speed;
   h.x += dx / dist * speed * dt;
   h.y += dy / dist * speed * dt;
 }
+// One bang on the shut door. Foxy hits so hard that each bang knocks out some power (`bangCost`).
+function doorBang(a) {
+  sfx.bang();
+  const cost = huntOf(a).bangCost;
+  if (cost && !G.tripped) {
+    G.power = Math.max(0, G.power - cost);
+    if (G.power === 0) tripPower();   // that opens the door, and it comes in
+  }
+}
 // It steps into the next room through the doorway it used: 2.2 tiles from the new room's middle, toward
-// the old room. Its footsteps are louder the closer that is to you (Invisible ones make no sound walking).
+// the old room. Its footsteps are louder the closer that is to you, and louder or quieter depending on
+// who it is (`loud`; Invisible ones make no sound walking). Chica stops to eat in the Dining Area.
 function enterRoom(a, room) {
-  const [fr, fc] = ROOMS[a.room].pos, [tr, tc] = ROOMS[room].pos;
+  const [fr, fc] = ROOMS[a.room].pos, [tr, tc] = ROOMS[room].pos, T = huntOf(a);
   a.room = room;
   [a.hunt.x, a.hunt.y] = roomPoint(room, (fc - tc) * 2.2, (fr - tr) * 2.2);
-  if (a.kind !== 'phantom') sfx.stomp([1, 0.55, 0.3, 0.15][Math.min(roomsApart(room, G.room), 3)]);
+  if (a.kind !== 'phantom') sfx.stomp(T.loud * [1, 0.55, 0.3, 0.15][Math.min(roomsApart(room, G.room), 3)]);
+  if (T.eats && T.eats[0] === room && room !== G.room) {
+    a.hunt.stepT += T.eats[1];
+    a.hunt.eatUntil = G.t + T.eats[1];
+    if (a.kind !== 'phantom') sfx.clatter(0.4);
+  }
 }
 // Shut out: it goes back to where it was, SUBTLE again. It's still an anomalee you need to report.
 function giveUp(a) {
@@ -449,9 +542,12 @@ function officeVisit() {
   if (!free.length) return;
   const side = FACES[G.face] === 'left' ? 1 : FACES[G.face] === 'right' ? -1 : pick([-1, 1]);
   const [x, y] = roomPoint('office', side * 1.9, 0.4);
-  G.anoms.push({ char: pick(free), kind: 'moved', room: 'office', spot: null, age: 0, stage: 2,
-    hunt: { x, y, stepT: HUNT_STEP, stunT: 0, wait: OFFICE_WINDOW, lunge: true, bangT: null, back: null } });
+  const A = { char: pick(free), kind: 'moved', room: 'office', spot: null, age: 0, stage: 2 };
+  // How long it waits before it lunges depends on who it is (Bonnie and Foxy are quick, Chica slow).
+  A.hunt = { x, y, stepT: 0, stunT: 0, wait: huntOf(A).window, lunge: true, bangT: null, back: null };
+  G.anoms.push(A);
   sfx.creak(side);
+  if (A.char === 'chi') sfx.clatter(0.5, side);   // Chica can't sneak: a pot clatters from her side too
 }
 // Which of the office's walls something in the office is by: 'left', 'right' or 'front'.
 function officeSide(h) {
@@ -464,6 +560,7 @@ function officeSide(h) {
 function openReport() {
   if (!G || G.over) return;
   if (G.monitor && G.broken[G.cam]) { sfx.refuse(); return say('No signal on this camera. Reboot the cameras at the fuse box.'); }
+  if (G.monitor && dark(G.cam)) { sfx.refuse(); return say('The lights are off in there: the camera can\'t see a thing.'); }
   G.reporting = !G.reporting;
 }
 const reportRoom = () => G.monitor ? G.cam : G.room;
@@ -473,11 +570,13 @@ function report(kind) {
   if (onCam && KINDS[kind].ir) { sfx.refuse(); return say('You can\'t see an Invisible one on a camera. Go there with your goggles on.'); }
   // The one it matches (the oldest, if two do). Wrong place can also be reported as Gone at their home.
   // Ones coming at you don't count here: they're handled below.
-  const match = G.anoms.find(a => !a.hunt && a.room === room && a.kind === kind && (!KINDS[kind].ir || G.ir))
+  // (Only on camera ones only match from a camera.)
+  const match = G.anoms.find(a => !a.hunt && a.room === room && a.kind === kind && (!KINDS[kind].ir || G.ir) && (!KINDS[kind].cam || onCam))
     || (kind === 'missing' && G.anoms.find(a => !a.hunt && a.kind === 'moved' && homeRoom(a.char) === room));
   // One coming at you in the room you're in: any report stops it, but only face to face with the goggles on.
   const hunter = !onCam && G.anoms.find(a => a.hunt && a.room === room && a.hunt.bangT == null);
   if (!match && hunter && !G.ir) { sfx.refuse(); return say('It\'s right here! Goggles on (G), THEN report it.'); }
+  if (!hunter && !onCam && KINDS[kind].cam) { sfx.refuse(); return say('That kind only shows on a camera. Sit down and report it from the monitor.'); }
   if (!match && !hunter && KINDS[kind].ir && !G.ir) { sfx.refuse(); return say('Put your goggles on (G) to report an Invisible one.'); }
   G.reportCd = REPORT_COOLDOWN;
   G.reporting = false;

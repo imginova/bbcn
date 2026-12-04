@@ -46,7 +46,11 @@ function renderGame() {
   $('reportPanel').hidden = !G.reporting;
   if (G.reporting) {
     $('reportWhere').textContent = ROOMS[reportRoom()].name.toUpperCase() + (G.monitor ? ' (ON CAMERA)' : '');
-    for (const id of KIND_IDS) $('rep-' + id).classList.toggle('needs-ir', !!KINDS[id].ir && (!G.ir || G.monitor));
+    // Choices that can't work from here are dashed: Invisible off camera without goggles, Only on camera in person.
+    for (const id of KIND_IDS) {
+      $('rep-' + id).classList.toggle('needs-ir', !!KINDS[id].ir && (!G.ir || G.monitor));
+      $('rep-' + id).classList.toggle('needs-cam', !!KINDS[id].cam && !G.monitor);
+    }
   }
 
   // Which buttons show: walking, sitting (and which wall), or at the monitor.
@@ -74,6 +78,15 @@ function renderGame() {
   $('btnReboot').classList.toggle('on', G.reboot > 0);
   $('btnReset').classList.toggle('on', G.reset > 0);
   $('btnSpeaker').disabled = G.power < SPEAKER_COST || !!G.broken[G.cam];
+  if (G.monitor) {
+    const isDark = dark(G.cam), isLocked = locked(G.cam);
+    $('btnLights').disabled = !!G.broken[G.cam] || (!isDark && G.power < LIGHTS_COST);
+    $('btnLights').classList.toggle('on', isDark);
+    $('stLights').textContent = isDark ? `OFF ${Math.ceil(G.lights[G.cam] - G.t)} S · TURN ON` : `-${LIGHTS_COST}% power`;
+    $('btnLock').disabled = !!G.broken[G.cam] || isLocked || G.power < LOCK_COST;
+    $('btnLock').classList.toggle('on', isLocked);
+    $('stLock').textContent = isLocked ? `LOCKED ${Math.ceil(G.locked[G.cam] - G.t)} S` : `-${LOCK_COST}% power`;
+  }
   $('note').textContent = G.msg || warning() || (G.monitor ? 'Pick a camera. R reports what\'s wrong on it. Space puts the monitor down.'
     : G.charging && G.battery < IR_MAX ? 'The goggles are charging.' : '');
 }
@@ -122,7 +135,20 @@ function renderCams() {
     $('cam-' + id).classList.toggle('broken', !!G.broken[id]);
   }
   $('feedName').textContent = `CAM ${ROOMS[G.cam].cam} · ${ROOMS[G.cam].name.toUpperCase()}`;
-  setHtml($('feed'), toHtml(G.broken[G.cam] ? noSignal() : camPicture(G.cam)));
+  setHtml($('feed'), toHtml(G.broken[G.cam] ? noSignal() : dark(G.cam) ? darkPicture(G.cam) : camPicture(G.cam)));
+}
+// A room with its lights off: black. All you can make out are the red eyes of something coming for you.
+function darkPicture(room) {
+  const g = blank(CAM_W, CAM_H);
+  border(g);
+  for (const a of G.anoms) {
+    if (!a.hunt || a.kind === 'phantom' || a.room !== room) continue;
+    const [bottom, col] = ROOMS[room].hunt;
+    write(g, bottom - 7, col - 3, '@     @', 'acc-red glare');
+  }
+  write(g, 13, 17, ` LIGHTS OFF (${Math.ceil(G.lights[room] - G.t)} s) `, 'dim');
+  if (locked(room)) write(g, 14, 19, ' [ DOORS LOCKED ] ', 'sign');
+  return g;
 }
 // A knocked-out camera: static, and NO SIGNAL.
 function noSignal() {
@@ -140,6 +166,12 @@ function camPicture(room) {
   const figs = figures().filter(f => f.room === room && !f.phantom && f.spot != null);
   const drawFig = f => {
     const [bottom, col] = ROOMS[room].spots[f.spot].cam;
+    if (f.camonly) {
+      // Only on camera: pin-prick eyes and a couple of rows slid sideways; once OBVIOUS, every row jumps
+      // about each frame and its eyes blink red.
+      const shifts = f.obvious ? f.anom.shifts.map(() => Math.random() < 0.45 ? Math.round(rand(-2, 2)) : 0) : f.anom.shifts;
+      return standShifted(g, bottom, col, glitchedBody(f.char), `c-${f.char}${f.obvious ? ' glare' : ''}`, shifts);
+    }
     const cls = `c-${f.char}${f.blink ? ' glare' : ''}`;
     if (f.look === 'eyes') return standAt(g, bottom - 6, col, EMPTY_EYES, cls);
     standAt(g, bottom, col, lookOf(f.char, f.look), cls);
@@ -157,9 +189,11 @@ function camPicture(room) {
     if (!f.hunting || f.phantom || f.room !== room) continue;
     const [bottom, col] = ROOMS[room].hunt;
     standAt(g, bottom, col, SPRITES[f.char].twisted, `c-${f.char} glare`);
+    if (f.anom.hunt.eatUntil > G.t) write(g, bottom - 11, col - 7, ' *munch munch* ', 'sign');   // Chica stopping to eat
   }
-  // The speaker playing in this room.
+  // The speaker playing in this room, and its doors locked.
   if (G.speaker && G.speaker.room === room) write(g, 14, 20, ' ((( HAPPY BIRTHDAY! ))) ', 'sign blink');
+  if (locked(room)) write(g, 1, 19, ` [ DOORS LOCKED ${Math.ceil(G.locked[room] - G.t)} s ] `, 'sign');
   // Static: a phantom always shakes the signal a little (more once it's OBVIOUS); any other OBVIOUS
   // anomalee adds one line of it.
   let lines = 0;

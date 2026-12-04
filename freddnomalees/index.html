@@ -66,14 +66,16 @@
         <li><b>Watch the cameras</b> (<kbd>Space</kbd>). See something wrong? Press <kbd>R</kbd> and <b>report it right from the camera</b>:
           Gone, Wrong place, Two of them or Looks wrong.</li>
         <li><b>Invisible</b> ones only show up in the <b>IR goggles</b> (<kbd>G</kbd>), so you have to get up (<kbd>W</kbd>), walk there and report them in person.
-          The goggles only charge on the charger.</li>
+          The goggles only charge on the charger. <b>Only on camera</b> ones are the opposite: they look fine in person but glitch on their camera, so report them from the monitor.</li>
         <li>Wait too long and an anomalee gets <b>obvious</b> (red eyes, static, a low hum). Then its time runs out, and
-          it either shows itself to the <b>customers</b> (you're <b>fired</b>) or comes for <b>you</b>. Who does which:</li>
+          it either shows itself to the <b>customers</b> (you're <b>fired</b>) or comes for <b>you</b>. Who does which, and how each one comes for you:</li>
         <li class="goes"><ul id="memoGoes"></ul></li>
         <li>One coming for you walks toward you room by room (watch the cameras, listen for the footsteps). <b>Shut the door</b> (<kbd>F</kbd>)
           until it gives up, or <b>report it to its face</b> with the goggles on. Sometimes one is <b>already in your office</b>,
           by a wall you're not looking at: <b>flash</b> it (<kbd>V</kbd>) to freeze it, then report it.</li>
-        <li>The door, the cameras, the flash and the <b>speaker</b> (<kbd>X</kbd> on a camera: it lures them to that room) use <b>power</b>.
+        <li>On a camera you can also work that room: the <b>speaker</b> (<kbd>X</kbd>) lures them there, <b>Lights off</b> (<kbd>L</kbd>) slows them down there (but the camera goes black too),
+          and <b>Lock the doors</b> (<kbd>K</kbd>) stops anything going in or out for a few seconds.</li>
+        <li>The door, the cameras, the flash and the room controls use <b>power</b>.
           At 0% it trips: hold <b>Reset power</b> at the fuse box. Cameras that lose signal need <b>Reboot cameras</b> there too.</li>
         <li>A wrong report is a <b>strike</b>. Three strikes and you're fired.</li>
         <li>Make it to <b>6 PM</b>.</li>
@@ -105,7 +107,12 @@
           <div class="feed-head"><span id="feedName">CAM 1</span><span class="rec">REC</span></div>
           <pre class="art" id="feed"></pre>
           <div class="cam-buttons" id="camButtons"></div>
-          <button id="btnSpeaker" type="button" class="pa">Play the speaker here <kbd>X</kbd> <span class="dim">-8% power</span></button>
+          <!-- Things you can do to the room on the camera (game.js: useSpeaker, useLights, useLock). -->
+          <div class="room-controls">
+            <button id="btnSpeaker" type="button" class="pa">Play the speaker here <kbd>X</kbd> <span class="dim">-8% power</span></button>
+            <button id="btnLights" type="button" class="pa">Lights off here <kbd>L</kbd> <span class="dim" id="stLights">-6% power</span></button>
+            <button id="btnLock" type="button" class="pa">Lock the doors here <kbd>K</kbd> <span class="dim" id="stLock">-10% power</span></button>
+          </div>
         </div>
         <!-- Reporting: what's wrong in the room you're in? -->
         <div class="report-panel" id="reportPanel" hidden>
@@ -116,6 +123,7 @@
             <button type="button" data-kind="extra" id="rep-extra"><b>3 · Two of them</b><span>There's a second copy of someone.</span></button>
             <button type="button" data-kind="twisted" id="rep-twisted"><b>4 · Looks wrong</b><span>Red eyes, teeth, holes...</span></button>
             <button type="button" data-kind="phantom" id="rep-phantom"><b>5 · Invisible</b><span>Only in the goggles, in person.</span></button>
+            <button type="button" data-kind="camonly" id="rep-camonly"><b>6 · Only on camera</b><span>Fine in person, glitchy on camera.</span></button>
           </div>
           <button type="button" id="btnReportCancel">Never mind <kbd>Esc</kbd></button>
         </div>
@@ -153,7 +161,7 @@
         <button id="btnReset" type="button" class="hold"><span>Reset power<kbd>2</kbd></span><span class="state">HOLD 5 S</span></button>
         <button id="btnPause" type="button"><span>Pause<kbd>P</kbd></span><span class="state">&nbsp;</span></button>
       </div>
-      <p class="keys hint">In the office: A / D turn · Space cameras · F door · V flash · W get up · 1 / 2 at the charger and fuse box. Walking: W / A / S / D (or arrows), Q / E step sideways. Anywhere: G goggles · R report · X speaker (on a camera) · 1&ndash;5 pick · P pause · M sound</p>
+      <p class="keys hint">In the office: A / D turn · Space cameras · F door · V flash · W get up · 1 / 2 at the charger and fuse box. Walking: W / A / S / D (or arrows), Q / E step sideways. On a camera: X speaker · L lights · K lock. Anywhere: G goggles · R report · 1&ndash;6 pick · P pause · M sound</p>
     </section>
 
     <!-- 6 PM: the shift is over. -->
@@ -171,13 +179,15 @@
       <div class="howto-text">
         <p>It's the <b>day shift</b> at Freddy's. Inside the animatronics live <b>anomalees</b>: twisted things that keep them running. Every so often one starts to come out.</p>
         <p><b>Your office.</b> You sit at your desk and turn with <kbd>A</kbd> <kbd>D</kbd> (or the arrows). In <b>front</b>: the camera monitor, the door and the flash. On the <b>left wall</b>: the goggle charger. On the <b>right wall</b>: the fuse box.</p>
-        <p><b>Spot it.</b> Press <kbd>Space</kbd> for the cameras and learn what each room normally looks like. Something can be <b>Gone</b> (not in its spot), in the <b>Wrong place</b>, there can be <b>Two of them</b>, someone can <b>Look wrong</b> (red eyes, then worse), or something can be <b>Invisible</b> (it only makes static on the camera).</p>
+        <p><b>Spot it.</b> Press <kbd>Space</kbd> for the cameras and learn what each room normally looks like. Something can be <b>Gone</b> (not in its spot), in the <b>Wrong place</b>, there can be <b>Two of them</b>, someone can <b>Look wrong</b> (red eyes, then worse), or something can be <b>Invisible</b> (it only makes static on the camera). Some are <b>Only on camera</b>: they look fine in person, but on their camera their eyes shrink to dots and parts of them slide sideways.</p>
         <p><b>Report it.</b> Press <kbd>R</kbd> on the camera and pick what's wrong. Right: it's gone back to normal. Wrong: a strike. Three strikes and you're fired.</p>
         <p><b>Invisible ones</b> need the <b>IR goggles</b> (<kbd>G</kbd>), which show heat: customers are warm, the animatronics are cold, and anything wrong glows <b>white hot</b>. Get up (<kbd>W</kbd>), walk there (<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>), goggles on, report it. The goggles run down fast and only charge on the charger (you can't wear them while they charge).</p>
         <p><b>Don't wait.</b> After a while an anomalee gets <b>obvious</b>: red eyes, static on its camera, a low hum in its room (and the band plays out of tune if it's on the stage). Then its time runs out. Some animatronics always go for the <b>customers</b> (you're fired), some always come for <b>you</b>, and most could do either. The shift notes say who does what.</p>
         <p><b>Coming for you.</b> One that comes for you walks toward you a room at a time: you'll see it on the cameras and hear its footsteps get louder. <b>Shut the door</b> (<kbd>F</kbd>): it bangs, gives up and goes back (but it's still out there). Or <b>report it to its face</b> with the goggles on (any choice counts) before it reaches you. An Invisible one comes for you as soon as it's obvious, whispering.</p>
         <p><b>Surprises.</b> Sometimes something is <b>already in your office</b>, by a wall you're not looking at. Listen for a creak, turn, <b>flash</b> it (<kbd>V</kbd>, freezes it for 4 seconds), goggles on, report it.</p>
-        <p><b>Power.</b> The door, the cameras, the flash and the <b>speaker</b> (<kbd>X</kbd> while looking at a camera: it lures them to that room for a while) all use power. At 0% it <b>trips</b>: the door opens and everything goes dark until you hold <b>Reset power</b> (<kbd>2</kbd>) at the fuse box. Cameras sometimes lose signal: hold <b>Reboot cameras</b> (<kbd>1</kbd>) there.</p>
+        <p><b>Room controls.</b> While looking at a camera you can work that room: the <b>speaker</b> (<kbd>X</kbd>) lures them there for a while, <b>Lights off</b> (<kbd>L</kbd>) makes them take twice as long to get through it (but your camera can't see in either), and <b>Lock the doors</b> (<kbd>K</kbd>) stops anything going in or out for a few seconds.</p>
+        <p><b>They're all different.</b> Freddy is slow and won't move while you watch him. Bonnie is fast and quiet and ignores the speaker. Chica is slow and loud, stops to eat, and loves the speaker, but bangs on the door for ages. Foxy waits behind his curtain, then sprints, and his bangs knock out power. The shift notes remind you.</p>
+        <p><b>Power.</b> The door, the cameras, the flash and the room controls all use power. At 0% it <b>trips</b>: the door opens and everything goes dark until you hold <b>Reset power</b> (<kbd>2</kbd>) at the fuse box. Cameras sometimes lose signal: hold <b>Reboot cameras</b> (<kbd>1</kbd>) there.</p>
         <p>Make it to <b>6 PM</b>. Each day the restaurant opens a little more, and more of the cast can turn.</p>
       </div>
       <button id="btnHowtoClose" type="button" class="primary">Got it <kbd>Esc</kbd></button>

@@ -40,10 +40,9 @@ const HUM_EVERY = 2.5;        // how often the low hum of an OBVIOUS anomalee pl
 // It walks toward you room by room; to stop it, report it to its face with the goggles on (any choice
 // counts while it's coming at you), or shut yourself in the office.
 const HUNT_CHANCE = 0.5;      // for 'both' ones: the chance it hunts you instead of going for the customers
-const HUNT_STEP = 7;          // a hunter moves one room closer to you this often (seconds)...
-const HUNT_SPEED = 0.6;       // ...and once it's in your room, it walks at you at this many tiles per second
-const PHANTOM_STEP = 8;       // a hunting Phantom is a little slower between rooms...
-const PHANTOM_SPEED = 0.55;   // ...and in your room
+// How fast each one moves, how long it bangs on the door and so on is different for every character:
+// `hunt` in CAST (data.js). These are only the shared rules.
+const PHANTOM_SLOW = 1.15;    // an Invisible one is a bit slower than that character normally is (its steps take this many times longer)
 const HUNT_REACH = 0.8;       // if a hunter gets this close (in tiles), it gets you
 
 // ---------- your office ----------
@@ -55,19 +54,23 @@ const HUNT_REACH = 0.8;       // if a hunter gets this close (in tiles), it gets
 const POWER_MAX = 100;
 const DOOR_DRAIN = 2.5;       // % per second while the door is shut (40 s of door from full)
 const MONITOR_DRAIN = 0.3;    // % per second while the camera monitor is up
-const DOOR_GIVE_UP = 4;       // a hunter bangs on the shut door this long, then gives up and goes back
 const FLASH_COST = 10;        // % per flash
 const FLASH_STUN = 4;         // seconds a flash freezes anomalees in your office or banging on the door
 const SPEAKER_COST = 8;       // % per time you play the speaker in a camera's room
 const SPEAKER_TIME = 8;       // how long the speaker pulls hunters to its room (seconds)
-const RESET_TIME = 5;         // hold "Reset power" at the fuse box this long...
+// Room controls, on the camera monitor: they work on the room the camera shows.
+const LIGHTS_COST = 6;        // % to switch a room's lights off...
+const LIGHTS_TIME = 10;       // ...for this many seconds. One coming for you takes twice as long to get through a dark
+                              // room, but the camera can't see anything in it either (so you can't report from it)
+const LOCK_COST = 10;         // % to lock a room's doors...
+const LOCK_TIME = 6;          // ...for this many seconds: nobody can go in or out of it
+const RESET_TIME = 5;        // hold "Reset power" at the fuse box this long...
 const RESET_POWER = 25;       // ...to get this much power back (only once it has tripped)
 const CAM_BREAK_CHANCE = 0.35;   // when an anomalee turns OBVIOUS, the chance it knocks out its room's camera
 const REBOOT_TIME = 3;        // hold "Reboot cameras" at the fuse box this long to fix every broken camera
 // Sometimes an anomalee is just THERE, in your office, on a wall you're not looking at (you find it when
-// you turn). It stands still for OFFICE_WINDOW seconds (a flash pauses that), then lunges at you at
-// OFFICE_LUNGE tiles per second.
-const OFFICE_WINDOW = 6;
+// you turn). It stands still for a few seconds (`window` in its CAST `hunt`; a flash pauses that), then
+// lunges at you at OFFICE_LUNGE tiles per second.
 const OFFICE_LUNGE = 2.5;
 
 // ---------- the scare ----------

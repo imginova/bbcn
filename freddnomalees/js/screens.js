@@ -39,8 +39,8 @@ function openMemo(i) {
   $('memoTitle').textContent = `${D.name.toUpperCase()} · DAY ${i + 1}`;
   $('memoText').textContent = D.memo;
   $('memoCast').innerHTML = D.cast.map(id => iconHtml(id)).join('');
-  // Who goes after whom, once their time runs out (their temperament, `goes` in data.js).
-  $('memoGoes').innerHTML = D.cast.map(id => `<li><b class="c-${id}">${CAST[id].name}</b> ${GOES_TEXT[CAST[id].goes]}</li>`).join('');
+  // Who goes after whom, once their time runs out (their temperament, `goes` in data.js), and how each one hunts.
+  $('memoGoes').innerHTML = D.cast.map(id => `<li><b class="c-${id}">${CAST[id].name}</b> ${GOES_TEXT[CAST[id].goes]}. <span class="dim">${CAST[id].trait}</span></li>`).join('');
   show('memo');
 }
 
