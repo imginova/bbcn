@@ -75,7 +75,7 @@
         <li>Anomalees coming after <b>you</b> are never reported: shut the doors (<kbd>A</kbd> <kbd>D</kbd>), shock the doorways (<kbd>Q</kbd> <kbd>E</kbd>)
           and use the <b>goggles</b> (<kbd>G</kbd>) to see what you can't see.</li>
         <li>The camera's <b>infrared</b> setting (<kbd>I</kbd>) shows heat: phantoms only show up on it.</li>
-        <li>The doors, the PA and the shocks use <b>power</b>. The cameras and infrared are free, and the goggles have their own battery.</li>
+        <li>Only the doors use <b>power</b>. Everything else is free, and the goggles have their own battery.</li>
         <li>A wrong report is a <b>strike</b> too. Three strikes and you're fired. Make it to <b>6 PM</b>.</li>
       </ul>
       <div class="menu">
@@ -142,14 +142,14 @@
       <p class="note" id="note"></p>
       <div class="controls">
         <button id="btnDoorL" type="button"><span>Left door<kbd>A</kbd></span><span class="state" id="stDoorL">OPEN</span></button>
-        <button id="btnShockL" type="button"><span>Shock left<kbd>Q</kbd></span><span class="state">-6% POWER</span></button>
+        <button id="btnShockL" type="button"><span>Shock left<kbd>Q</kbd></span><span class="state">THE DOORWAY</span></button>
         <button id="btnMonitor" type="button"><span>Cameras<kbd>Space</kbd></span><span class="state" id="stMonitor">DOWN</span></button>
-        <button id="btnShockR" type="button"><span>Shock right<kbd>E</kbd></span><span class="state">-6% POWER</span></button>
+        <button id="btnShockR" type="button"><span>Shock right<kbd>E</kbd></span><span class="state">THE DOORWAY</span></button>
         <button id="btnDoorR" type="button"><span>Right door<kbd>D</kbd></span><span class="state" id="stDoorR">OPEN</span></button>
         <button id="btnGoggles" type="button"><span>Goggles<kbd>G</kbd></span><span class="state" id="stGoggles">OFF</span></button>
         <button id="btnReport" type="button"><span>Report<kbd>R</kbd></span><span class="state">THIS CAMERA</span></button>
         <button id="btnInfrared" type="button"><span>Infrared<kbd>I</kbd></span><span class="state" id="stInfrared">OFF</span></button>
-        <button id="btnPA" type="button"><span>PA: clear area<kbd>X</kbd></span><span class="state">-8% POWER</span></button>
+        <button id="btnPA" type="button"><span>PA: clear area<kbd>X</kbd></span><span class="state">THIS CAMERA</span></button>
         <button id="btnPause" type="button"><span>Pause<kbd>P</kbd></span><span class="state">&nbsp;</span></button>
       </div>
       <p class="keys hint">A / D doors · Q / E shock · G goggles · Space cameras (1&ndash;6 pick one) · on a camera: R report, I infrared, X PA · in the report: Tab switches, 1&ndash;6 pick · P pause · M sound</p>
@@ -176,7 +176,7 @@
         <p><b>After you?</b> It isn't hurting business, so never report it: deal with it yourself.
           <b>Freddy</b> can only be seen with the <b>goggles</b> (<kbd>G</kbd>): listen for a rattle on the right and shut the <b>right door</b> (<kbd>D</kbd>).
           <b>Bonnie</b> shows up in the <b>left doorway</b>: shut that door (<kbd>A</kbd>). He cuts the cameras and starts phasing through the shut door. Put the goggles on, watch him come through, and the moment he's through, <b>shock the doorway</b> (<kbd>Q</kbd>). Too early does nothing.</p>
-        <p><b>Power.</b> The doors, the PA and the shocks use power (the cameras and infrared are free). At 0% the doors open and nothing works until 6 PM. The goggles have their own battery, which charges while they're off.</p>
+        <p><b>Power.</b> Only the doors use power (the cameras, infrared, the PA and the shocks are free). At 0% the doors open and nothing works until 6 PM. The goggles have their own battery, which charges while they're off.</p>
       </div>
       <button id="btnHowtoClose" type="button" class="primary">Got it <kbd>Esc</kbd></button>
     </div>

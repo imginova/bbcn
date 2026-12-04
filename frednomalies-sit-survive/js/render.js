@@ -44,7 +44,7 @@ function renderGame() {
     $('btnDoor' + side).classList.toggle('on', G.doors[side]);
     $('stDoor' + side).textContent = G.doors[side] ? 'SHUT' : 'OPEN';
     $('btnDoor' + side).disabled = noPower && !G.doors[side];
-    $('btnShock' + side).disabled = noPower || G.power < SHOCK_COST;
+    $('btnShock' + side).disabled = noPower;
   }
   $('btnGoggles').classList.toggle('on', G.goggles);
   $('stGoggles').textContent = G.goggles ? 'ON' : G.battery < GOGGLE_MIN ? 'CHARGING' : 'OFF';
@@ -57,7 +57,7 @@ function renderGame() {
   $('btnInfrared').disabled = !camsOk;
   $('btnInfrared').classList.toggle('on', G.infrared);
   $('stInfrared').textContent = G.infrared ? 'ON' : 'OFF';
-  $('btnPA').disabled = !camsOk || !ROOMS[G.cam].guests || G.power < PA_COST;
+  $('btnPA').disabled = !camsOk || !ROOMS[G.cam].guests;
   $('note').textContent = G.msg || G.caption || warning() || (G.monitor
     ? 'Pick a camera. R reports what\'s wrong on it, I is infrared, X clears the room. Space puts it down.'
     : 'A / D doors · Q / E shock a doorway · G goggles · Space cameras');
