@@ -143,6 +143,7 @@ function updatePower(dt) {
   let drain = 0;
   if (G.doors.L) drain += DOOR_DRAIN;
   if (G.doors.R) drain += DOOR_DRAIN;
+  if (G.monitor) drain += MONITOR_DRAIN + (G.infrared ? INFRARED_DRAIN : 0);
   G.power -= drain * dt;
   if (G.power <= 0) powerOut();
 }
@@ -166,7 +167,8 @@ function toggleDoor(side) {
 // Shock a doorway: sparks fly, and an anomalee that has come through that door runs off.
 function shock(side) {
   if (!G || G.over || G.paused) return;
-  if (G.power <= 0) { sfx.refuse(); return say('No power for the shock.'); }
+  if (G.power < SHOCK_COST) { sfx.refuse(); return say('No power for the shock.'); }
+  G.power -= SHOCK_COST;
   G.sparks[side] = SHOCK_SHOW;
   sfx.zap(SIDE_PAN[side]);
   const m = G.majors.find(m => m.mode === 'you' && MAJOR[m.char].door === side && m.at === 'through');

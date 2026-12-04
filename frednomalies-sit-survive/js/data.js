@@ -133,8 +133,10 @@ const GOES_TEXT = { you: 'comes after YOU', guests: 'goes after the CUSTOMERS', 
 const DAYS = [
   {
     name: 'Monday', built: true, cast: ['fre', 'bon', 'chi'],
-    firstAt: 10, gap: [16, 26], stage1: 35, stage2: 25, maxAt: 2,
-    majors: ['fre', 'bon', 'chi'], majorFirst: 35, majorGap: [22, 34], majorMax: 1,
+    // Made easier on request ("just make day one easier"): it was firstAt 10, gap [16, 26], stage1 35,
+    // stage2 25, maxAt 2, majorFirst 35, majorGap [22, 34].
+    firstAt: 20, gap: [24, 34], stage1: 45, stage2: 35, maxAt: 1,
+    majors: ['fre', 'bon', 'chi'], majorFirst: 60, majorGap: [40, 55], majorMax: 1,
     crowd: 4,
     memo: 'Welcome to the day shift. Stay at your desk, watch the cameras, report anything wrong, and deal with whatever comes for you.',
   },

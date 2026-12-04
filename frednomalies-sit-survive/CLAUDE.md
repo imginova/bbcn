@@ -37,11 +37,11 @@ You sit in the office all day (9 AM to 6 PM, 25 s per hour, 3 min 45 s). The off
 | Tool | Keys | Cost |
 |---|---|---|
 | Doors | `A` / `D` | `DOOR_DRAIN` 0.5%/s each (was 0.9) |
-| Doorway shock | `Q` / `E` | free (on request: "remove the controlled shock and pa power drain"; it was 6%) |
+| Doorway shock | `Q` / `E` | `SHOCK_COST` 1% (it was 6%, then free, then 1% on request 2026-12-04) |
 | Goggles (heat view of the office; puts the monitor down) | `G` | own battery: `GOGGLE_DRAIN` 7%/s, `GOGGLE_CHARGE` 4%/s while off |
-| Cameras | `Space` / `S`, `1`–`6` | free (on request, 2026-12-03: "have less things take power"; it was 0.15%/s) |
-| Infrared camera setting | `I` | free (it was 0.35%/s more) |
-| PA: clear the area (customers leave the room on the camera for `PA_CLEAR_TIME` 10 s) | `X` | free (it was 8%) |
+| Cameras | `Space`, `1`–`6` | `MONITOR_DRAIN` 0.1%/s while up (it was 0.15, then free, then 0.1 on request 2026-12-04: "the cameras and infrared use some power") |
+| Infrared camera setting | `I` | `INFRARED_DRAIN` 0.15%/s more (it was 0.35, then free) |
+| PA: clear the area (customers leave the room on the camera for `PA_CLEAR_TIME` 10 s) | `X` | free (it was 8%; the owner wants "no power drain for evacuation") |
 | Report | `R`, then `Tab` switches ANOMALY / MAJOR, `1`–`6` pick | |
 
 **Keybinds** (on request, 2026-12-04: "add the ability to change keybinds"): the keys above are the defaults. The **Controls** button at the top opens a screen (`#keysPanel`, `renderKeysPanel` in `screens.js`) where you click an action and press its new key; picking a key another action has swaps the two. They're saved as `keys` (action -> `e.code`); `loadKeys` in `input.js` lays a saved set over the defaults, ignoring anything broken. Escape, Enter and the number keys can't be picked (they always close/pause, start a day, and pick cameras or report choices). Every `<kbd data-key="...">` on the page and every message that names a key shows the chosen key (`keyName`, `renderKeyLabels`). The old extra keys (S for the cameras, the arrow keys for the doors) went away with this: each action has one key.
@@ -78,7 +78,7 @@ Two doors (Bonnie left, Freddy right); strikes instead of FIRED for a normal ano
 
 ### Days and the custom night
 
-`DAYS` has six days; only Monday is `built`. The others show "coming soon" until the owner sends their cast. The title also shows a **Custom Night** tile ("coming soon", opens after Day 6) waiting for the owner's exclusives.
+`DAYS` has six days; only Monday is `built`. Monday was made easier on request (2026-12-04, "just make day one easier"): the first anomaly at 20 s (was 10), 24–34 s between them (was 16–26), only one out at a time (was 2), 45 s SUBTLE + 35 s OBVIOUS before a strike (was 35 + 25), and the first anomalee at 60 s, then 40–55 s apart (was 35, then 22–34). The anomalees' own timings in `MAJOR` didn't change. The others show "coming soon" until the owner sends their cast. The title also shows a **Custom Night** tile ("coming soon", opens after Day 6) waiting for the owner's exclusives.
 
 ## How the code is organized
 
