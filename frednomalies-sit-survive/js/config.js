@@ -42,5 +42,18 @@ const CONSUME_SPEED = 0.6;    // Consume (Chica's signature) gets the customers'
 const WEAKEN_TIME = 2.5;      // seconds of looking at the Chica anomalee on the infrared camera to weaken her
 const HUM_EVERY = 2.5;        // how often an OBVIOUS anomaly hums while you watch its camera
 
+// ---------- AI levels ----------
+// Each day gives every animatronic an AI level from 0 to 20 (`ai` in DAYS, data.js), going up day by
+// day (on request: "add ai level that will be increased every night to make it harder"). The higher
+// it is, the more often that animatronic's anomalies and anomalee show up, the less time you get to
+// report them, and the faster its anomalee walks. AI 1 plays exactly like the numbers in DAYS and
+// MAJOR; every level above that is AI_STEP (5%) faster, so AI 20 is almost twice as fast.
+// AI 0 means that animatronic doesn't do anything that day.
+// The time you get to shut a door or shock a doorway doesn't change: that's about how fast a person
+// can react, not about how hard the day is.
+const AI_MAX = 20;
+const AI_STEP = 0.05;
+const aiSpeed = level => 1 + (level - 1) * AI_STEP;
+
 // ---------- the scare ----------
 const SCARE_TIME = 1.6;       // how long a jumpscare shakes before the DEAD text shows

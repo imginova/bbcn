@@ -1,6 +1,6 @@
 /* =====================================================================
    data.js: WHAT is in the game: the rooms, the cast, the kinds of
-   anomaly, how each anomalee behaves, and the six days.
+   anomaly, how each anomalee behaves, and the five days.
 
    The rules (what happens when) are in game.js; this file is only the
    lists those rules read.
@@ -81,7 +81,8 @@ const KIND_IDS = Object.keys(KINDS);
 //   hurt        seconds in the guest rooms before it hurts someone (you're fired)...
 //   warn        ...and from this many seconds it's OBVIOUS (red eyes, a hum, static)
 //   wander      [shortest, longest] seconds it stays in one guest room before moving to the next
-//   route       the rooms it walks through on its way to you, ending at a door: door 'L' (left) or 'R'
+//   routes      the doors it can come to you through, 'L' (left) or 'R' (right), each with the rooms it
+//               walks through on the way. With two, it picks one at random each time it comes out
 //   step        seconds between rooms on that way
 //   window      seconds you have to shut the door once it's in the doorway
 //   phase       Bonnie: seconds per stage of phasing through the shut door (behind it, half through, through)
@@ -95,17 +96,19 @@ const KIND_IDS = Object.keys(KINDS);
 const MAJOR = {
   fre: {
     goes: 'both', start: 'laugh', afterReport: 'pa', guestRooms: ['dining', 'party'], arrive: 5, hurt: 40, warn: 22, wander: [12, 18],
-    route: ['backstage', 'party', 'east'], door: 'R', step: 5, window: 5, unseen: true,
+    routes: { R: ['backstage', 'party', 'east'] }, step: 5, window: 5, unseen: true,
     howTo: [
       'After the customers: report him on the MAJOR tab, then use the PA to clear the area he\'s in.',
       'After you: you can only see him with the goggles on. Listen for a rattle on the right, and shut the right door.',
     ],
   },
   bon: {
-    goes: 'you', start: 'twang', route: ['backstage', 'west'], door: 'L', step: 6, window: 4.5, phase: 2.5, shockWindow: 3,
+    // Either door (on request: "have bonnie be able to go to either door"): the West Hall to the left one,
+    // the East Hall to the right one.
+    goes: 'you', start: 'twang', routes: { L: ['backstage', 'west'], R: ['backstage', 'east'] }, step: 6, window: 4.5, phase: 2.5, shockWindow: 3,
     howTo: [
-      'Only after you, so never report him. When he\'s in the left doorway, shut the door.',
-      'He cuts the cameras and phases through the shut door. Goggles on, watch him come through, then shock the doorway.',
+      'Only after you, so never report him. He can come to either door: when he\'s in a doorway, shut that door.',
+      'He cuts the cameras and phases through the shut door. Goggles on, watch him come through, then shock that doorway.',
     ],
   },
   chi: {
@@ -118,7 +121,8 @@ const MAJOR = {
 };
 const GOES_TEXT = { you: 'comes after YOU', guests: 'goes after the CUSTOMERS', both: 'goes after the customers OR you' };
 
-// ---------- the six days ----------
+// ---------- the five days ----------
+// (There were six: Saturday was taken out on request, 2026-12-04, because the owner has a plan for it.)
 // One entry per day. `cast` are the animatronics that day. The rest is how hard the day is:
 //   firstAt      seconds into the shift before the first normal anomaly
 //   gap          [shortest, longest] seconds between new normal anomalies
@@ -129,7 +133,10 @@ const GOES_TEXT = { you: 'comes after YOU', guests: 'goes after the CUSTOMERS', 
 //   majorGap     [shortest, longest] seconds between anomalees coming out
 //   majorMax     the most anomalees out at once
 //   crowd        how many customers are in each guest room
-// Only `built` days can be played. The owner is making the cast for the other days.
+//   ai           each animatronic's AI level (0 to 20), higher every day: see "AI levels" in config.js.
+//                The days' gaps, report times and walking times above are what AI 1 plays like
+// Only `built` days can be played. The owner is making the cast for the other days; the AI levels for
+// Freddy, Bonnie and Chica are already set for them.
 const DAYS = [
   {
     name: 'Monday', built: true, cast: ['fre', 'bon', 'chi'],
@@ -137,14 +144,13 @@ const DAYS = [
     // stage2 25, maxAt 2, majorFirst 35, majorGap [22, 34].
     firstAt: 20, gap: [24, 34], stage1: 45, stage2: 35, maxAt: 1,
     majors: ['fre', 'bon', 'chi'], majorFirst: 60, majorGap: [40, 55], majorMax: 1,
-    crowd: 4,
+    crowd: 4, ai: { fre: 3, bon: 3, chi: 3 },
     memo: 'Welcome to the day shift. Stay at your desk, watch the cameras, report anything wrong, and deal with whatever comes for you.',
   },
-  { name: 'Tuesday' },
-  { name: 'Wednesday' },
-  { name: 'Thursday' },
-  { name: 'Friday' },
-  { name: 'Saturday' },
+  { name: 'Tuesday', ai: { fre: 5, bon: 5, chi: 4 } },
+  { name: 'Wednesday', ai: { fre: 7, bon: 7, chi: 6 } },
+  { name: 'Thursday', ai: { fre: 10, bon: 10, chi: 9 } },
+  { name: 'Friday', ai: { fre: 13, bon: 14, chi: 13 } },
 ];
 
 // Customers come in a few colors (the .cust-1 to .cust-4 classes in style.css), so a crowd looks mixed.

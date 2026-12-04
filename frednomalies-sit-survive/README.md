@@ -2,7 +2,7 @@
 
 The second version of [Freddnomalees](../freddnomalees/README.md), a daytime fan game in the style of Five Nights at Freddy's, drawn in ASCII art and played in the browser. This time there's no walking around: you stay at your desk all day. Watch the cameras and report anything wrong before the customers notice. The animatronics' **anomalees** have got out too: twisted copies that roam the building on their own. The ones after the customers you report; the ones after **you** you deal with yourself, with the doors, the doorway shocks and the goggles.
 
-There will be six days and a custom night with characters of its own. **Monday is playable now**; the owner is making the cast for the other days and for the custom night.
+There will be five days and a custom night with characters of its own. **Monday is playable now**; the owner is making the cast for the other days and for the custom night.
 
 > **A fan game.** Frednomalies: Sit & Survive is not affiliated with Scott Cawthon or Five Nights at Freddy's. The characters belong to their creator. The game is free and must stay free: no price, no ads, no donations. All the drawings and sounds were made from scratch.
 
@@ -22,7 +22,7 @@ The game is split into files by job. Every file starts with a comment that expla
 | `style.css` | How everything looks: colors (one per animatronic), fonts, layout, the green heat view |
 | `js/helpers.js` | Tiny tools: `$`, `store` (saving in the browser), `pick`, `rand`, `weightedPick` |
 | `js/config.js` | **The numbers to tweak**: how long a shift is, power costs, goggle battery, strikes |
-| `js/data.js` | The rooms, the cast and their anomalies, how each anomalee behaves, and the six days |
+| `js/data.js` | The rooms, the cast and their anomalies, how each anomalee behaves, and the five days |
 | `js/sound.js` | Every sound effect, made by code (there are no sound files) |
 | `js/art.js` | The ASCII pictures: Freddy, Bonnie and Chica (normal and twisted), Bonnie's pieces, customers, tables, the camera rooms and your office |
 | `js/game.js` | The rules: power, the doors and shocks, the goggles, the cameras and infrared, the PA, anomalies appearing and being reported, the anomalees moving around, the endings |
