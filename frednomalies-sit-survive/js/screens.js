@@ -1,6 +1,6 @@
 /* =====================================================================
    screens.js: switching between SCREENS, and filling in the ones
-   that aren't the shift itself: the title (with the six days and the
+   that aren't the shift itself: the title (with the days and the
    custom night), the shift notes before a day, pause, How to play,
    and the endings (DEAD, FIRED and 6 PM).
    ===================================================================== */
@@ -18,8 +18,8 @@ function show(name) {
 }
 
 // ---------- the title ----------
-// The six days: built ones can be played (with a gold ✓ once done); the rest are "coming soon". Then the
-// custom night, which opens after Day 6 and has characters of its own (the owner is making those).
+// The days: built ones can be played (with a gold ✓ once done); the rest are "coming soon". Then the
+// custom night, which opens after the last day and has characters of its own (the owner is making those).
 function buildTitle() {
   $('trio').innerHTML = CAST_IDS.map(id => iconHtml(id)).join('') +
     '<span class="arrow">&rarr;</span>' + CAST_IDS.map(id => iconHtml(id, true)).join('');
@@ -30,7 +30,7 @@ function buildTitle() {
       <b>Day ${i + 1} · ${d.name}${done}</b><span class="dim">${what}</span>${d.built ? '' : '<span class="soon-tag">coming soon</span>'}</button>`;
   });
   days.push(`<button type="button" class="day soon custom" disabled>
-    <b>Custom Night</b><span class="dim">Opens after Day 6, with characters you won't see anywhere else.</span><span class="soon-tag">coming soon</span></button>`);
+    <b>Custom Night</b><span class="dim">Opens after Day ${DAYS.length}, with characters you won't see anywhere else.</span><span class="soon-tag">coming soon</span></button>`);
   $('week').innerHTML = days.join('');
 }
 
@@ -47,7 +47,9 @@ function openMemo(i) {
     const kinds = CAST[id].kinds.map(k => k === CAST[id].signature ? `<b>${KINDS[k].name}</b> (signature)` : KINDS[k].name).join(', ');
     const major = D.majors.includes(id)
       ? `<br><span class="dim">Anomalee ${GOES_TEXT[MAJOR[id].goes]}. ${MAJOR[id].howTo.join(' ')}</span>` : '';
-    return `<li><b class="c-${id}">${CAST[id].name}</b>: ${kinds}.${major}</li>`;
+    // Its AI level today (see "AI levels" in config.js): higher every day.
+    const ai = D.ai?.[id] ?? 1;
+    return `<li><b class="c-${id}">${CAST[id].name}</b> <span class="dim">(AI ${ai})</span>: ${kinds}.${major}</li>`;
   }).join('');
   show('memo');
 }
@@ -88,7 +90,7 @@ function showScare(m) {
   scareTimer = setTimeout(() => {
     $('scareArt').classList.remove('shake');
     $('scareTitle').textContent = 'DEAD';
-    const M = MAJOR[m.char], side = M.door === 'L' ? 'left' : 'right';
+    const M = MAJOR[m.char], side = m.door === 'L' ? 'left' : 'right';
     $('scareMsg').textContent = m.at === 'through'
       ? `${CAST[m.char].name} came right through the shut ${side} door. Goggles on, and shock the doorway the moment he's through.`
       : M.unseen

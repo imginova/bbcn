@@ -24,8 +24,9 @@
    An ANOMALEE (a major anomaly) is one record in G.majors: a twisted copy of an animatronic that
    moves around on its own (the normal one stays on the stage). How each one behaves is MAJOR in
    data.js.
-     { char, mode, room, spot, t, stepT, arrived, hurtT, obvious, flagged, weak, weakT, at, routeI }
+     { char, mode, speed, room, spot, t, stepT, arrived, hurtT, obvious, flagged, weak, weakT, at, door, route, routeI }
        mode    'guests' (after the customers) or 'you'
+       speed   how much faster than normal it is, from its AI level today (aiSpeed in config.js)
        room    where it is now (null once it's at your door)
        stepT   seconds until its next move
        arrived (guests) it has reached the guest rooms
@@ -34,6 +35,8 @@
        weak    (guests) weakened by the infrared camera, so it can be reported (Chica)
        at      (you) null while walking, then 'door' (in the doorway), 'phase' (Bonnie coming through
                the shut door; `phaseStage` 0 or 1) and 'through' (he's in: shock him!)
+       door    (you) the door it's coming to, 'L' or 'R' (Bonnie picks one at random)
+       route   (you) the rooms it walks through to get to that door (MAJOR[char].routes[door])
        routeI  (you) how far along its route it is
    ===================================================================== */
 
@@ -82,6 +85,15 @@ const anomOf = c => G.anoms.find(a => a.char === c);
 const camsWork = () => !G.camsCut && G.power > 0;
 // Are there customers in this room right now? (Not if it has none, or the PA cleared it.)
 const crowdHere = room => ROOMS[room].guests && !((G.cleared[room] || 0) > G.t);
+// An animatronic's AI level today (0 to 20), and how much faster than normal that makes it.
+const aiLevel = c => G.D.ai?.[c] ?? 1;   // (a day without `ai` plays at AI 1)
+const aiFactor = c => aiSpeed(aiLevel(c));
+// The average speed-up of these animatronics, leaving out any at AI 0: how much sooner the next
+// anomaly (or anomalee) comes out.
+function aiAverage(ids) {
+  const on = ids.filter(c => aiLevel(c) > 0);
+  return on.length ? on.reduce((sum, c) => sum + aiFactor(c), 0) / on.length : 1;
+}
 function say(text, seconds = 3.5) { G.msg = text; G.msgT = seconds; }
 function caption(text, seconds = 1.5) { G.caption = text; G.captionT = seconds; }
 
@@ -171,9 +183,9 @@ function shock(side) {
   G.power -= SHOCK_COST;
   G.sparks[side] = SHOCK_SHOW;
   sfx.zap(SIDE_PAN[side]);
-  const m = G.majors.find(m => m.mode === 'you' && MAJOR[m.char].door === side && m.at === 'through');
+  const m = G.majors.find(m => m.mode === 'you' && m.door === side && m.at === 'through');
   if (m) { removeMajor(m); sfx.giveUp(); say(`ZAP! ${CAST[m.char].name} ran off, back into the dark.`); }
-  else if (G.majors.some(m => m.mode === 'you' && MAJOR[m.char].door === side && m.at === 'phase')) say('Too early: he isn\'t through the door yet.');
+  else if (G.majors.some(m => m.mode === 'you' && m.door === side && m.at === 'phase')) say('Too early: he isn\'t through the door yet.');
 }
 function updateGoggles(dt) {
   if (G.goggles) {
@@ -240,21 +252,22 @@ function updateAnoms(dt) {
   }
   if (G.t >= G.nextAnom) {
     if (G.anoms.length < G.D.maxAt) spawnAnom();
-    G.nextAnom = G.t + rand(...G.D.gap);
+    G.nextAnom = G.t + rand(...G.D.gap) / aiAverage(G.D.cast);
   }
   // Bonnie's pieces count as found once you've seen them on a camera.
   if (G.monitor && camsWork()) {
     for (const a of G.anoms) if (a.kind === 'dissect') for (const p of a.pieces) if (p.room === G.cam) p.found = true;
   }
 }
-// How long it stays SUBTLE, then OBVIOUS. Consume gets the customers' attention quicker.
+// How long it stays SUBTLE, then OBVIOUS. Consume gets the customers' attention quicker, and so does
+// an animatronic with a higher AI level.
 function anomTimes(a) {
-  const k = a.kind === 'consume' ? CONSUME_SPEED : 1;
+  const k = (a.kind === 'consume' ? CONSUME_SPEED : 1) / aiFactor(a.char);
   return [G.D.stage1 * k, G.D.stage2 * k];
 }
 // A new anomaly: someone without one gets one of their own kinds, somewhere it fits.
 function spawnAnom() {
-  const free = G.D.cast.filter(c => !anomOf(c));
+  const free = G.D.cast.filter(c => aiLevel(c) > 0 && !anomOf(c));
   if (!free.length) return;
   const c = pick(free), kind = pick(CAST[c].kinds);
   const a = { char: c, kind, t: 0, stage: 0, room: CAST[c].home[0], spot: null };
@@ -342,7 +355,7 @@ function reportMajor(c) {
 function updateMajors(dt) {
   if (G.t >= G.nextMajor) {
     if (G.majors.length < G.D.majorMax) spawnMajor();
-    G.nextMajor = G.t + rand(...G.D.majorGap);
+    G.nextMajor = G.t + rand(...G.D.majorGap) / aiAverage(G.D.majors);
   }
   for (const m of G.majors.slice()) {
     m.t += dt;
@@ -350,16 +363,18 @@ function updateMajors(dt) {
     if (G.over) return;
   }
 }
-// One comes out Backstage. A 'both' one flips a coin: the customers or you.
+// One comes out Backstage. A 'both' one flips a coin: the customers or you. One coming after you picks
+// one of its doors (Bonnie has two).
 function spawnMajor() {
-  const options = G.D.majors.filter(c => !G.majors.some(m => m.char === c));
+  const options = G.D.majors.filter(c => aiLevel(c) > 0 && !G.majors.some(m => m.char === c));
   if (!options.length || !hasFree('backstage')) return;
-  const c = pick(options), M = MAJOR[c];
+  const c = pick(options), M = MAJOR[c], speed = aiFactor(c);
   const mode = M.goes === 'both' ? (Math.random() < 0.5 ? 'guests' : 'you') : M.goes;
+  const door = mode === 'you' ? pick(Object.keys(M.routes)) : null;
   G.majors.push({
-    char: c, mode, room: 'backstage', spot: freeSpot('backstage'), t: 0,
-    stepT: mode === 'guests' ? M.arrive : M.step, arrived: false, hurtT: 0, obvious: false,
-    flagged: false, weak: false, weakT: 0, at: null, routeI: 0, rattleT: 0,
+    char: c, mode, speed, room: 'backstage', spot: freeSpot('backstage'), t: 0,
+    stepT: (mode === 'guests' ? M.arrive : M.step) / speed, arrived: false, hurtT: 0, obvious: false,
+    flagged: false, weak: false, weakT: 0, at: null, door, route: door && M.routes[door], routeI: 0, rattleT: 0,
   });
   sfx.emerge();
   sfx[M.start]();
@@ -382,19 +397,20 @@ function updateGuestMajor(m, dt) {
   const M = MAJOR[m.char];
   if (!m.arrived) {
     if ((m.stepT -= dt) <= 0) {
-      if (moveTo(m, pick(M.guestRooms.filter(hasFree)) || M.guestRooms[0])) { m.arrived = true; m.wanderT = rand(...M.wander); }
+      if (moveTo(m, pick(M.guestRooms.filter(hasFree)) || M.guestRooms[0])) { m.arrived = true; m.wanderT = rand(...M.wander) / m.speed; }
       else m.stepT = 1;   // nowhere free yet: try again in a second
     }
     return;
   }
   if (crowdHere(m.room)) m.hurtT += dt;
-  if (!m.obvious && m.hurtT >= M.warn) m.obvious = true;
-  if (m.hurtT >= M.hurt) return fired('hurt', m);
+  // A higher AI level gets to the customers quicker.
+  if (!m.obvious && m.hurtT >= M.warn / m.speed) m.obvious = true;
+  if (m.hurtT >= M.hurt / m.speed) return fired('hurt', m);
   // Not reported yet: every so often it moves on to another guest room.
   if (!m.flagged && (m.wanderT -= dt) <= 0) {
     const next = M.guestRooms.filter(r => r !== m.room && hasFree(r));
     if (next.length) moveTo(m, pick(next));
-    m.wanderT = rand(...M.wander);
+    m.wanderT = rand(...M.wander) / m.speed;
   }
   // Chica: looking at her on the infrared camera weakens her.
   if (M.weaken && !m.weak && G.monitor && G.infrared && camsWork() && G.cam === m.room) {
@@ -404,15 +420,15 @@ function updateGuestMajor(m, dt) {
 }
 // After you: it walks its route to one of your doors, then waits in the doorway.
 function updateHunter(m, dt) {
-  const M = MAJOR[m.char], pan = SIDE_PAN[M.door];
+  const M = MAJOR[m.char], pan = SIDE_PAN[m.door], side = m.door === 'L' ? 'left' : 'right';
   if (m.at == null) {
     if ((m.stepT -= dt) > 0) return;
     m.routeI++;
-    const near = m.routeI / M.route.length;
-    if (m.routeI < M.route.length) {
-      if (!moveTo(m, M.route[m.routeI])) { m.routeI--; m.stepT = 1; return; }
-      m.stepT = M.step;
-      if (M.unseen) { sfx.rattle(0.3 + 0.5 * near, pan); caption(`*rattle, rattle* (${M.door === 'L' ? 'left' : 'right'})`); }
+    const near = m.routeI / m.route.length;
+    if (m.routeI < m.route.length) {
+      if (!moveTo(m, m.route[m.routeI])) { m.routeI--; m.stepT = 1; return; }
+      m.stepT = M.step / m.speed;
+      if (M.unseen) { sfx.rattle(0.3 + 0.5 * near, pan); caption(`*rattle, rattle* (${side})`); }
       else sfx.stomp(0.3 + 0.4 * near, pan);
       return;
     }
@@ -425,19 +441,19 @@ function updateHunter(m, dt) {
   }
   if (m.at === 'door') {
     // Shut the door on him: the Freddy anomalee gives up and goes; Bonnie starts phasing through it.
-    if (G.doors[M.door]) {
+    if (G.doors[m.door]) {
       if (M.phase) return startPhase(m);
       removeMajor(m);
       sfx.giveUp();
-      return say(`Something gave up at the ${M.door === 'L' ? 'left' : 'right'} door and left.`);
+      return say(`Something gave up at the ${side} door and left.`);
     }
-    if (M.unseen && (m.rattleT -= dt) <= 0) { sfx.rattle(1, pan); caption(`*RATTLE RATTLE* (${M.door === 'L' ? 'left' : 'right'} doorway)`); m.rattleT = 1; }
+    if (M.unseen && (m.rattleT -= dt) <= 0) { sfx.rattle(1, pan); caption(`*RATTLE RATTLE* (${side} doorway)`); m.rattleT = 1; }
     if ((m.doorT -= dt) <= 0) die(m);
     return;
   }
   if (m.at === 'phase') {
     // Opening the door while he's phasing just lets him straight in.
-    if (!G.doors[M.door]) { m.at = 'through'; m.throughT = M.shockWindow; return; }
+    if (!G.doors[m.door]) { m.at = 'through'; m.throughT = M.shockWindow; return; }
     if ((m.phaseT -= dt) <= 0) {
       m.phaseStage++;
       if (m.phaseStage >= 2) { m.at = 'through'; m.throughT = M.shockWindow; }

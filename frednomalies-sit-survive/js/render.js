@@ -65,7 +65,11 @@ function renderGame() {
 // The most urgent thing you can SEE happening right now, for the line under the view (or nothing).
 function warning() {
   if (G.power <= 0) return 'The power is out. Hold on until 6 PM.';
-  if (G.camsCut) return G.goggles ? `Watch the left door. Shock it (${keyName('shockL')}) the moment he's through!` : `The cameras are dead. Something is at the left door... goggles on (${keyName('goggles')})?`;
+  if (G.camsCut) {
+    // Which door Bonnie is coming through (he can pick either).
+    const b = G.majors.find(m => m.at === 'phase' || m.at === 'through'), side = b && b.door === 'R' ? 'right' : 'left';
+    return G.goggles ? `Watch the ${side} door. Shock it (${keyName(side === 'left' ? 'shockL' : 'shockR')}) the moment he's through!` : `The cameras are dead. Something is at the ${side} door... goggles on (${keyName('goggles')})?`;
+  }
   if (G.majors.some(m => m.at === 'door' && !MAJOR[m.char].unseen)) return 'Something is IN THE DOORWAY. Shut the door!';
   return '';
 }
@@ -81,7 +85,7 @@ function officePicture() {
   if (ir) for (const row of g) for (const c of row) if (c.ch !== ' ') c.cls = c.cls === 'door-shut' ? 'ir-wall1' : 'ir-wall2';
   for (const m of G.majors) {
     if (m.mode !== 'you' || !m.at) continue;
-    const M = MAJOR[m.char], d = OFFICE_DOORS[M.door], S = SPRITES[m.char].twisted;
+    const M = MAJOR[m.char], d = OFFICE_DOORS[m.door], S = SPRITES[m.char].twisted;
     if (m.at === 'door') {
       if (M.unseen && !ir) continue;
       standAt(g, DOOR_FLOOR, d.middle, S, ir ? 'ir-hot' : `c-${m.char} glare`);
@@ -92,9 +96,9 @@ function officePicture() {
     if (!ir) continue;
     if (m.at === 'phase' && m.phaseStage === 0) {
       standAt(g, DOOR_FLOOR, d.middle, S, 'ir-cold');
-      drawDoorBars(g, M.door, 'ir-wall1', true);
+      drawDoorBars(g, m.door, 'ir-wall1', true);
     } else if (m.at === 'phase') standAt(g, DOOR_FLOOR, d.middle, S, 'ir-warm phantom');
-    else standAt(g, CAM_H - 2, d.middle + (M.door === 'L' ? 4 : -4), S, 'ir-hot');
+    else standAt(g, CAM_H - 2, d.middle + (m.door === 'L' ? 4 : -4), S, 'ir-hot');
   }
   for (const side of ['L', 'R']) if (G.sparks[side] > 0) drawSparks(g, side);
   return g;
