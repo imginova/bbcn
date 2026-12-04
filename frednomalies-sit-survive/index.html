@@ -27,7 +27,7 @@
     #scr-memo   the shift notes before a day
     #scr-game   the shift itself
     #scr-win    6 PM, the shift is over
-  plus #scare (DEAD or FIRED), #pause and #howto, which cover the view.
+  plus #scare (DEAD or FIRED), #pause, #howto and #keysPanel (Controls), which cover the view.
   =====================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +40,7 @@
     <span class="id">Frednomalies: Sit &amp; Survive · a fan game</span>
     <span class="top-buttons">
       <button id="btnHowto" type="button">How to play</button>
+      <button id="btnKeys" type="button">Controls</button>
       <button id="btnMute" type="button">Sound: on</button>
     </span>
   </div>
@@ -66,15 +67,15 @@
       <p class="sub" id="memoText"></p>
       <div class="trio" id="memoCast"></div>
       <ul class="rules">
-        <li><b>Watch the cameras</b> (<kbd>Space</kbd>, then <kbd>1</kbd>&ndash;<kbd>6</kbd>). See something wrong? Press <kbd>R</kbd> and report it on that camera.
+        <li><b>Watch the cameras</b> (<kbd data-key="monitor">Space</kbd>, then <kbd>1</kbd>&ndash;<kbd>6</kbd>). See something wrong? Press <kbd data-key="report">R</kbd> and report it on that camera.
           Wait too long and it gets <b>obvious</b> (red eyes, static, a hum), then a customer notices: a <b>strike</b>.</li>
         <li>Who can have which anomaly, and how to deal with each one's <b>anomalee</b>:</li>
         <li class="goes"><ul id="memoGoes"></ul></li>
-        <li>Anomalees going after the <b>customers</b> are reported on the <b>MAJOR</b> tab of the report panel (<kbd>Tab</kbd>): pick who's acting up.
-          If one hurts a customer, you're <b>fired</b>. The <b>PA</b> (<kbd>X</kbd>) clears the customers out of a room for a while.</li>
-        <li>Anomalees coming after <b>you</b> are never reported: shut the doors (<kbd>A</kbd> <kbd>D</kbd>), shock the doorways (<kbd>Q</kbd> <kbd>E</kbd>)
-          and use the <b>goggles</b> (<kbd>G</kbd>) to see what you can't see.</li>
-        <li>The camera's <b>infrared</b> setting (<kbd>I</kbd>) shows heat: phantoms only show up on it.</li>
+        <li>Anomalees going after the <b>customers</b> are reported on the <b>MAJOR</b> tab of the report panel (<kbd data-key="tab">Tab</kbd>): pick who's acting up.
+          If one hurts a customer, you're <b>fired</b>. The <b>PA</b> (<kbd data-key="pa">X</kbd>) clears the customers out of a room for a while.</li>
+        <li>Anomalees coming after <b>you</b> are never reported: shut the doors (<kbd data-key="doorL">A</kbd> <kbd data-key="doorR">D</kbd>), shock the doorways (<kbd data-key="shockL">Q</kbd> <kbd data-key="shockR">E</kbd>)
+          and use the <b>goggles</b> (<kbd data-key="goggles">G</kbd>) to see what you can't see.</li>
+        <li>The camera's <b>infrared</b> setting (<kbd data-key="infrared">I</kbd>) shows heat: phantoms only show up on it.</li>
         <li>Only the doors use <b>power</b>. Everything else is free, and the goggles have their own battery.</li>
         <li>A wrong report is a <b>strike</b> too. Three strikes and you're fired. Make it to <b>6 PM</b>.</li>
       </ul>
@@ -108,7 +109,7 @@
           <p class="eyebrow">Report in the <b id="reportWhere">ROOM</b></p>
           <div class="report-tabs" role="tablist">
             <button type="button" id="tabAnomaly" role="tab" aria-selected="true">Anomaly</button>
-            <button type="button" id="tabMajor" role="tab" aria-selected="false">Major <kbd>Tab</kbd></button>
+            <button type="button" id="tabMajor" role="tab" aria-selected="false">Major <kbd data-key="tab">Tab</kbd></button>
           </div>
           <div class="report-list" id="repAnomaly">
             <button type="button" data-kind="missing" id="rep-missing"><b>1 · Disappear</b><span>Someone isn't in their spot.</span></button>
@@ -126,7 +127,7 @@
         <div class="overlay" id="pause" hidden>
           <h2>PAUSED</h2>
           <p class="sub">The restaurant waits for you. (It shouldn't, but it does.)</p>
-          <div class="menu"><button id="btnResume" type="button" class="primary">Resume <kbd>P</kbd></button><button id="btnQuit" type="button">Quit to title</button></div>
+          <div class="menu"><button id="btnResume" type="button" class="primary">Resume <kbd data-key="pause">P</kbd></button><button id="btnQuit" type="button">Quit to title</button></div>
         </div>
         <!-- DEAD or FIRED. -->
         <div class="overlay" id="scare" hidden>
@@ -141,18 +142,18 @@
       </div>
       <p class="note" id="note"></p>
       <div class="controls">
-        <button id="btnDoorL" type="button"><span>Left door<kbd>A</kbd></span><span class="state" id="stDoorL">OPEN</span></button>
-        <button id="btnShockL" type="button"><span>Shock left<kbd>Q</kbd></span><span class="state">THE DOORWAY</span></button>
-        <button id="btnMonitor" type="button"><span>Cameras<kbd>Space</kbd></span><span class="state" id="stMonitor">DOWN</span></button>
-        <button id="btnShockR" type="button"><span>Shock right<kbd>E</kbd></span><span class="state">THE DOORWAY</span></button>
-        <button id="btnDoorR" type="button"><span>Right door<kbd>D</kbd></span><span class="state" id="stDoorR">OPEN</span></button>
-        <button id="btnGoggles" type="button"><span>Goggles<kbd>G</kbd></span><span class="state" id="stGoggles">OFF</span></button>
-        <button id="btnReport" type="button"><span>Report<kbd>R</kbd></span><span class="state">THIS CAMERA</span></button>
-        <button id="btnInfrared" type="button"><span>Infrared<kbd>I</kbd></span><span class="state" id="stInfrared">OFF</span></button>
-        <button id="btnPA" type="button"><span>PA: clear area<kbd>X</kbd></span><span class="state">THIS CAMERA</span></button>
-        <button id="btnPause" type="button"><span>Pause<kbd>P</kbd></span><span class="state">&nbsp;</span></button>
+        <button id="btnDoorL" type="button"><span>Left door<kbd data-key="doorL">A</kbd></span><span class="state" id="stDoorL">OPEN</span></button>
+        <button id="btnShockL" type="button"><span>Shock left<kbd data-key="shockL">Q</kbd></span><span class="state">THE DOORWAY</span></button>
+        <button id="btnMonitor" type="button"><span>Cameras<kbd data-key="monitor">Space</kbd></span><span class="state" id="stMonitor">DOWN</span></button>
+        <button id="btnShockR" type="button"><span>Shock right<kbd data-key="shockR">E</kbd></span><span class="state">THE DOORWAY</span></button>
+        <button id="btnDoorR" type="button"><span>Right door<kbd data-key="doorR">D</kbd></span><span class="state" id="stDoorR">OPEN</span></button>
+        <button id="btnGoggles" type="button"><span>Goggles<kbd data-key="goggles">G</kbd></span><span class="state" id="stGoggles">OFF</span></button>
+        <button id="btnReport" type="button"><span>Report<kbd data-key="report">R</kbd></span><span class="state">THIS CAMERA</span></button>
+        <button id="btnInfrared" type="button"><span>Infrared<kbd data-key="infrared">I</kbd></span><span class="state" id="stInfrared">OFF</span></button>
+        <button id="btnPA" type="button"><span>PA: clear area<kbd data-key="pa">X</kbd></span><span class="state">THIS CAMERA</span></button>
+        <button id="btnPause" type="button"><span>Pause<kbd data-key="pause">P</kbd></span><span class="state">&nbsp;</span></button>
       </div>
-      <p class="keys hint">A / D doors · Q / E shock · G goggles · Space cameras (1&ndash;6 pick one) · on a camera: R report, I infrared, X PA · in the report: Tab switches, 1&ndash;6 pick · P pause · M sound</p>
+      <p class="keys hint"><kbd data-key="doorL">A</kbd> <kbd data-key="doorR">D</kbd> doors · <kbd data-key="shockL">Q</kbd> <kbd data-key="shockR">E</kbd> shock · <kbd data-key="goggles">G</kbd> goggles · <kbd data-key="monitor">Space</kbd> cameras (1&ndash;6 pick one) · on a camera: <kbd data-key="report">R</kbd> report, <kbd data-key="infrared">I</kbd> infrared, <kbd data-key="pa">X</kbd> PA · in the report: <kbd data-key="tab">Tab</kbd> switches, 1&ndash;6 pick · <kbd data-key="pause">P</kbd> pause · <kbd data-key="mute">M</kbd> sound · keys can be changed in Controls</p>
     </section>
 
     <!-- 6 PM: the shift is over. -->
@@ -169,16 +170,25 @@
       <h2>HOW TO PLAY</h2>
       <div class="howto-text">
         <p>It's the <b>day shift</b> at Freddy's, and you stay at your desk all day. Make it to <b>6 PM</b>.</p>
-        <p><b>Normal anomalies.</b> Press <kbd>Space</kbd> for the cameras (<kbd>1</kbd>&ndash;<kbd>6</kbd> pick one) and learn what each room normally looks like. Someone can <b>Disappear</b> from their spot, <b>Move</b> somewhere else, have a <b>Clone</b>, be a <b>Phantom</b> (only on the infrared setting, <kbd>I</kbd>), get <b>Dissected</b> (Bonnie falls into 3 pieces in 3 rooms: find all 3 on the cameras before you report it) or <b>Consume</b> (Chica eats the pizza off the kids' plates; this one gets noticed quicker). Press <kbd>R</kbd> on the camera and pick what's wrong. Right: it's back to normal. Wrong, or too slow: a <b>strike</b>. Three strikes and you're fired.</p>
+        <p><b>Normal anomalies.</b> Press <kbd data-key="monitor">Space</kbd> for the cameras (<kbd>1</kbd>&ndash;<kbd>6</kbd> pick one) and learn what each room normally looks like. Someone can <b>Disappear</b> from their spot, <b>Move</b> somewhere else, have a <b>Clone</b>, be a <b>Phantom</b> (only on the infrared setting, <kbd data-key="infrared">I</kbd>), get <b>Dissected</b> (Bonnie falls into 3 pieces in 3 rooms: find all 3 on the cameras before you report it) or <b>Consume</b> (Chica eats the pizza off the kids' plates; this one gets noticed quicker). Press <kbd data-key="report">R</kbd> on the camera and pick what's wrong. Right: it's back to normal. Wrong, or too slow: a <b>strike</b>. Three strikes and you're fired.</p>
         <p><b>Anomalees.</b> Each animatronic also has an anomalee: a twisted copy that comes out Backstage and moves around on its own while the normal one stays on the stage.</p>
-        <p><b>After the customers?</b> Report it on the <b>MAJOR</b> tab of the report panel (<kbd>Tab</kbd>) by picking who's acting up. If one hurts a customer, you're fired. The <b>PA</b> (<kbd>X</kbd>) clears the customers out of the room on the camera for a while (nobody gets hurt while they're gone).
+        <p><b>After the customers?</b> Report it on the <b>MAJOR</b> tab of the report panel (<kbd data-key="tab">Tab</kbd>) by picking who's acting up. If one hurts a customer, you're fired. The <b>PA</b> (<kbd data-key="pa">X</kbd>) clears the customers out of the room on the camera for a while (nobody gets hurt while they're gone).
           <b>Freddy</b>: report him, then use the PA to clear the area he's in. <b>Chica</b>: too strong to just report; look at her on the infrared setting until she's weakened, then report her.</p>
         <p><b>After you?</b> It isn't hurting business, so never report it: deal with it yourself.
-          <b>Freddy</b> can only be seen with the <b>goggles</b> (<kbd>G</kbd>): listen for a rattle on the right and shut the <b>right door</b> (<kbd>D</kbd>).
-          <b>Bonnie</b> shows up in the <b>left doorway</b>: shut that door (<kbd>A</kbd>). He cuts the cameras and starts phasing through the shut door. Put the goggles on, watch him come through, and the moment he's through, <b>shock the doorway</b> (<kbd>Q</kbd>). Too early does nothing.</p>
+          <b>Freddy</b> can only be seen with the <b>goggles</b> (<kbd data-key="goggles">G</kbd>): listen for a rattle on the right and shut the <b>right door</b> (<kbd data-key="doorR">D</kbd>).
+          <b>Bonnie</b> shows up in the <b>left doorway</b>: shut that door (<kbd data-key="doorL">A</kbd>). He cuts the cameras and starts phasing through the shut door. Put the goggles on, watch him come through, and the moment he's through, <b>shock the doorway</b> (<kbd data-key="shockL">Q</kbd>). Too early does nothing.</p>
         <p><b>Power.</b> Only the doors use power (the cameras, infrared, the PA and the shocks are free). At 0% the doors open and nothing works until 6 PM. The goggles have their own battery, which charges while they're off.</p>
       </div>
       <button id="btnHowtoClose" type="button" class="primary">Got it <kbd>Esc</kbd></button>
+    </div>
+
+    <!-- Controls: change which key does what (screens.js, renderKeysPanel; input.js keeps the keys). -->
+    <div class="overlay" id="keysPanel" hidden>
+      <h2>CONTROLS</h2>
+      <p class="sub" id="keysNote">Click a control, then press the key you want for it.</p>
+      <div class="keys-list" id="keysList"></div>
+      <p class="keys">The number keys always pick a camera (or a choice on the report panel), and Esc always pauses and closes things.</p>
+      <div class="menu"><button id="btnKeysClose" type="button" class="primary">Done <kbd>Esc</kbd></button><button id="btnKeysReset" type="button">Reset to defaults</button></div>
     </div>
   </main>
 </div>
