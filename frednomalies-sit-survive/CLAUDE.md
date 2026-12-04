@@ -36,11 +36,11 @@ You sit in the office all day (9 AM to 6 PM, 25 s per hour, 3 min 45 s). The off
 
 | Tool | Keys | Cost |
 |---|---|---|
-| Doors | `A` / `D` | `DOOR_DRAIN` 0.9%/s each |
+| Doors | `A` / `D` | `DOOR_DRAIN` 0.5%/s each (was 0.9) |
 | Doorway shock | `Q` / `E` | `SHOCK_COST` 6% |
 | Goggles (heat view of the office; puts the monitor down) | `G` | own battery: `GOGGLE_DRAIN` 7%/s, `GOGGLE_CHARGE` 4%/s while off |
-| Cameras | `Space` / `S`, `1`–`6` | `MONITOR_DRAIN` 0.15%/s |
-| Infrared camera setting | `I` | `INFRARED_DRAIN` 0.35%/s more |
+| Cameras | `Space` / `S`, `1`–`6` | free (on request, 2026-12-03: "have less things take power"; it was 0.15%/s) |
+| Infrared camera setting | `I` | free (it was 0.35%/s more) |
 | PA: clear the area (customers leave the room on the camera for `PA_CLEAR_TIME` 10 s) | `X` | `PA_COST` 8% |
 | Report | `R`, then `Tab` switches ANOMALY / MAJOR, `1`–`6` pick | |
 

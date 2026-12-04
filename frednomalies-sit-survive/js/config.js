@@ -14,12 +14,11 @@ const CLOSE_HOUR = 18;        // ...and ends at 6 PM (18:00), when the restauran
 const HOUR_SECONDS = 25;      // real seconds per in-game hour, so a whole shift takes 9 x 25 = 225 s (3 min 45 s)
 
 // ---------- power ----------
-// The doors, the cameras, the infrared setting, the PA and the shocks all run on power, which starts
-// every day at 100%. At 0% everything in the office switches off (the doors open) until 6 PM.
+// Only the doors, the PA and the shocks run on power, which starts every day at 100%. The cameras and their
+// infrared setting are free (on request: "have less things take power", because a whole day of watching
+// the cameras used to eat most of it). At 0% everything in the office switches off (the doors open) until 6 PM.
 const POWER_MAX = 100;
-const DOOR_DRAIN = 0.9;       // % per second for EACH shut door
-const MONITOR_DRAIN = 0.15;   // % per second while the camera monitor is up
-const INFRARED_DRAIN = 0.35;  // % per second more while the camera is on its infrared setting
+const DOOR_DRAIN = 0.5;       // % per second for EACH shut door (it was 0.9; lowered with the free cameras)
 const PA_COST = 8;            // % per "clear the area" broadcast
 const PA_CLEAR_TIME = 10;     // the customers stay out of a cleared room this long
 const SHOCK_COST = 6;         // % per doorway shock
