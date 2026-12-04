@@ -199,25 +199,73 @@ const SPRITES = {
     icon: [' \\|/ ', '(O O)', '(>=<)'],
     twistedIcon: [' \\#/ ', '(@ @)', '(VVV)'],
   },
+  fox: {
+    // Foxy: pointy ears, an eye patch [=], a long snout, and his hook (J).
+    body: art(String.raw`
+  /\       /\
+ /  \_____/  \
+|   O    [=]  |
+|     (_)     |
+ \  |'''''|  /
+  '.|_____|.'
+   _/|   |\_
+  J  |___|  |
+     |   |
+    _|   |_`),
+    twisted: art(String.raw`
+  /\       /
+ /# \_____/  \
+|   @    [@]  |
+|  VVVVVVVVV  |
+ \ |^^^^^^^| /
+  '.|_#___|.'
+   _/|  #|\_
+  J  |___|  /
+     | # |
+    _/   \_`),
+    icon: ['/\\_/\\', '(O[=)', ' |w| '],
+    twistedIcon: ['/\\_/ ', '(@[@)', '|VVV|'],
+  },
 };
 
-// Accent colors for the drawings. Normal eyes are blue, pink or violet; red eyes always mean trouble.
+// Accent colors for the drawings. Normal eyes are blue, pink, violet or gold; red eyes always mean trouble.
+const EYE_COLOR = { fre: 'b', bon: 'p', chi: 'v', fox: 'k' };
 tint(SPRITES.fre.body, 'O', 'b'); region(SPRITES.fre.body, 0, 1, 'x'); region(SPRITES.fre.body, 6, 6, 'x', 5, 7);
 tint(SPRITES.bon.body, 'O', 'p'); region(SPRITES.bon.body, 7, 7, 'x', 5, 7); region(SPRITES.bon.body, 9, 9, 'k', 4, 10);
 tint(SPRITES.chi.body, 'O', 'v'); region(SPRITES.chi.body, 3, 3, 'o', 4, 8); region(SPRITES.chi.body, 5, 6, 'w', 4, 8); region(SPRITES.chi.body, 7, 7, 'p', 11, 13);
+tint(SPRITES.fox.body, 'O', 'k'); tint(SPRITES.fox.body, '[=]', 'x'); tint(SPRITES.fox.body, 'J', 'w');
 // Twisted: red eyes, white teeth, burnt holes (#), and the same hats and bow ties.
 for (const id of Object.keys(SPRITES)) {
   const s = SPRITES[id];
   tint(s.twisted, '@', 'r'); tint(s.twisted, 'V^', 'w'); tint(s.twisted, '#', 'd');
-  tint(s.icon, 'O', id === 'fre' ? 'b' : id === 'bon' ? 'p' : 'v');
+  tint(s.icon, 'O', EYE_COLOR[id]);
   tint(s.twistedIcon, '@', 'r'); tint(s.twistedIcon, 'V', 'w'); tint(s.twistedIcon, '#', 'd');
   s.tell = withTellEyes(s.body);
 }
 region(SPRITES.fre.twisted, 0, 1, 'x'); region(SPRITES.fre.twisted, 7, 7, 'x', 4, 6);
 region(SPRITES.bon.twisted, 7, 7, 'x', 5, 7); region(SPRITES.bon.twisted, 9, 9, 'k', 4, 8);
 region(SPRITES.chi.twisted, 3, 4, 'w', 3, 9); tint(SPRITES.chi.twisted, '<>', 'o');
+tint(SPRITES.fox.twisted, '[]', 'x'); tint(SPRITES.fox.twisted, 'J', 'w');
 // Missing, but OBVIOUS: only a pair of red eyes hanging where they should be standing.
 const EMPTY_EYES = tint(['@     @'], '@', 'r');
+
+// "Only on camera": on its camera the picture of it breaks up. Its eyes shrink to pin-pricks (.), and
+// some of its rows slide sideways, like a bad video signal. `shifts` says how far each row slides
+// (a list of column offsets, one per row). In person it looks completely normal.
+function glitchedBody(id) {
+  const out = SPRITES[id].body.map(text => text.replace(/O/g, '.'));
+  out.accent = SPRITES[id].body.accent;
+  return out;
+}
+// Like standAt, but each row is stamped `shifts[i]` columns further right (negative: further left).
+function standShifted(g, bottom, center, lines, cls, shifts) {
+  const w = Math.max(...lines.map(l => l.length)), top = bottom - lines.length + 1, left = center - Math.floor(w / 2);
+  lines.forEach((text, i) => {
+    const one = [text];
+    one.accent = [(lines.accent || [])[i] || ''];
+    stamp(g, top + i, left + (shifts[i] || 0), one, cls);
+  });
+}
 
 // A character's little face as HTML (menus and end screens). `twisted` picks the anomalee face.
 const accentText = (text, mask = '') => Array.from(text).map((ch, k) =>
@@ -285,7 +333,20 @@ function diningGrid() {
   for (let r = 11; r <= 14; r++) write(g, r, 1, (r % 2 ? '.:' : ':.').repeat(29), 'floor');
   return g;
 }
-const ROOM_GRIDS = { stage: stageGrid, dining: diningGrid };
+// The empty Pirate Cove: Foxy's little stage between purple starry curtains, and the famous sign.
+function coveGrid() {
+  const g = blank(CAM_W, CAM_H);
+  border(g);
+  write(g, 1, 1, '~'.repeat(58), 'cove-curtain');
+  write(g, 2, 1, ' *  .  '.repeat(9).slice(0, 58), 'cove-curtain');
+  for (let r = 3; r <= 11; r++) { write(g, r, 1, ')|)|', 'cove-curtain'); write(g, r, 55, '|(|(', 'cove-curtain'); }
+  write(g, 1, 17, ' ~ P I R A T E   C O V E ~ ', 'sign');
+  write(g, 12, 1, '='.repeat(58), 'stage-edge');
+  write(g, 12, 18, '[ SORRY! OUT OF ORDER ]', 'sign');
+  for (let r = 13; r <= 14; r++) write(g, r, 1, (r % 2 ? '. ' : ' .').repeat(29), 'floor');
+  return g;
+}
+const ROOM_GRIDS = { stage: stageGrid, dining: diningGrid, cove: coveGrid };
 // Where the dining tables go on camera: [top row, left column]. They're drawn in front of everyone.
 const CAM_TABLES = { dining: [[12, 1], [12, 22], [12, 43]] };
 

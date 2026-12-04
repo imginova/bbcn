@@ -96,6 +96,23 @@ const sfx = {
     this.noise(0.15, { vol: 0.25 * vol, freq: 180 });
     this.tone(900, 0.08, { type: 'square', vol: 0.03 * vol, delay: 0.05 });
   },
+  // Each character's sound when it sets off after you:
+  // Freddy: a deep, slow "ho, ho, ho" laugh.
+  laugh() { [0, 0.35, 0.7].forEach(d => this.tone(110, 0.3, { type: 'sawtooth', vol: 0.12, slide: 80, delay: d })); },
+  // Bonnie: one out-of-tune guitar twang.
+  twang() { this.tone(196, 0.9, { type: 'sawtooth', vol: 0.1, slide: 185 }); this.tone(294, 0.7, { type: 'square', vol: 0.04, slide: 280 }); },
+  // Chica: pots and pans clattering. `pan` -1 left to 1 right.
+  clatter(vol = 1, pan = 0) {
+    for (let i = 0; i < 4; i++) {
+      this.noise(0.1, { vol: 0.2 * vol, freq: rand(2500, 5000), q: 8, pan, delay: i * 0.09 });
+      this.tone(rand(1200, 2400), 0.12, { type: 'square', vol: 0.03 * vol, pan, delay: i * 0.09 });
+    }
+  },
+  // Foxy: fast running footsteps getting closer.
+  run() { for (let i = 0; i < 8; i++) this.noise(0.06, { vol: 0.08 + i * 0.03, freq: 250, q: 2, delay: i * 0.13 }); },
+  // Room controls: a big switch clunking the lights off (or on), and a heavy lock bolting.
+  lights(on) { this.noise(0.08, { vol: 0.2, freq: 900 }); this.tone(on ? 120 : 240, 0.4, { type: 'sawtooth', vol: 0.05, slide: on ? 240 : 60 }); },
+  lock() { this.noise(0.1, { vol: 0.3, freq: 400 }); this.tone(180, 0.12, { type: 'square', vol: 0.08, delay: 0.1 }); this.noise(0.1, { vol: 0.25, freq: 300, delay: 0.2 }); },
   // Banging on the shut office door.
   bang() { this.noise(0.25, { vol: 0.45, freq: 120, q: 0.8 }); this.tone(55, 0.3, { type: 'square', vol: 0.12 }); },
   // It gave up at the door: footsteps walking away, quieter each time.
