@@ -143,7 +143,6 @@ function updatePower(dt) {
   let drain = 0;
   if (G.doors.L) drain += DOOR_DRAIN;
   if (G.doors.R) drain += DOOR_DRAIN;
-  if (G.monitor) drain += MONITOR_DRAIN + (G.infrared ? INFRARED_DRAIN : 0);
   G.power -= drain * dt;
   if (G.power <= 0) powerOut();
 }
