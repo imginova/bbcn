@@ -76,7 +76,7 @@
         <li>Anomalees coming after <b>you</b> are never reported: shut the doors (<kbd data-key="doorL">A</kbd> <kbd data-key="doorR">D</kbd>), shock the doorways (<kbd data-key="shockL">Q</kbd> <kbd data-key="shockR">E</kbd>)
           and use the <b>goggles</b> (<kbd data-key="goggles">G</kbd>) to see what you can't see.</li>
         <li>The camera's <b>infrared</b> setting (<kbd data-key="infrared">I</kbd>) shows heat: phantoms only show up on it.</li>
-        <li>Only the doors use <b>power</b>. Everything else is free, and the goggles have their own battery.</li>
+        <li>The doors use the most <b>power</b>, the cameras a little (more on infrared) and each shock 1%. The PA is free, and the goggles have their own battery.</li>
         <li>A wrong report is a <b>strike</b> too. Three strikes and you're fired. Make it to <b>6 PM</b>.</li>
       </ul>
       <div class="menu">
@@ -143,9 +143,9 @@
       <p class="note" id="note"></p>
       <div class="controls">
         <button id="btnDoorL" type="button"><span>Left door<kbd data-key="doorL">A</kbd></span><span class="state" id="stDoorL">OPEN</span></button>
-        <button id="btnShockL" type="button"><span>Shock left<kbd data-key="shockL">Q</kbd></span><span class="state">THE DOORWAY</span></button>
+        <button id="btnShockL" type="button"><span>Shock left<kbd data-key="shockL">Q</kbd></span><span class="state">-1% POWER</span></button>
         <button id="btnMonitor" type="button"><span>Cameras<kbd data-key="monitor">Space</kbd></span><span class="state" id="stMonitor">DOWN</span></button>
-        <button id="btnShockR" type="button"><span>Shock right<kbd data-key="shockR">E</kbd></span><span class="state">THE DOORWAY</span></button>
+        <button id="btnShockR" type="button"><span>Shock right<kbd data-key="shockR">E</kbd></span><span class="state">-1% POWER</span></button>
         <button id="btnDoorR" type="button"><span>Right door<kbd data-key="doorR">D</kbd></span><span class="state" id="stDoorR">OPEN</span></button>
         <button id="btnGoggles" type="button"><span>Goggles<kbd data-key="goggles">G</kbd></span><span class="state" id="stGoggles">OFF</span></button>
         <button id="btnReport" type="button"><span>Report<kbd data-key="report">R</kbd></span><span class="state">THIS CAMERA</span></button>
@@ -177,7 +177,7 @@
         <p><b>After you?</b> It isn't hurting business, so never report it: deal with it yourself.
           <b>Freddy</b> can only be seen with the <b>goggles</b> (<kbd data-key="goggles">G</kbd>): listen for a rattle on the right and shut the <b>right door</b> (<kbd data-key="doorR">D</kbd>).
           <b>Bonnie</b> shows up in the <b>left doorway</b>: shut that door (<kbd data-key="doorL">A</kbd>). He cuts the cameras and starts phasing through the shut door. Put the goggles on, watch him come through, and the moment he's through, <b>shock the doorway</b> (<kbd data-key="shockL">Q</kbd>). Too early does nothing.</p>
-        <p><b>Power.</b> Only the doors use power (the cameras, infrared, the PA and the shocks are free). At 0% the doors open and nothing works until 6 PM. The goggles have their own battery, which charges while they're off.</p>
+        <p><b>Power.</b> Each shut door uses the most. The cameras use a little while they're up (more on the infrared setting), each shock costs 1%, and the PA is free. At 0% the doors open and nothing works until 6 PM. The goggles have their own battery, which charges while they're off.</p>
       </div>
       <button id="btnHowtoClose" type="button" class="primary">Got it <kbd>Esc</kbd></button>
     </div>
