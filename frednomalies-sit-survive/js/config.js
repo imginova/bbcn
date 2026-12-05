@@ -10,15 +10,15 @@
 
 // ---------- the shift ----------
 const OPEN_HOUR = 9;          // the shift starts at 9 AM...
-const CLOSE_HOUR = 18;        // ...and ends at 6 PM (18:00), when the restaurant closes
-const HOUR_SECONDS = 25;      // real seconds per in-game hour, so a whole shift takes 9 x 25 = 225 s (3 min 45 s)
+const CLOSE_HOUR = 17;        // ...and ends at 5 PM (17:00), when the restaurant closes (it was 6 PM; changed on request)
+const HOUR_SECONDS = 25;      // real seconds per in-game hour, so a whole shift takes 8 x 25 = 200 s (3 min 20 s)
 
 // ---------- power ----------
 // Power starts every day at 100%. The doors use the most, the cameras a little, and each doorway shock a
 // tiny bit. The PA is free. (History, on request: the cameras, then the shocks and the PA, were made free
 // because a whole day used to eat all the power; then "the cameras and infrared use some power and maybe
 // 1% per shock but no power drain for evacuation", with smaller costs than before.)
-// At 0% everything in the office switches off (the doors open) until 6 PM.
+// At 0% everything in the office switches off (the doors open) until 5 PM.
 const POWER_MAX = 100;
 const DOOR_DRAIN = 0.5;       // % per second for EACH shut door (it was 0.9)
 const MONITOR_DRAIN = 0.1;    // % per second while the camera monitor is up (it was 0.15 before it went free)

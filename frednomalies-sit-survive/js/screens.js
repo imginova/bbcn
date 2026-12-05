@@ -2,7 +2,7 @@
    screens.js: switching between SCREENS, and filling in the ones
    that aren't the shift itself: the title (with the days and the
    custom night), the shift notes before a day, pause, How to play,
-   and the endings (DEAD, FIRED and 6 PM).
+   and the endings (DEAD, FIRED and 5 PM).
    ===================================================================== */
 
 // Which screen is showing: 'title', 'memo', 'game' or 'win'. (Not called `screen`, because the browser
@@ -125,11 +125,11 @@ function grid(lines) {
   return g;
 }
 
-// 6 PM: the shift is over.
+// 5 PM: the shift is over.
 function showWin() {
   const next = DAYS[G.day + 1];
   $('winTitle').textContent = `${G.D.name.toUpperCase()} IS DONE`;
-  $('winText').textContent = `6:00 PM. The doors are locked and you're still employed. You reported ${G.reported} thing${G.reported === 1 ? '' : 's'} with ${G.strikes} strike${G.strikes === 1 ? '' : 's'}.`;
+  $('winText').textContent = `${CLOSE_HOUR - 12}:00 PM. The doors are locked and you're still employed. You reported ${G.reported} thing${G.reported === 1 ? '' : 's'} with ${G.strikes} strike${G.strikes === 1 ? '' : 's'}.`;
   $('winNext').textContent = !next ? 'That was the last day. The custom night is next.'
     : next.built ? `Tomorrow is ${next.name}.` : `Next up: ${next.name}. That day is coming soon.`;
   $('btnNextDay').hidden = !(next && next.built);

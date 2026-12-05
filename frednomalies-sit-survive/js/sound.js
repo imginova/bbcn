@@ -156,6 +156,6 @@ const sfx = {
     this.noise(0.15, { vol: 0.4, freq: 200 });
     [392, 370, 349, 330].forEach((f, i) => this.tone(f, i === 3 ? 0.9 : 0.35, { type: 'sawtooth', vol: 0.08, delay: 0.3 + i * 0.35 }));
   },
-  // 6 PM, the shift's over: a cheerful closing-time tune.
+  // 5 PM, the shift's over: a cheerful closing-time tune.
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.4, { type: 'triangle', vol: 0.12, delay: i * 0.15 })); },
 };

@@ -32,7 +32,7 @@ This file holds everything a new Claude session, or a person, needs to keep work
 
 ## The game as it stands (Monday built, 2026-12-03)
 
-You sit in the office all day (9 AM to 6 PM, 25 s per hour, 3 min 45 s). The office has a **left door** (onto the West Hall) and a **right door** (onto the East Hall). Six cameras: CAM 1 Show Stage, 2 Dining Area, 3 Party Room (those three have customers), 4 Backstage, 5 West Hall, 6 East Hall.
+You sit in the office all day (9 AM to 5 PM, 25 s per hour, 3 min 20 s; it was 6 PM until 2026-12-04, changed on request: "have the go from 9 to 5 instead of 6"). The office has a **left door** (onto the West Hall) and a **right door** (onto the East Hall). Six cameras: CAM 1 Show Stage, 2 Dining Area, 3 Party Room (those three have customers), 4 Backstage, 5 West Hall, 6 East Hall.
 
 | Tool | Keys | Cost |
 |---|---|---|
@@ -46,7 +46,7 @@ You sit in the office all day (9 AM to 6 PM, 25 s per hour, 3 min 45 s). The off
 
 **Keybinds** (on request, 2026-12-04: "add the ability to change keybinds"): the keys above are the defaults. The **Controls** button at the top opens a screen (`#keysPanel`, `renderKeysPanel` in `screens.js`) where you click an action and press its new key; picking a key another action has swaps the two. They're saved as `keys` (action -> `e.code`); `loadKeys` in `input.js` lays a saved set over the defaults, ignoring anything broken. Escape, Enter and the number keys can't be picked (they always close/pause, start a day, and pick cameras or report choices). Every `<kbd data-key="...">` on the page and every message that names a key shows the chosen key (`keyName`, `renderKeyLabels`). The old extra keys (S for the cameras, the arrow keys for the doors) went away with this: each action has one key.
 
-At 0% power the doors open and nothing but the goggles works until 6 PM (`powerOut`).
+At 0% power the doors open and nothing but the goggles works until 5 PM (`powerOut`).
 
 ### Normal anomalies (the owner's guidelines)
 
@@ -69,7 +69,7 @@ An anomalee and its normal animatronic **exist at the same time** (owner's answe
   - *Customers:* roams the Dining Area and Party Room. Report him on the MAJOR tab (`flagged`), then use the PA on his room to clear the area: he goes back in.
   - *You:* only visible with the goggles on (`unseen`: not on cameras, not in the doorway without goggles). He rattles as he moves (Backstage → Party Room → East Hall → right doorway) and keeps rattling in the doorway. Shut the right door and he leaves. Sounds are captioned under the view for playing muted.
 - **Bonnie** (only after you, can't be reported): **either door** (on request, 2026-12-04: "have bonnie be able to go to either door"), picked at random each time he comes out (`MAJOR.bon.routes`, stored as `m.door` / `m.route`): Backstage → West Hall → the left doorway, or Backstage → East Hall → the right doorway (visible). Shut the door within `window` (4.5 s) or he gets you. Shutting it makes him **cut the cameras** (`G.camsCut`, every camera shows NO SIGNAL) and **phase through the shut door** (owner's answer): two stages of `phase` (2.5 s) each, visible only in the goggles (behind the bars, then half through), then he's through and you have `shockWindow` (3 s) to **shock that doorway**. Shocking too early does nothing but cost power. Opening the door while he's phasing lets him straight through. Once he's through he's still only visible in the goggles (my default, so the goggles stay needed).
-- **Chica** (only after the customers): roams the Dining Area and Party Room. Too strong to report until you've looked at her on the infrared camera for `WEAKEN_TIME` (2.5 s; a WEAKENING bar shows), then report her on the MAJOR tab.
+- **Chica** (only after the customers): roams the Dining Area and Party Room. Too strong to report until you've looked at her on the infrared camera for `WEAKEN_TIME` (2.5 s; a WEAKENING bar shows), then report her on the MAJOR tab. This works Backstage too, before she reaches the customers (fixed 2026-12-04 after the owner found the infrared did nothing when she first showed up), and any anomalee that's after the customers can be reported Backstage.
 - A guest anomalee's clock (`hurt`, OBVIOUS from `warn`) only runs while its room has customers, so the PA also buys time. When it runs out someone gets hurt: FIRED.
 
 ### Defaults I picked (not from the owner; check with them)
@@ -92,6 +92,6 @@ Publish with the Artifact tool: `file_path` `index.html`, `root` this folder, an
 
 ## Testing (2026-12-03)
 
-Tested in the Claude desktop app's browser pane (served by a small local server), driving `update(dt)` directly with `frednomalies.speed = 0`: every script parses alone and together; every camera draws with each anomaly; Phantom refused without infrared and fixed with it; Dissect a strike with 1 of 3 pieces found and fixed with all 3; wrong-room reports are strikes; Consume noticed at 36 s (0.6 of 60); Bonnie's whole run (doorway, door shut, cameras cut, phasing in the goggles, early shock refused, shock once through, cameras back); Freddy after you (hidden on camera and without goggles, visible in goggles, rattling, leaving when the right door shuts); Freddy after customers (report, no wandering once reported, PA sends him back); Chica (refused until weakened on infrared, then reported); Bonnie can't be reported; a wrong MAJOR pick is a strike; Chica hurting a customer fires you; power-out; the 6 PM win saving `cleared`; 30 random-input shifts with no errors; phone width with no sideways scrolling.
+Tested in the Claude desktop app's browser pane (served by a small local server), driving `update(dt)` directly with `frednomalies.speed = 0`: every script parses alone and together; every camera draws with each anomaly; Phantom refused without infrared and fixed with it; Dissect a strike with 1 of 3 pieces found and fixed with all 3; wrong-room reports are strikes; Consume noticed at 36 s (0.6 of 60); Bonnie's whole run (doorway, door shut, cameras cut, phasing in the goggles, early shock refused, shock once through, cameras back); Freddy after you (hidden on camera and without goggles, visible in goggles, rattling, leaving when the right door shuts); Freddy after customers (report, no wandering once reported, PA sends him back); Chica (refused until weakened on infrared, then reported); Bonnie can't be reported; a wrong MAJOR pick is a strike; Chica hurting a customer fires you; power-out; the 5 PM win saving `cleared`; 30 random-input shifts with no errors; phone width with no sideways scrolling.
 
 **Not verified:** the sounds by ear, and the balance with a real player.
