@@ -41,6 +41,16 @@ const REPORT_COOLDOWN = 1.0;  // seconds between reports, so the buttons can't b
 const CONSUME_SPEED = 0.6;    // Consume (Chica's signature) gets the customers' attention quicker: its time is this much of the usual
 const WEAKEN_TIME = 2.5;      // seconds of looking at the Chica anomalee on the infrared camera to weaken her
 const HUM_EVERY = 2.5;        // how often an OBVIOUS anomaly hums while you watch its camera
+const DASH_SWITCH = 2.5;      // Dash (Foxy's signature): he runs to the other hall this often
+const BB_DRAIN = 0.2;         // Power Drain (BB's signature): % per second of office power it eats until it's reported
+
+// ---------- Foxy's and BB's anomalees ----------
+const FOX_CHARGE = 35;        // seconds of NOT being watched before the Foxy anomalee charges (at AI 1)
+const FOX_CALM = 3;           // watching him on infrared calms him this many times faster than he winds up
+const FOX_RUN = 3;            // seconds he takes to run down the hall to your door: shut a door in that time
+const FOX_BANG = 4;           // % power each bang on a shut door costs
+const BB_LAUGH = 6;           // seconds between the BB anomalee's laughs (at AI 1); each one sends a customer out
+const WALKOUTS_PER_STRIKE = 3;   // this many customers walking out is a strike (the owner's pick)
 
 // ---------- AI levels ----------
 // Each day gives every animatronic an AI level from 0 to 20 (`ai` in DAYS, data.js), going up day by

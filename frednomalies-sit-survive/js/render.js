@@ -71,6 +71,7 @@ function warning() {
     return G.goggles ? `Watch the ${side} door. Shock it (${keyName(side === 'left' ? 'shockL' : 'shockR')}) the moment he's through!` : `The cameras are dead. Something is at the ${side} door... goggles on (${keyName('goggles')})?`;
   }
   if (G.majors.some(m => m.at === 'door' && !MAJOR[m.char].unseen)) return 'Something is IN THE DOORWAY. Shut the door!';
+  if (G.majors.some(m => m.at === 'run')) return 'Something is RUNNING down the hall at you. Shut a door!';
   return '';
 }
 
@@ -84,7 +85,8 @@ function officePicture() {
   for (const side of ['L', 'R']) if (G.doors[side]) drawDoorBars(g, side);
   if (ir) for (const row of g) for (const c of row) if (c.ch !== ' ') c.cls = c.cls === 'door-shut' ? 'ir-wall1' : 'ir-wall2';
   for (const m of G.majors) {
-    if (m.mode !== 'you' || !m.at) continue;
+    // (Foxy running down a hall isn't in the office yet: he's on that hall's camera.)
+    if (m.mode !== 'you' || !m.at || m.at === 'run') continue;
     const M = MAJOR[m.char], d = OFFICE_DOORS[m.door], S = SPRITES[m.char].twisted;
     if (m.at === 'door') {
       if (M.unseen && !ir) continue;
@@ -129,14 +131,16 @@ function camPicture(room) {
   const g = ROOM_GRIDS[room]();
   const ir = G.infrared;
   if (ir) for (const row of g) for (const c of row) if (c.ch !== ' ') c.cls = 'ir-prop';
-  // Who to draw: never an anomalee that can't be seen on its way to you, and phantoms only on infrared.
-  const figs = figures().filter(f => f.room === room && !(f.major && f.major.mode === 'you' && MAJOR[f.char].unseen) && (!f.phantom || ir));
+  // Who to draw: never an anomalee that can't be seen on its way to you, and phantoms and the hiding
+  // Foxy only on infrared.
+  const figs = figures().filter(f => f.room === room && !(f.major && f.major.mode === 'you' && MAJOR[f.char].unseen) && showsOnCam(f));
   const clsOf = f => ir ? (f.phantom || f.major ? 'ir-hot' : 'ir-cold') : `c-${f.char}${f.blink ? ' glare' : ''}`;
   const drawFig = f => {
     const [bottom, col] = ROOMS[room].spots[f.spot];
     if (f.piece) return standAt(g, bottom, col, f.piece === 'head' && f.blink ? PIECES.headTell : PIECES[f.piece], clsOf(f));
     if (f.look === 'eyes') return standAt(g, bottom - 6, col, EMPTY_EYES, clsOf(f));
     standAt(g, bottom, col, SPRITES[f.char][f.look], clsOf(f) + (f.phantom ? ' phantom' : ''));
+    if (f.cord) drawCord(g, bottom - 2, col - 6, ir ? 'ir-prop' : 'cord');
   };
   // People at the back first, then the crowd and the tables in front of them, then anyone at the front.
   figs.filter(f => ROOMS[room].spots[f.spot][0] <= 11).forEach(drawFig);
@@ -148,10 +152,16 @@ function camPicture(room) {
   }
   drawTables(g, room, ir);
   figs.filter(f => ROOMS[room].spots[f.spot][0] > 11).forEach(drawFig);
-  // Signs on the picture: a cleared room, a reported Freddy, Chica weakening on infrared.
-  if (ROOMS[room].guests && !crowdHere(room)) write(g, 14, 19, ` [ AREA CLEARED ${Math.ceil(G.cleared[room] - G.t)} s ] `, 'sign');
+  // Signs on the picture: a cleared room, a reported Freddy, Chica weakening on infrared, how wound up
+  // the hiding Foxy is (on infrared).
+  if (ROOMS[room].guests && clearedNow(room)) write(g, 14, 19, ` [ AREA CLEARED ${Math.ceil(G.cleared[room] - G.t)} s ] `, 'sign');
   for (const m of G.majors) {
-    if (m.room !== room || m.mode !== 'guests') continue;
+    if (m.room !== room) continue;
+    if (MAJOR[m.char].style === 'charge' && !m.at && ir) {
+      const bar = ` FOXY [${'#'.repeat(Math.min(10, Math.round(10 * m.charge))).padEnd(10)}] `;
+      write(g, 13, 30 - Math.floor(bar.length / 2), bar, m.charge >= 2 / 3 ? 'sign blink' : 'ir-hot');
+    }
+    if (m.mode !== 'guests') continue;
     if (m.flagged) { const sign = ` [ REPORTED: CLEAR THE AREA (${keyName('pa')}) ] `; write(g, 1, 30 - Math.floor(sign.length / 2), sign, 'sign blink'); }
     if (MAJOR[m.char].weaken && ir) {
       const bar = m.weak ? ' [ WEAKENED: REPORT HER ] ' : ` WEAKENING [${'#'.repeat(Math.round(10 * m.weakT / WEAKEN_TIME)).padEnd(10)}] `;
@@ -162,7 +172,7 @@ function camPicture(room) {
   // adds one line of it.
   let lines = 0;
   for (const f of figures()) {
-    if (f.room !== room) continue;
+    if (f.room !== room || (f.irOnly && !ir)) continue;   // (the hiding Foxy gives nothing away without infrared)
     lines += f.phantom ? (f.blink ? 3 : 1) : f.blink ? 1 : 0;
   }
   for (let i = 0; i < lines; i++) {
@@ -209,10 +219,11 @@ function renderReport() {
   $('tabMajor').setAttribute('aria-selected', anomTab ? 'false' : 'true');
   $('repAnomaly').hidden = !anomTab;
   $('repMajor').hidden = anomTab;
-  // Phantom needs the infrared setting: dashed until it's on.
-  $('rep-phantom').classList.toggle('needs-ir', !G.infrared);
+  // Phantom needs the infrared setting: dashed until it's on. (Today's buttons are made by startDay in
+  // screens.js, so a button can be missing on a day nobody can have that anomaly.)
+  $('rep-phantom')?.classList.toggle('needs-ir', !G.infrared);
   // Dissect: how many of Bonnie's pieces you've found so far (once you've found one).
   const cut = G.anoms.find(a => a.kind === 'dissect');
   const found = cut ? cut.pieces.filter(p => p.found).length : 0;
-  $('dissectFound').textContent = found ? `Pieces found: ${found} of 3.` : KINDS.dissect.desc;
+  if ($('dissectFound')) $('dissectFound').textContent = found ? `Pieces found: ${found} of 3.` : KINDS.dissect.desc;
 }

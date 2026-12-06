@@ -155,7 +155,7 @@ document.addEventListener('keydown', e => {
   // The report panel: the tab key switches between ANOMALY and MAJOR, the numbers pick.
   if (G.reporting) {
     if (is('tab')) return setReportTab(G.reportTab === 'anomaly' ? 'major' : 'anomaly');
-    if (n) return G.reportTab === 'anomaly' ? report(KIND_IDS[n - 1]) : reportMajor(G.D.majors[n - 1]);
+    if (n) return G.reportTab === 'anomaly' ? report(G.kinds[n - 1]) : reportMajor(G.D.majors[n - 1]);
   }
   if (is('doorL')) return toggleDoor('L');
   if (is('doorR')) return toggleDoor('R');

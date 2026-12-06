@@ -200,13 +200,70 @@ const SPRITES = {
     icon: [' \\|/ ', '(O O)', '(>=<)'],
     twistedIcon: [' \\#/ ', '(@ @)', '(VVV)'],
   },
+  fox: {
+    // Foxy: pointy ears, an eye patch [=], a long snout, and his hook (J). (From the walking version.)
+    body: art(String.raw`
+  /\       /\
+ /  \_____/  \
+|   O    [=]  |
+|     (_)     |
+ \  |'''''|  /
+  '.|_____|.'
+   _/|   |\_
+  J  |___|  |
+     |   |
+    _|   |_`),
+    twisted: art(String.raw`
+  /\       /
+ /# \_____/  \
+|   @    [@]  |
+|  VVVVVVVVV  |
+ \ |^^^^^^^| /
+  '.|_#___|.'
+   _/|  #|\_
+  J  |___|  /
+     | # |
+    _/   \_`),
+    icon: ['/\\_/\\', '(O[=)', ' |w| '],
+    twistedIcon: ['/\\_/ ', '(@[@)', '|VVV|'],
+  },
+  bb: {
+    // BB: small, a propeller cap, a big smile, a striped shirt, and a balloon on a string.
+    body: art(String.raw`
+     _|_
+   .(___).   ( )
+   ( O O )    |
+   ( \_/ )    |
+  /|=====|\---'
+   |=====|
+   _|   |_`),
+    // His anomalee is only SLIGHTLY different (the owner's guideline): one sharp tooth, and the balloon
+    // has floated off, leaving just the string. You have to look closely.
+    twisted: art(String.raw`
+     _|_
+   .(___).
+   ( O O )    |
+   ( \V/ )    |
+  /|=====|\---'
+   |=====|
+   _|   |_`),
+    icon: [' _|_ ', '(O O)', '(\\_/)'],
+    twistedIcon: [' _|_ ', '(O O)', '(\\V/)'],
+  },
 };
 
 // Accent colors for the drawings. Normal eyes are blue, pink or violet; red eyes always mean trouble.
-const EYE_COLOR = { fre: 'b', bon: 'p', chi: 'v' };
+const EYE_COLOR = { fre: 'b', bon: 'p', chi: 'v', fox: 'k', bb: 'b' };
 tint(SPRITES.fre.body, 'O', 'b'); region(SPRITES.fre.body, 0, 1, 'x'); region(SPRITES.fre.body, 6, 6, 'x', 5, 7);
 tint(SPRITES.bon.body, 'O', 'p'); region(SPRITES.bon.body, 7, 7, 'x', 5, 7); region(SPRITES.bon.body, 9, 9, 'k', 4, 10);
 tint(SPRITES.chi.body, 'O', 'v'); region(SPRITES.chi.body, 3, 3, 'o', 4, 8); region(SPRITES.chi.body, 5, 6, 'w', 4, 8); region(SPRITES.chi.body, 7, 7, 'p', 11, 13);
+tint(SPRITES.fox.body, 'O', 'k'); tint(SPRITES.fox.body, '[=]', 'x'); tint(SPRITES.fox.body, 'J', 'w');
+// BB: red and blue propeller cap, orange stripes, a pink balloon. The anomalee gets the same colors and
+// his normal blue eyes (not red ones), so he really does look nearly the same.
+for (const s of [SPRITES.bb.body, SPRITES.bb.twisted]) {
+  tint(s, 'O', 'b'); region(s, 0, 1, 'k', 0, 9); tint(s, '=', 'o');
+}
+region(SPRITES.bb.body, 1, 1, 'p', 11, 15);
 // Twisted: red eyes, white teeth, burnt holes (#), and the same hats and bow ties.
 for (const id of Object.keys(SPRITES)) {
   const s = SPRITES[id];
@@ -218,6 +275,7 @@ for (const id of Object.keys(SPRITES)) {
 region(SPRITES.fre.twisted, 0, 1, 'x'); region(SPRITES.fre.twisted, 7, 7, 'x', 4, 6);
 region(SPRITES.bon.twisted, 7, 7, 'x', 5, 7); region(SPRITES.bon.twisted, 9, 9, 'k', 4, 8);
 region(SPRITES.chi.twisted, 3, 4, 'w', 3, 9); tint(SPRITES.chi.twisted, '<>', 'o');
+tint(SPRITES.fox.twisted, '[]', 'x'); tint(SPRITES.fox.twisted, 'J', 'w');
 // Missing, but OBVIOUS: only a pair of red eyes hanging where they should be standing.
 const EMPTY_EYES = tint(['@     @'], '@', 'r');
 
@@ -303,10 +361,33 @@ function hallGrid(poster) {
   for (let r = 11; r <= 14; r++) { write(g, r, 18 - (r - 10) * 4, '/', 'floor'); write(g, r, 41 + (r - 10) * 4, '\\', 'floor'); }
   return g;
 }
+// Pirate's Cove: Foxy's little stage between purple starry curtains (from the walking version, where it
+// was out of order; here it has just opened).
+function coveGrid() {
+  const g = blank(CAM_W, CAM_H);
+  border(g);
+  write(g, 1, 1, '~'.repeat(58), 'cove-curtain');
+  write(g, 2, 1, ' *  .  '.repeat(9).slice(0, 58), 'cove-curtain');
+  for (let r = 3; r <= 11; r++) { write(g, r, 1, ')|)|', 'cove-curtain'); write(g, r, 55, '|(|(', 'cove-curtain'); }
+  write(g, 1, 16, ' ~ P I R A T E \' S   C O V E ~ ', 'sign');
+  write(g, 12, 1, '='.repeat(58), 'stage-edge');
+  write(g, 12, 23, '[ NOW OPEN! ]', 'sign');
+  for (let r = 13; r <= 14; r++) write(g, r, 1, (r % 2 ? '. ' : ' .').repeat(29), 'floor');
+  return g;
+}
 const ROOM_GRIDS = {
   stage: stageGrid, dining: diningGrid, party: partyGrid, backstage: backstageGrid,
-  west: () => hallGrid('CELEBRATE!'), east: () => hallGrid("LET'S PARTY!"),
+  west: () => hallGrid('CELEBRATE!'), east: () => hallGrid("LET'S PARTY!"), cove: coveGrid,
 };
+// Power Drain (BB's signature): a plug in the wall and a cord running to his hand, sparking where it
+// goes in. Drawn just to the left of him (short, so it doesn't cross Foxy): `right` is the column it
+// ends at, `row` the row it runs along.
+function drawCord(g, row, right, cls) {
+  write(g, row - 3, right - 6, '[::]', cls);
+  write(g, row - 2, right - 5, '*', 'zap');
+  write(g, row - 1, right - 4, '|', cls);
+  write(g, row, right - 4, '\'~~~', cls);
+}
 // Where the dining tables go on camera: [top row, left column]. They're drawn in front of everyone.
 // Each table has two plates on top: (@) a slice of pizza, ( ) an empty plate.
 const CAM_TABLES = { dining: [[12, 1], [12, 22], [12, 43]] };

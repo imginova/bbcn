@@ -30,6 +30,8 @@
   --c-fre: #c98a4b;   /* Freddy: brown bear */
   --c-bon: #8f86ff;   /* Bonnie: blue-purple */
   --c-chi: #f2e05b;   /* Chica: yellow */
+  --c-fox: #e0643c;   /* Foxy: red-orange */
+  --c-bb: #7cc8ff;    /* BB: light blue */
   --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   /* The size of the ASCII pictures: 16px, or smaller on narrow screens so 60 columns still fit. */
@@ -117,7 +119,7 @@ p { margin: 0; }
 pre.art { font-family: var(--font-mono); font-size: var(--art); line-height: 1.18; margin: 0; white-space: pre; }
 pre.art, .hud, .controls, .icon, .trio, .cam-buttons { user-select: none; -webkit-user-select: none; }
 /* Each animatronic's color, and bold so they stand out from the room. */
-.c-fre { color: var(--c-fre); } .c-bon { color: var(--c-bon); } .c-chi { color: var(--c-chi); }
+.c-fre { color: var(--c-fre); } .c-bon { color: var(--c-bon); } .c-chi { color: var(--c-chi); } .c-fox { color: var(--c-fox); } .c-bb { color: var(--c-bb); }
 pre [class*="c-"] { font-weight: 600; }
 /* Accent colors: a second color on parts of the drawings (the masks in art.js). */
 .acc-red { color: #ff2a2a; text-shadow: 0 0 6px #ff2a2a; } .acc-orange { color: #ff9a1f; } .acc-yellow { color: #f2ee6b; }
@@ -142,6 +144,8 @@ pre [class*="c-"] { font-weight: 600; }
 .floor { color: #3e2a25; }
 .prop { color: #9a7a62; }
 .curtain { color: #a8283c; }
+.cove-curtain { color: #8a4fc4; }   /* Pirate's Cove: purple starry curtains */
+.cord { color: #d8d06a; }           /* BB's cord and plug (Power Drain) */
 .stage-edge { color: #c9a26a; }
 .sign { color: #ffb347; text-shadow: 0 0 6px #ff8a1f; }
 .party { color: #e0567a; }

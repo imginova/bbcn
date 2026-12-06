@@ -2,7 +2,7 @@
 
 The second version of [Freddnomalees](../freddnomalees/README.md), a daytime fan game in the style of Five Nights at Freddy's, drawn in ASCII art and played in the browser. This time there's no walking around: you stay at your desk all day. Watch the cameras and report anything wrong before the customers notice. The animatronics' **anomalees** have got out too: twisted copies that roam the building on their own. The ones after the customers you report; the ones after **you** you deal with yourself, with the doors, the doorway shocks and the goggles.
 
-There will be five days and a custom night with characters of its own. **Monday is playable now**; the owner is making the cast for the other days and for the custom night.
+There will be five days and a custom night with characters of its own. **Monday and Tuesday are playable now** (Tuesday opens Pirate's Cove, with Foxy and BB); the owner is making the cast for the other days and for the custom night.
 
 > **A fan game.** Frednomalies: Sit & Survive is not affiliated with Scott Cawthon or Five Nights at Freddy's. The characters belong to their creator. The game is free and must stay free: no price, no ads, no donations. All the drawings and sounds were made from scratch.
 
