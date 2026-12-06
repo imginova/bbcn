@@ -59,13 +59,19 @@ function startDay(i) {
   sfx.init();
   clearTimeout(scareTimer);
   newShift(i);
-  // One camera button per room, and one MAJOR report button per anomalee today.
+  // One camera button per room open today, one ANOMALY report button per kind of anomaly today's cast
+  // can have (G.kinds), and one MAJOR report button per anomalee today.
   $('camButtons').innerHTML = camRooms().map(id =>
     `<button type="button" id="cam-${id}" data-cam="${id}">CAM ${ROOMS[id].cam}<br><span class="mw">${ROOMS[id].short}</span></button>`).join('');
+  $('repAnomaly').innerHTML = G.kinds.map((k, n) => {
+    const desc = k === 'dissect' ? `<span id="dissectFound">${KINDS[k].desc}</span>` : `<span>${KINDS[k].desc}</span>`;
+    return `<button type="button" data-kind="${k}" id="rep-${k}"><b>${n + 1} · ${KINDS[k].name}</b>${desc}</button>`;
+  }).join('');
   $('repMajor').innerHTML = G.D.majors.map((id, n) => {
-    const M = MAJOR[id], onlyYou = M.goes === 'you';
-    const what = onlyYou ? 'Only comes after you: can\'t be reported.' : M.weaken ? 'Weaken her on infrared first.' : M.afterReport === 'pa' ? 'Then clear the area with the PA.' : '';
-    return `<button type="button" data-major="${id}"${onlyYou ? ' class="cant"' : ''}><b>${n + 1} · <span class="c-${id}">${CAST[id].name}</span></b><span>${what}</span></button>`;
+    const M = MAJOR[id], cant = M.goes === 'you' || M.paOnly;
+    const what = M.goes === 'you' ? 'Only comes after you: can\'t be reported.' : M.paOnly ? 'Reporting won\'t help: clear his room with the PA.'
+      : M.weaken ? 'Weaken her on infrared first.' : M.afterReport === 'pa' ? 'Then clear the area with the PA.' : '';
+    return `<button type="button" data-major="${id}"${cant ? ' class="cant"' : ''}><b>${n + 1} · <span class="c-${id}">${CAST[id].name}</span></b><span>${what}</span></button>`;
   }).join('');
   $('scare').hidden = true;
   show('game');
@@ -91,7 +97,9 @@ function showScare(m) {
     $('scareArt').classList.remove('shake');
     $('scareTitle').textContent = 'DEAD';
     const M = MAJOR[m.char], side = m.door === 'L' ? 'left' : 'right';
-    $('scareMsg').textContent = m.at === 'through'
+    $('scareMsg').textContent = M.style === 'charge'
+      ? `Foxy ran in through the open ${side} door. Keep looking at him in Pirate's Cove on the infrared setting, and when he runs, shut a door.`
+      : m.at === 'through'
       ? `${CAST[m.char].name} came right through the shut ${side} door. Goggles on, and shock the doorway the moment he's through.`
       : M.unseen
         ? `The ${CAST[m.char].name} anomalee walked in through the ${side} door. You can only see him in the goggles: listen for the rattle and shut that door.`

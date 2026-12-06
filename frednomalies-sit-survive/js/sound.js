@@ -119,6 +119,23 @@ const sfx = {
       this.tone(rand(1200, 2400), 0.12, { type: 'square', vol: 0.03 * vol, pan, delay: i * 0.09 });
     }
   },
+  // The Foxy anomalee charging down a hall: fast running footsteps, getting louder, from that side.
+  dash(pan) {
+    for (let i = 0; i < 12; i++) {
+      const vol = 0.25 + 0.06 * i, delay = i * 0.22;
+      this.tone(80, 0.15, { type: 'sine', vol: 0.3 * vol, slide: 50, pan, delay });
+      this.noise(0.08, { vol: 0.2 * vol, freq: 220, pan, delay });
+    }
+  },
+  // ...and banging on a shut door: three heavy metal bangs.
+  bang(pan) {
+    [0, 0.25, 0.5].forEach(d => {
+      this.noise(0.25, { vol: 0.45, freq: 220, pan, delay: d });
+      this.tone(95, 0.3, { type: 'square', vol: 0.12, slide: 60, pan, delay: d });
+    });
+  },
+  // The BB anomalee: a high, bouncy "ha-ha-ha-ha!" kid's laugh (he's out, and every laugh after that).
+  giggle() { [0, 0.13, 0.26, 0.39, 0.52].forEach((d, i) => this.tone(620 + 40 * (i % 2), 0.11, { type: 'triangle', vol: 0.13, slide: 520, delay: d })); },
   // Something stepping into a doorway: a thud and a creak, from that side.
   arrive(pan) { this.noise(0.2, { vol: 0.35, freq: 140, pan }); this.tone(160, 0.6, { type: 'sawtooth', vol: 0.06, slide: 230, pan, delay: 0.15 }); },
   // Bonnie cutting the cameras: a crackle and everything powering down.

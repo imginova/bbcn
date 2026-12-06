@@ -10,15 +10,17 @@
    You never leave your desk. Two kinds of trouble come up:
 
    A normal ANOMALY is one record in G.anoms:
-     { char, kind, room, spot, t, stage, pieces }
-       char    who it is (fre, bon, chi)
-       kind    what's wrong: missing, moved, clone, phantom, dissect or consume (the code's names; the
-               player sees KINDS[kind].name: Disappear, Move, Clone, Phantom, Dissect, Consume)
+     { char, kind, room, spot, t, stage, pieces, switchT }
+       char    who it is (fre, bon, chi, fox, bb)
+       kind    what's wrong: missing, moved, clone, phantom, dissect, consume, dash or drain (the code's
+               names; the player sees KINDS[kind].name: Disappear, Move, Clone, Phantom, Dissect, Consume,
+               Dash, Power Drain)
        room    the room it's in (for Disappear: the room it's missing from)
        spot    which spot in that room (the rooms' spots in data.js)
        t       seconds since it appeared
        stage   0 SUBTLE, 1 OBVIOUS
        pieces  (Dissect) Bonnie's three pieces: [{ part, room, spot, found }]
+       switchT (Dash) seconds until Foxy runs to the other hall
      Report it right and it's fixed. Leave it too long and a customer notices it: a strike.
 
    An ANOMALEE (a major anomaly) is one record in G.majors: a twisted copy of an animatronic that
@@ -38,11 +40,15 @@
        door    (you) the door it's coming to, 'L' or 'R' (Bonnie picks one at random)
        route   (you) the rooms it walks through to get to that door (MAJOR[char].routes[door])
        routeI  (you) how far along its route it is
+     Foxy's ('charge') also has `charge` (0 calm to 1: he runs) and `runT` (seconds left running down
+     the hall, while `at` is 'run'). BB's ('laugh') has `laughT` (seconds until his next laugh).
    ===================================================================== */
 
 let G = null;                  // the shift in progress (null on the menus)
 let cleared = store.get('cleared', []);   // the days you've finished, like [1] once Monday is done
-const AWAY = ['missing', 'moved', 'dissect', 'consume'];   // anomalies that take the animatronic off the stage
+// Anomalies that take the animatronic out of its own spot (Power Drain keeps BB in his spot, but he's
+// drawn with the cord, so he's left out of the normal drawing too).
+const AWAY = ['missing', 'moved', 'dissect', 'consume', 'dash', 'drain'];
 const SIDE_PAN = { L: -0.8, R: 0.8 };   // where a sound from each door comes from (left or right speaker)
 
 // ---------- starting a shift ----------
@@ -64,7 +70,11 @@ function newShift(dayIndex) {
     msg: '', msgT: 0,                  // the line of text under the view
     caption: '', captionT: 0,          // what a sound was, written out (for playing with the sound off)
     humT: 0,
+    walkouts: 0,                       // customers BB's laughing has sent home
+    kinds: KIND_IDS.filter(k => D.cast.some(c => CAST[c].kinds.includes(k))),   // the report buttons today
   };
+  // An anomalee that's there all day (Foxy, in Pirate's Cove) is there from the start.
+  for (const c of D.majors) if (MAJOR[c].always && aiLevel(c) > 0) G.majors.push(newCharger(c));
 }
 // Customers in each guest room, at random places, in random colors (about a third are grown-ups).
 function makeCrowd(D) {
@@ -80,11 +90,15 @@ function makeCrowd(D) {
 // ---------- small helpers ----------
 const clockHour = () => OPEN_HOUR + Math.floor(G.t / HOUR_SECONDS);
 const shiftLength = () => (CLOSE_HOUR - OPEN_HOUR) * HOUR_SECONDS;
-const camRooms = () => ROOM_IDS.slice().sort((a, b) => ROOMS[a].cam - ROOMS[b].cam);
+// The rooms with a camera today, in camera order (Pirate's Cove only opens on Day 2).
+const camRooms = () => ROOM_IDS.filter(id => (ROOMS[id].opens || 1) <= G.day + 1).sort((a, b) => ROOMS[a].cam - ROOMS[b].cam);
 const anomOf = c => G.anoms.find(a => a.char === c);
 const camsWork = () => !G.camsCut && G.power > 0;
-// Are there customers in this room right now? (Not if it has none, or the PA cleared it.)
-const crowdHere = room => ROOMS[room].guests && !((G.cleared[room] || 0) > G.t);
+// Has the PA cleared this room for a while?
+const clearedNow = room => (G.cleared[room] || 0) > G.t;
+// Are there customers in this room right now? (Not if it has none, the PA cleared it, or BB laughed
+// them all out.)
+const crowdHere = room => ROOMS[room].guests && !clearedNow(room) && G.crowd[room].length > 0;
 // An animatronic's AI level today (0 to 20), and how much faster than normal that makes it.
 const aiLevel = c => G.D.ai?.[c] ?? 1;   // (a day without `ai` plays at AI 1)
 const aiFactor = c => aiSpeed(aiLevel(c));
@@ -98,28 +112,38 @@ function say(text, seconds = 3.5) { G.msg = text; G.msgT = seconds; }
 function caption(text, seconds = 1.5) { G.caption = text; G.captionT = seconds; }
 
 // Everyone who is standing somewhere right now, for drawing them and for finding a free spot:
-// { char, room, spot, look, blink, phantom, piece, major, anom }
+// { char, room, spot, look, blink, phantom, irOnly, cord, piece, major, anom }
 //   look   'body' (normal), 'tell' (red eyes), 'twisted' (an anomalee) or 'eyes' (only a pair of red eyes)
 //   blink  its red eyes glare (it's OBVIOUS)
+//   irOnly only the camera's infrared setting shows it (the Foxy anomalee hiding in Pirate's Cove)
+//   cord   BB plugged into the wall (Power Drain)
 function figures() {
   const out = [];
-  // The band on the stage, unless an anomaly has taken one of them away.
+  // The band on the stage (and Foxy and BB in Pirate's Cove), unless an anomaly has taken one away.
   for (const c of G.D.cast) {
     const a = anomOf(c), [room, spot] = CAST[c].home;
     if (!a || !AWAY.includes(a.kind)) out.push({ char: c, room, spot, look: 'body' });
     else if (a.kind === 'missing' && a.stage === 1) out.push({ char: c, room, spot, look: 'eyes', blink: true, anom: a });
   }
   for (const a of G.anoms) {
-    const blink = a.stage === 1;
-    if (a.kind === 'moved' || a.kind === 'clone' || a.kind === 'consume') out.push({ char: a.char, room: a.room, spot: a.spot, look: blink ? 'tell' : 'body', blink, anom: a });
+    const blink = a.stage === 1, look = blink ? 'tell' : 'body';
+    if (['moved', 'clone', 'consume', 'dash'].includes(a.kind)) out.push({ char: a.char, room: a.room, spot: a.spot, look, blink, anom: a });
+    else if (a.kind === 'drain') out.push({ char: a.char, room: a.room, spot: CAST[a.char].home[1], look, blink, cord: true, anom: a });
     else if (a.kind === 'phantom') out.push({ char: a.char, room: a.room, spot: a.spot, look: 'twisted', phantom: true, blink, anom: a });
     else if (a.kind === 'dissect') for (const p of a.pieces) out.push({ char: a.char, room: p.room, spot: p.spot, piece: p.part, blink, anom: a });
   }
   for (const m of G.majors) {
-    if (m.room) out.push({ char: m.char, room: m.room, spot: m.spot, look: 'twisted', blink: m.obvious, major: m });
+    if (!m.room) continue;
+    // The Foxy anomalee in Pirate's Cove: first only his eyes peek out, then all of him, then he glares
+    // (he's about to run). Only on the infrared setting.
+    if (MAJOR[m.char].style === 'charge' && !m.at) {
+      out.push({ char: m.char, room: m.room, spot: m.spot, look: m.charge < 1 / 3 ? 'eyes' : 'twisted', blink: m.charge >= 2 / 3, irOnly: true, major: m });
+    } else out.push({ char: m.char, room: m.room, spot: m.spot, look: 'twisted', blink: m.obvious, major: m });
   }
   return out;
 }
+// Can this figure be seen on the camera right now? (Phantoms and the hiding Foxy only on infrared.)
+const showsOnCam = f => G.infrared || !(f.phantom || f.irOnly);
 // A free spot in a room (or null if every spot is taken).
 function freeSpot(room) {
   const taken = new Set(figures().filter(f => f.room === room).map(f => f.spot));
@@ -156,6 +180,7 @@ function updatePower(dt) {
   if (G.doors.L) drain += DOOR_DRAIN;
   if (G.doors.R) drain += DOOR_DRAIN;
   if (G.monitor) drain += MONITOR_DRAIN + (G.infrared ? INFRARED_DRAIN : 0);
+  if (G.anoms.some(a => a.kind === 'drain')) drain += BB_DRAIN;   // BB plugged into the wall
   G.power -= drain * dt;
   if (G.power <= 0) powerOut();
 }
@@ -233,6 +258,13 @@ function usePA() {
   if (!ROOMS[G.cam].guests) { sfx.refuse(); return say('There are no customers in here to clear.'); }
   G.cleared[G.cam] = G.t + PA_CLEAR_TIME;
   sfx.pa();
+  // BB: with nobody left to laugh at, he goes.
+  const bb = G.majors.find(m => MAJOR[m.char].paOnly && m.room === G.cam);
+  if (bb) {
+    removeMajor(bb);
+    G.reported++;
+    return say(`Area cleared. With nobody left to laugh at, the ${CAST[bb.char].name} anomalee went back in.`);
+  }
   const m = G.majors.find(m => m.mode === 'guests' && m.arrived && m.room === G.cam && MAJOR[m.char].afterReport === 'pa');
   if (m && m.flagged) {
     removeMajor(m);
@@ -253,6 +285,13 @@ function updateAnoms(dt) {
   if (G.t >= G.nextAnom) {
     if (G.anoms.length < G.D.maxAt) spawnAnom();
     G.nextAnom = G.t + rand(...G.D.gap) / aiAverage(G.D.cast);
+  }
+  // Dash: Foxy keeps running up and down the halls, so you have to catch him on the right camera.
+  for (const a of G.anoms) {
+    if (a.kind !== 'dash' || (a.switchT -= dt) > 0) continue;
+    a.switchT = DASH_SWITCH;
+    const other = a.room === 'west' ? 'east' : 'west';
+    if (hasFree(other)) { a.room = other; a.spot = freeSpot(other); }
   }
   // Bonnie's pieces count as found once you've seen them on a camera.
   if (G.monitor && camsWork()) {
@@ -286,7 +325,15 @@ function spawnAnom() {
     const rooms = ELSEWHERE.filter(hasFree).sort(() => Math.random() - 0.5).slice(0, 3);
     if (rooms.length < 3) return;
     a.pieces = rooms.map((r, i) => ({ part: PIECE_IDS[i], room: r, spot: freeSpot(r), found: false }));
+  } else if (kind === 'dash') {
+    // Foxy leaves the cove and starts running up and down the halls.
+    const halls = ['west', 'east'].filter(hasFree);
+    if (!halls.length) return;
+    a.room = pick(halls);
+    a.spot = freeSpot(a.room);
+    a.switchT = DASH_SWITCH;
   }
+  // (Power Drain: BB stays in his own spot in Pirate's Cove, plugged into the wall.)
   G.anoms.push(a);
   sfx.spawn();
 }
@@ -326,6 +373,9 @@ function report(kind) {
   G.reportCd = REPORT_COOLDOWN;
   G.reporting = false;
   const a = G.anoms.find(a => a.kind === kind && reportHere(a, room));
+  // Dash: guessing the wrong hall isn't a strike (the owner's rule), as long as someone IS dashing.
+  const dasher = !a && KINDS[kind].noMiss && G.anoms.find(o => o.kind === kind);
+  if (dasher) { sfx.refuse(); return say(`Missed! ${CAST[dasher.char].name} isn't in the ${ROOMS[room].name} right now. Catch him on the camera he's on.`); }
   if (!a) return strike(`There's no ${KINDS[kind].name} in the ${ROOMS[room].name}. Strike!`);
   if (kind === 'dissect' && !a.pieces.every(p => p.found)) return strike('You haven\'t found all 3 of Bonnie\'s pieces yet. Strike!');
   G.anoms.splice(G.anoms.indexOf(a), 1);
@@ -338,6 +388,7 @@ function reportMajor(c) {
   if (!G || !G.reporting || G.reportCd > 0 || !MAJOR[c]) return;
   const M = MAJOR[c], name = CAST[c].name;
   if (M.goes === 'you') { sfx.refuse(); return say(`${name}'s anomalee only comes after you. It isn't hurting business: deal with it yourself.`); }
+  if (M.paOnly) { sfx.refuse(); return say(`Reporting won't stop ${name}. Find his room and clear it with the PA (${keyName('pa')}).`); }
   // (Wherever it is, Backstage too: one on its way to the customers can be reported before it gets there.)
   const m = G.majors.find(m => m.char === c && m.mode === 'guests' && m.room === G.cam);
   if (m && M.weaken && !m.weak) { sfx.refuse(); return say(`${name} is too strong to report. Weaken her with the infrared setting (${keyName('infrared')}) first.`); }
@@ -353,23 +404,30 @@ function reportMajor(c) {
 }
 
 // ---------- anomalees (major anomalies) ----------
+// The ones that come and go (not Foxy's, who is there all day).
+const comesAndGoes = c => !MAJOR[c].always;
 function updateMajors(dt) {
   if (G.t >= G.nextMajor) {
-    if (G.majors.length < G.D.majorMax) spawnMajor();
-    G.nextMajor = G.t + rand(...G.D.majorGap) / aiAverage(G.D.majors);
+    if (G.majors.filter(m => comesAndGoes(m.char)).length < G.D.majorMax) spawnMajor();
+    G.nextMajor = G.t + rand(...G.D.majorGap) / aiAverage(G.D.majors.filter(comesAndGoes));
   }
   for (const m of G.majors.slice()) {
     m.t += dt;
-    m.mode === 'guests' ? updateGuestMajor(m, dt) : updateHunter(m, dt);
+    const style = MAJOR[m.char].style;
+    if (style === 'charge') updateCharger(m, dt);
+    else if (style === 'laugh') updateLaugher(m, dt);
+    else m.mode === 'guests' ? updateGuestMajor(m, dt) : updateHunter(m, dt);
     if (G.over) return;
   }
 }
 // One comes out Backstage. A 'both' one flips a coin: the customers or you. One coming after you picks
-// one of its doors (Bonnie has two).
+// one of its doors (Bonnie has two). BB turns up straight in a room with customers instead.
 function spawnMajor() {
-  const options = G.D.majors.filter(c => aiLevel(c) > 0 && !G.majors.some(m => m.char === c));
-  if (!options.length || !hasFree('backstage')) return;
+  const options = G.D.majors.filter(c => aiLevel(c) > 0 && comesAndGoes(c) && !G.majors.some(m => m.char === c));
+  if (!options.length) return;
   const c = pick(options), M = MAJOR[c], speed = aiFactor(c);
+  if (M.style === 'laugh') return spawnLaugher(c, speed);
+  if (!hasFree('backstage')) return;
   const mode = M.goes === 'both' ? (Math.random() < 0.5 ? 'guests' : 'you') : M.goes;
   const door = mode === 'you' ? pick(Object.keys(M.routes)) : null;
   G.majors.push({
@@ -465,6 +523,68 @@ function updateHunter(m, dt) {
   }
   if (m.at === 'through' && (m.throughT -= dt) <= 0) die(m);
 }
+// ---------- the Foxy anomalee: charging out of Pirate's Cove ----------
+// He's in the cove all day, behind the normal Foxy, at the cove's spot 2 (by the left curtain).
+function newCharger(c) {
+  return { char: c, mode: 'you', speed: aiFactor(c), room: 'cove', spot: 2, t: 0, charge: 0, at: null, door: null, runT: 0 };
+}
+// While nobody watches him on the infrared camera he winds up (faster at a higher AI level); watching
+// him calms him down again. Fully wound up, he runs down a hall at you: have a door shut when he gets
+// there (either one works, the owner's pick) and he bangs on it, which costs power, and goes back.
+function updateCharger(m, dt) {
+  if (!m.at) {
+    const watched = G.monitor && G.infrared && camsWork() && G.cam === 'cove';
+    if (watched) m.charge = Math.max(0, m.charge - dt * FOX_CALM / FOX_CHARGE);
+    else m.charge += dt * m.speed / FOX_CHARGE;
+    if (m.charge < 1) return;
+    // He charges, down the West Hall (to the left door) or the East Hall (to the right door).
+    m.at = 'run';
+    m.door = pick(['L', 'R']);
+    m.room = m.door === 'L' ? 'west' : 'east';
+    m.spot = freeSpot(m.room) ?? 0;
+    m.runT = FOX_RUN;
+    sfx.dash(SIDE_PAN[m.door]);
+    caption(`*running footsteps* (${m.door === 'L' ? 'left' : 'right'})`, FOX_RUN);
+    return;
+  }
+  if ((m.runT -= dt) > 0) return;
+  // He's at the doors.
+  if (!G.doors.L && !G.doors.R) return die(m);
+  const hit = G.doors[m.door] ? m.door : m.door === 'L' ? 'R' : 'L';
+  G.power = Math.max(0, G.power - FOX_BANG);
+  sfx.bang(SIDE_PAN[hit]);
+  say(`BANG BANG BANG! Foxy hit the ${hit === 'L' ? 'left' : 'right'} door and ran back to the cove. (-${FOX_BANG}% power)`);
+  Object.assign(m, { at: null, door: null, room: 'cove', spot: 2, charge: 0 });
+  if (G.power <= 0) powerOut();
+}
+
+// ---------- the BB anomalee: laughing the customers out ----------
+// He turns up in a room that has customers (not Backstage), in a free spot.
+function spawnLaugher(c, speed) {
+  const rooms = camRooms().filter(r => crowdHere(r) && hasFree(r));
+  if (!rooms.length) return;
+  const room = pick(rooms);
+  G.majors.push({ char: c, mode: 'guests', speed, room, spot: freeSpot(room), t: 0, laughT: BB_LAUGH / speed, arrived: true, obvious: false, at: null, door: null });
+  sfx[MAJOR[c].start]();
+}
+// Every so often he laughs, and a customer in his room has had enough and walks out (for the rest of the
+// day). Every WALKOUTS_PER_STRIKE of them is a strike. When his room is empty he finds another one.
+function updateLaugher(m, dt) {
+  if (!crowdHere(m.room)) {
+    const next = camRooms().filter(r => r !== m.room && crowdHere(r) && hasFree(r));
+    if (next.length) moveTo(m, pick(next));
+    return;
+  }
+  if ((m.laughT -= dt) > 0) return;
+  m.laughT = BB_LAUGH / m.speed;
+  sfx.giggle();
+  const crowd = G.crowd[m.room];
+  crowd.splice(Math.floor(Math.random() * crowd.length), 1);
+  G.walkouts++;
+  if (G.walkouts % WALKOUTS_PER_STRIKE === 0) strike(`${WALKOUTS_PER_STRIKE} customers have walked out, fed up with the laughing. Strike!`);
+  else caption('*HA HA HA HA!* (a customer walked out)', 2.5);
+}
+
 // Bonnie, shut out: he cuts the cameras and starts coming through the door itself.
 function startPhase(m) {
   m.at = 'phase';
@@ -481,7 +601,7 @@ function startPhase(m) {
 function updateHum(dt) {
   if ((G.humT -= dt) > 0) return;
   G.humT = HUM_EVERY;
-  if (G.monitor && camsWork() && figures().some(f => f.room === G.cam && f.blink && !(f.phantom && !G.infrared))) sfx.hum();
+  if (G.monitor && camsWork() && figures().some(f => f.room === G.cam && f.blink && showsOnCam(f))) sfx.hum();
 }
 
 // ---------- pause ----------
