@@ -140,13 +140,13 @@ const MAJOR = {
   },
   // Foxy: "will charge from the pirate's cove if not looked at enough". He hides behind the normal Foxy,
   // so only the infrared setting shows him (and how close he is to charging), and only looking at him
-  // on infrared calms him (the owner's pick). When he charges, shutting EITHER door stops him (also the
-  // owner's pick), but each bang on the door costs power.
+  // on infrared holds him still (on request; it used to calm him back down). When he charges, shutting
+  // EITHER door stops him (the owner's pick), but each bang on the door costs power.
   fox: {
     goes: 'you', style: 'charge', always: true,
     howTo: [
       'Only after you, so never report him. He\'s hiding in Pirate\'s Cove: only the infrared setting shows him.',
-      'Keep looking at him on infrared or he charges down a hall. Shut either door before he gets there (each bang costs power).',
+      'His bar only fills while nobody watches him on infrared (looking stops it, but doesn\'t empty it). When it\'s full he charges down a hall. Shut either door before he gets there (each bang costs power).',
     ],
   },
   // BB: "will appear in any room that has guests and laugh, quickly annoying them and causing them to

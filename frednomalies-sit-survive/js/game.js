@@ -529,13 +529,13 @@ function newCharger(c) {
   return { char: c, mode: 'you', speed: aiFactor(c), room: 'cove', spot: 2, t: 0, charge: 0, at: null, door: null, runT: 0 };
 }
 // While nobody watches him on the infrared camera he winds up (faster at a higher AI level); watching
-// him calms him down again. Fully wound up, he runs down a hall at you: have a door shut when he gets
-// there (either one works, the owner's pick) and he bangs on it, which costs power, and goes back.
+// him only holds him where he is, it doesn't wind him back down (on request). Fully wound up, he runs
+// down a hall at you: have a door shut when he gets there (either one works, the owner's pick) and he
+// bangs on it, which costs power, and goes back.
 function updateCharger(m, dt) {
   if (!m.at) {
     const watched = G.monitor && G.infrared && camsWork() && G.cam === 'cove';
-    if (watched) m.charge = Math.max(0, m.charge - dt * FOX_CALM / FOX_CHARGE);
-    else m.charge += dt * m.speed / FOX_CHARGE;
+    if (!watched) m.charge += dt * m.speed / FOX_CHARGE;
     if (m.charge < 1) return;
     // He charges, down the West Hall (to the left door) or the East Hall (to the right door).
     m.at = 'run';

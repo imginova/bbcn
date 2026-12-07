@@ -45,8 +45,8 @@ const DASH_SWITCH = 2.5;      // Dash (Foxy's signature): he runs to the other h
 const BB_DRAIN = 0.2;         // Power Drain (BB's signature): % per second of office power it eats until it's reported
 
 // ---------- Foxy's and BB's anomalees ----------
-const FOX_CHARGE = 35;        // seconds of NOT being watched before the Foxy anomalee charges (at AI 1)
-const FOX_CALM = 3;           // watching him on infrared calms him this many times faster than he winds up
+const FOX_CHARGE = 90;        // seconds of NOT being watched before the Foxy anomalee charges (at AI 1; it was 35, made
+                              // "way more lenient" on request)
 const FOX_RUN = 3;            // seconds he takes to run down the hall to your door: shut a door in that time
 const FOX_BANG = 4;           // % power each bang on a shut door costs
 const BB_LAUGH = 6;           // seconds between the BB anomalee's laughs (at AI 1); each one sends a customer out
