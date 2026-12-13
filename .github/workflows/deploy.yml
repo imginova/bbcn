@@ -112,7 +112,31 @@ jobs:
       id-token: write   # proves to Pages that this really came from our workflow
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry1.outputs.page_url || steps.retry2.outputs.page_url }}
+    # Sometimes GitHub Pages itself has a hiccup: the deploy sits in its queue and
+    # then fails with "Deployment failed, try again later" (it happened on
+    # 2026-12-13, and pressing "Re-run failed jobs" fixed it). So the deploy tries
+    # up to three times by itself, waiting a little longer before each new try.
+    # "continue-on-error" lets the job keep going after a failed try, and each
+    # retry only runs if the try before it failed ("outcome" is that try's result).
     steps:
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait a minute before trying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: retry1
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait three minutes before the last try
+        if: steps.retry1.outcome == 'failure'
+        run: sleep 180
+      - id: retry2
+        # The last try has no continue-on-error, so if it fails too the run
+        # shows a red X and someone knows to look.
+        if: steps.retry1.outcome == 'failure'
         uses: actions/deploy-pages@v4
