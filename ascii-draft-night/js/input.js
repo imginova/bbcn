@@ -213,12 +213,19 @@ function updateAim(e) {
     if (shakeSpots.length > 3 && dist / 0.1 >= CAT_SHAKE) { shakeSpots = []; catLetGo(); }
   }
   aimAt(e.clientX, e.clientY);
+  if (catHolding()) drawCatHand();   // the drawn pointer follows the mouse at once, not at the next redraw
 }
 // Work the aim out again from where the mouse last was (called by Cat png every frame while it drags).
 function reAim() { if (lastPointer) aimAt(lastPointer.x, lastPointer.y); }
-// Aim at screen position (x, y), plus however far Cat png has dragged it.
+// Where Cat png has dragged the pointer to, on the page: where the mouse really is plus the drag, kept
+// inside the window. render.js draws the stand-in pointer there.
+function catPoint() {
+  const p = lastPointer || { x: innerWidth / 2, y: innerHeight / 2 };
+  return { x: Math.max(0, Math.min(innerWidth - 1, p.x + G.cat.dx)), y: Math.max(0, Math.min(innerHeight - 1, p.y + G.cat.dy)) };
+}
+// Aim at screen position (x, y), or where Cat png has dragged it.
 function aimAt(x, y) {
-  if (currentScreen === 'game' && G && G.cat.active) { x += G.cat.dx; y += G.cat.dy; }
+  if (catHolding()) ({ x, y } = catPoint());
   const e = { clientX: x, clientY: y };
   const box = view.getBoundingClientRect();
   aim.x = e.clientX - box.left;
@@ -241,7 +248,28 @@ function aimAt(x, y) {
   if (!aim.where && e.clientX >= box.left && e.clientX <= box.right) aim.where = 'view';
 }
 view.addEventListener('pointermove', updateAim);
-view.addEventListener('pointerleave', () => { aim.where = null; });
+view.addEventListener('pointerleave', () => { if (!catHolding()) aim.where = null; });
+// While Cat png has the pointer, the mouse moving anywhere on the page moves the dragged pointer too
+// (moves over the view already went to updateAim above).
+window.addEventListener('pointermove', e => { if (catHolding() && !view.contains(e.target)) updateAim(e); });
+// ...and every press and click goes to whatever is under the DRAGGED pointer, not the real one: buttons
+// included. In the "capture" phase (the `true` below) the window hears an event before the element under
+// the real mouse does, so it can stop it there and send a copy to the element under the dragged pointer.
+// The copy keeps the real mouse position, so the aim works out the dragged spot as usual. (isTrusted is
+// false for the copies, so they aren't caught again.)
+for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+  window.addEventListener(type, e => {
+    if (!e.isTrusted || !catHolding()) return;
+    const p = catPoint(), target = document.elementFromPoint(p.x, p.y);
+    if (target === e.target) return;   // the same element anyway: nothing to redirect
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (!target) return;
+    const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+    target.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY,
+      button: e.button, buttons: e.buttons, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary }));
+  }, true);
+}
 
 // A press over the view: work out where it is first (on a phone there's no "move" before a tap), then
 // if it's the main button over the office picture, see whether it hit Bonnet's nose or one of Chica's

@@ -121,11 +121,7 @@ function renderGame(now) {
     placeOnView(ghost, G.gfr.x, G.gfr.y);
   }
   $('viewport').classList.toggle('frozen', ghostFrozen());
-  // Cat png (update 3.1): the real photo, hanging on to your pointer wherever it has dragged it. It's
-  // placed so its raised paws (near the top middle of the picture) are on the pointer.
-  const cat = $('catpng');
-  cat.hidden = !G.cat.active || G.powerOut;
-  if (!cat.hidden) placeOnView(cat, aim.fx - 55 / viewW, aim.fy - 8 / viewH);
+  drawCatHand();
   for (const [id, n] of [['pbCornerL', 1], ['pbCornerR', 2]]) {
     $(id).hidden = G.pbb.onScreen < n;
     if (!$(id).hidden) setHtml($(id), drawingHtml(SPRITES.pbb.corner, 'c-pbb'));
@@ -435,6 +431,22 @@ function renderShop() {
   $('shopPick').hidden = !G.picking;
   if (G.picking) setHtml($('shopPick'), '<p class="lab">Use the death coin on:</p>' +
     coinTargets().map(c => `<button type="button" class="${RARITIES[c.rarity].cls}" data-target="${c.id}">${c.name}</button>`).join(''));
+}
+
+// Cat png (update 3.1): the real photo, hanging on to your pointer wherever it has dragged it, with its
+// raised paws on a drawn arrow that stands in for the mouse pointer (the real one is hidden by .cat-grab;
+// see catPoint in input.js). Hidden again whenever the cat lets go, and when the night stops (main.js).
+function drawCatHand() {
+  const hand = $('catHand'), on = catHolding();
+  hand.hidden = !on;
+  document.body.classList.toggle('cat-grab', on);
+  if (!on) return;
+  const p = catPoint();
+  hand.style.transform = `translate(${p.x}px, ${p.y}px)`;
+}
+function hideCatHand() {
+  $('catHand').hidden = true;
+  document.body.classList.remove('cat-grab');
 }
 
 // The camera screen: the room picture (or static), whoever is in it, the music box and its wind

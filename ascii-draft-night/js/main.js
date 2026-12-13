@@ -29,10 +29,10 @@ function loop(now) {
   if (currentScreen === 'game' && G && !G.over) {
     if (!G.paused) update(dt * speed);
     // Redraw about 15 times a second, or straight away if something important changed.
-    // (While the flashlight or the fan is on, or Bounce pot or Grave weed is bouncing, every frame, so the light keeps
+    // (While the flashlight or the fan is on, Bounce pot or Grave weed is bouncing or Cat png is dragging, every frame, so the light keeps
     // up with the mouse, the fan's blades turn and the pot moves smoothly.)
     sinceRender += dt;
-    if (!G.over && (dirty || flashOn() || G.fan || G.bpt.on || G.grw.on || sinceRender > 1 / 15)) {
+    if (!G.over && (dirty || flashOn() || G.fan || G.bpt.on || G.grw.on || G.cat.active || sinceRender > 1 / 15)) {
       renderGame(now);
       dirty = false;
       sinceRender = 0;
@@ -41,7 +41,7 @@ function loop(now) {
   // Keep going only while a night is being played. On every other screen and while paused nothing
   // moves, so the loop stops itself and costs the computer nothing. wakeLoop() restarts it.
   if (currentScreen === 'game' && G && !G.over && !G.paused) requestAnimationFrame(loop);
-  else looping = false;
+  else { looping = false; hideCatHand(); }   // (and give the mouse pointer back if Cat png had it)
 }
 
 // Start the loop again (called when a night starts, and when you unpause). Does nothing if it's
