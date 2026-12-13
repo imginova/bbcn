@@ -112,6 +112,7 @@ function newGame() {
   HOUR_SECONDS = secs / NIGHT_HOURS;
   NIGHT_END = secs;
   stretch = Math.max(1, secs / STRETCH_FROM);
+  if (custom) custom.extra = [];   // nobody brought along by Lolbit's SP version yet (a retry starts over)
   G = {
     t: 0,                          // seconds since 12 AM
     // How fast the power drains and the heat rises compared with a 2-minute night: half as fast on a
@@ -259,7 +260,7 @@ function newGame() {
     // Nightmare Helpy: sitting on the back desk or not, clicks so far, and his clock.
     hlp: { on: isOn(NHELPY), present: false, clicks: 0, deadline: 0 },
     // H.E.L.P.I: the sum on the tablet (null: none), its answer, what you've typed, its clock.
-    hpi: { on: isOn(HELPI), sum: null, answer: 0, typed: '', deadline: 0, timer: waitFrom(HELPI_WAIT) },
+    hpi: { on: isOn(HELPI), sum: null, answer: 0, typed: '', deadline: 0, timer: waitFrom(HELPI_WAIT), step: 0, chain: 1 },
     // Dreadbear and Twisted Wolf: which yard (side), how far across it (stage 0 to 2, or 3 = at the back
     // window), their move timer, their clock at the window, and how long the light has been on them.
     dbr: yarder(isOn(DREADBEAR), DREAD_INTERVAL),
@@ -282,7 +283,64 @@ function newGame() {
 
     // The controlled shock: when it's charged again (G.t), and until when its flash shows (milliseconds).
     shockReady: 0, zapUntil: 0,
+    // A line shown in the subtitle bar until G.t reaches `until` (Lolbit's SP version uses it).
+    notice: { text: '', until: 0 },
   };
+  setUpSP();
+}
+// ---------- SP characters (custom night only; on request, 2026-12-13) ----------
+// The changes each SP version (SP_VERSIONS in data.js) makes at 12 AM. The rest of each one is in that
+// character's own update function, which asks isSP (run.js).
+function setUpSP() {
+  // BB: he's in your office from the start (drawn there all night, never crawling), with your flashlight.
+  if (G.bb.on && isSP('bb')) { G.bb.on = false; G.bb.sp = true; G.noFlash = true; }
+  // Shadow Bonnie: there at 12 AM (well, half a second after), and the dark stays all night.
+  if (G.sbn.on && isSP('sbn')) { G.sbn.sp = true; G.sbn.timer = 0.5; }
+  // Toy cupcake: a high score for each hour instead (hourTarget), counted from `hourBase` clicks.
+  const T = G.tcp;
+  if (T.on && isSP('tcp')) Object.assign(T, { sp: true, hour: 0, hourBase: 0, hourTarget: Math.round(T.target / NIGHT_HOURS * TCUP_SP_MUL) });
+  // H.E.L.P.I: chains of HELPI_CHAIN sums (see updateHelpi).
+  G.hpi.chain = G.hpi.on && isSP('hpi') ? HELPI_CHAIN : 1;
+  // Lolbit: which hour he last brought someone along in.
+  G.lol.sp = G.lol.on && isSP('lol');
+  G.lol.hour = 0;
+}
+// Lolbit SP: at the start of each hour (1 AM to 5 AM) he switches on someone who isn't on tonight, at
+// random, and the subtitle bar says who. Not the Toy cupcake or Rockstar Bonnie (they need the whole night
+// to be fair). `custom.extra` makes isOn true for them (run.js), so their own update functions take over.
+const LOL_SP_SKIP = ['tcp', 'rsb'];
+function updateLolbitSP() {
+  const L = G.lol;
+  if (!L.sp) return;
+  const hour = Math.floor(G.t / HOUR_SECONDS);
+  if (hour <= L.hour) return;
+  L.hour = hour;
+  const ids = tonightIds();
+  const choices = ROSTER.filter(c => !ids.includes(c.id) && !LOL_SP_SKIP.includes(c.id) && G[c.id] && !G[c.id].on);
+  if (!choices.length) return;
+  const c = pick(choices);
+  custom.extra.push(c.id);
+  G[c.id].on = true;
+  G.notice = { text: `<span class="c-lol">LOLBIT:</span> "LOL! Say hi to ${escText(c.name)}!"`, until: G.t + LOL_SP_SHOW };
+  sfx.lolIn();
+  dirty = true;
+}
+// Toy cupcake SP: at each new hour, this hour's high score has to have been beaten.
+function updateCupcakeSP() {
+  const T = G.tcp;
+  if (!T.on || !T.sp) return;
+  const hour = Math.floor(G.t / HOUR_SECONDS);
+  if (hour <= T.hour) return;
+  if (T.clicks - T.hourBase < T.hourTarget) { lose(TCUPCAKE); return; }
+  T.hour = hour;
+  T.hourBase = T.clicks;
+  dirty = true;
+}
+// Was the Toy cupcake's high score (or, SP, the last hour's) left unbeaten at 6 AM?
+function cupcakeShort() {
+  const T = G.tcp;
+  if (!T.on) return false;
+  return T.sp ? T.clicks - T.hourBase < T.hourTarget : T.clicks < T.target;
 }
 // Someone who crosses a yard to a back window (Dreadbear, Twisted Wolf).
 const yarder = (on, interval) => ({ on, side: pick(['L', 'R']), stage: 0, timer: around(interval), deadline: 0, flashT: 0 });
@@ -301,7 +359,7 @@ const otherSide = side => side === 'L' ? 'R' : 'L';
 function update(dt) {
   G.t += dt;
   // Made it to 6 AM... unless the Toy cupcake's high score wasn't beaten (update 3.1).
-  if (G.t >= NIGHT_END) return G.tcp.on && G.tcp.clicks < G.tcp.target ? lose(TCUPCAKE) : win();
+  if (G.t >= NIGHT_END) return cupcakeShort() ? lose(TCUPCAKE) : win();
 
   updatePuppet(dt);   // the music box keeps unwinding even in a power-out
   if (G.over) return;
@@ -326,7 +384,8 @@ function update(dt) {
     updateWatermelon, updateHandUnit, updateBouncePot, updateMunchie, updateCookie, updateEndo, updatePlushBabies,
     updateMangle, updateNightmareBB, updateStaffBot, updateGraveWeed,
     updateCoin, updateGhost, updateRockstar, updateHelpy, updateHelpi, updateDreadbear, updateWolf, updateTwistedFoxy,
-    updateNeon, updateMxes, updateWChica, updateCat]) {
+    updateNeon, updateMxes, updateWChica, updateCat,
+    updateCupcakeSP, updateLolbitSP]) {
     if (G.over || G.powerOut) return;
     step(dt);
   }
@@ -1343,7 +1402,7 @@ function updateShadowBonnie(dt) {
     S.shineT += dt;
     if (S.shineT >= SBN_SHINE) {
       S.active = false;
-      S.timer = waitFrom(SBN_WAIT);
+      S.timer = waitFrom(S.sp ? SBN_SP_WAIT : SBN_WAIT);   // SP: back much sooner (and the dark stays)
       sfx.lightsOn(); earn();
       dirty = true;
       return;
@@ -2025,7 +2084,7 @@ function grabCoin(r, c) {
 // An item's price tonight: Funtime Chica puts up the price of everything but Rockstar Bonnie's guitar.
 // A free death coin from the between-night shop (G.freeDeath) makes the next death coin cost nothing.
 const priceOf = key => key === 'death' && G.freeDeath > 0 ? 0
-  : key === 'guitar' ? SHOP[key].price
+  : key === 'guitar' ? (isSP('rsb') ? RSB_SP_PRICE : SHOP[key].price)   // much dearer with his SP version
   // Then Funtime Chica's price rise, and the between-night shop's Night shop deal (rounded up).
   : Math.ceil(SHOP[key].price * (G.fch.on ? PRICE_UP : 1) * (hasUpgrade('discount') ? DEAL_PRICE : 1));
 // Can you buy it right now? It has to be in stock and you need the coins (and the guitar only matters
@@ -2052,7 +2111,8 @@ function pay(key) {
   dirty = true;
 }
 // The characters a death coin can be used on: everyone on tonight who hasn't been got rid of already.
-const coinTargets = () => charsOf(tonightIds()).filter(c => G[c.id] && G[c.id].on && !G.gone.includes(c.id));
+// (An SP character can't be removed: SP is custom night only, see run.js. BB's SP version isn't `on`.)
+const coinTargets = () => charsOf(tonightIds()).filter(c => G[c.id] && G[c.id].on && !G.gone.includes(c.id) && !isSP(c.id));
 // Use a death coin on character `id`: it's gone for the rest of the night (it stays in your lineup).
 function useDeathCoin(id) {
   if (!ready() || !G.picking || !canBuy('death') || !coinTargets().some(c => c.id === id)) { sfx.deny(); return; }
@@ -2133,17 +2193,30 @@ function updateHelpi(dt) {
   if (T.sum === null) {
     T.timer -= dt;
     if (T.timer > 0) return;
-    const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8);
-    const times = Math.random() < 0.4;
-    T.sum = times ? `${a} x ${b}` : `${a} + ${b}`;
-    T.answer = times ? a * b : a + b;
-    T.typed = '';
-    T.deadline = G.t + HELPI_TIME;
+    T.step = 0;
+    newHelpiSum(T);
     sfx.helpiBuzz();
     dirty = true;
     return;
   }
   if (G.t >= T.deadline) lose(HELPI);
+}
+// Put a new sum on the tablet. Normally an addition, or a small times table 40% of the time. In a chain
+// (his SP version, T.chain > 1) each step is harder: two small numbers added, then a two-digit number plus
+// a one-digit one, then a times table from 6 to 9. Each sum gets its own HELPI_TIME. (randInt: a whole
+// number from lo to hi.)
+const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+function newHelpiSum(T) {
+  let a = randInt(2, 9), b = randInt(2, 9), times = Math.random() < 0.4;
+  if (T.chain > 1) {
+    times = T.step === 2;
+    if (T.step === 1) a = randInt(12, 49);
+    if (T.step === 2) { a = randInt(6, 9); b = randInt(6, 9); }
+  }
+  T.sum = times ? `${a} x ${b}` : `${a} + ${b}`;
+  T.answer = times ? a * b : a + b;
+  T.typed = '';
+  T.deadline = G.t + HELPI_TIME;
 }
 // A key while turned round with a sum on the tablet (from input.js): a digit types it, Backspace takes
 // one away, Enter answers. Returns true if the key was used.
@@ -2153,7 +2226,11 @@ function helpiKey(k) {
   if (/^[0-9]$/.test(k) && T.typed.length < 3) T.typed += k;
   else if (k === 'Backspace') T.typed = T.typed.slice(0, -1);
   else if (k === 'Enter') {
-    if (Number(T.typed) === T.answer && T.typed !== '') {
+    if (Number(T.typed) === T.answer && T.typed !== '' && T.step + 1 < T.chain) {
+      T.step++;   // SP: right, but the chain isn't finished: the next, harder sum
+      newHelpiSum(T);
+      sfx.helpiRight();
+    } else if (Number(T.typed) === T.answer && T.typed !== '') {
       T.sum = null;
       T.timer = waitFrom(HELPI_WAIT);
       sfx.helpiRight();

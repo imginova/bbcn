@@ -79,15 +79,16 @@ function renderGame(now) {
   beam.style.transform = `translate(${aim.x - BEAM_R}px, ${aim.y - BEAM_R}px)`;   // see placeOnView below
   // Shadow Bonnie's darkness over the office, with a hole where the flashlight shines.
   const dark = $('darkShade');
-  dark.hidden = !G.sbn.active || G.powerOut || G.cam;
+  // (His SP version keeps it dark all night, even between visits.)
+  dark.hidden = !(G.sbn.active || G.sbn.sp) || G.powerOut || G.cam;
   dark.style.setProperty('--x', aim.x + 'px');
   dark.style.setProperty('--y', aim.y + 'px');
   dark.style.setProperty('--r', flashOn() && aim.where ? '110px' : '0px');
-  // Funtime Freddy's subtitles (only on nights with him).
-  const F = G.ffr;
-  $('subtitle').hidden = !F.on;
-  setHtml($('subtitle'), F.on && G.t < F.subUntil
-    ? `<span class="c-ffr">FUNTIME FREDDY:</span> "${escText(F.line)}"` : '&nbsp;');
+  // Funtime Freddy's subtitles (only on nights with him), or a notice (G.notice: Lolbit's SP version).
+  const F = G.ffr, noticeOn = G.t < G.notice.until;
+  $('subtitle').hidden = !F.on && !noticeOn;
+  setHtml($('subtitle'), noticeOn ? G.notice.text
+    : F.on && G.t < F.subUntil ? `<span class="c-ffr">FUNTIME FREDDY:</span> "${escText(F.line)}"` : '&nbsp;');
   // The heat's red glow: nothing below the first warning (70%), then stronger up to full at 95%.
   $('heatGlow').style.opacity = Math.max(0, Math.min(1, (G.heat - HOT_WARN[0]) / (95 - HOT_WARN[0])));
   // The bonus characters that sit on your SCREEN (over the office and the monitor alike): Bounce pot,
@@ -246,7 +247,11 @@ function renderBack(now) {
     }
     // The Toy cupcake's clicker along the back desk's front (update 3.1): your clicks and the high score.
     const TC = G.tcp;
-    if (TC.on) {
+    if (TC.on && TC.sp) {
+      // His SP version: this hour's clicks and this hour's high score.
+      const n = TC.clicks - TC.hourBase, beat = n >= TC.hourTarget;
+      write(g, TCUP_ROW, 2, ` {^} SP  THIS HOUR  ${n} / ${TC.hourTarget}${beat ? '  BEAT IT!' : ''}`.padEnd(40), 'c-tcp' + (beat ? ' order' : ''));
+    } else if (TC.on) {
       const beat = TC.clicks >= TC.target;
       write(g, TCUP_ROW, 2, ` {^} TOY CUPCAKE  ${TC.clicks} / ${TC.target}${beat ? '  BEAT IT!' : ''}`.padEnd(40), 'c-tcp' + (beat ? ' order' : ''));
     }
@@ -275,7 +280,7 @@ function drawVisitors(g, now) {
   // The vent crawlers who climbed in.
   if (G.tbn.present) sprite(g, ...TBONNIE_SPOT, SPRITES.tbn.office, 'c-tbn');
   if (G.tch.present) sprite(g, ...TCHICA_SPOT,SPRITES.tch.office, 'c-tch');
-  if (G.bb.present) sprite(g, ...BB_SPOT, SPRITES.bb.office, 'c-bb');
+  if (G.bb.present || G.bb.sp) sprite(g, ...BB_SPOT, SPRITES.bb.office, 'c-bb');   // (SP: there all night)
   // Nightmare BB on the floor in front of the desk: asleep, or awake (blinking until you shine him).
   // He glows while the light is on his face.
   const NB = G.nbb;

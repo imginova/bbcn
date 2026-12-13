@@ -563,6 +563,13 @@ pre.ghost { position: absolute; left: 0; top: 0; will-change: transform; z-index
 /* Custom night cards: the ones switched on are lit up and outlined; the rest are faded. */
 .mini-card.pickable { cursor: pointer; opacity: .4; }
 .mini-card.pickable.on { opacity: 1; box-shadow: inset 0 0 0 1px var(--rc); }
+/* SP characters (2026-12-13): a small "SP" in the corner of a card that has an SP version (faint until
+   it's switched to SP), and a red outline and glow when it is. .sp-text is the red "SP" in text. */
+.mini-card { position: relative; }
+.mini-card .sp-tag { position: absolute; top: 1px; right: 3px; font-size: 8px; color: var(--dim); letter-spacing: 0; }
+.mini-card.sp { --rc: var(--danger); box-shadow: inset 0 0 0 1px var(--danger), 0 0 8px rgba(255, 85, 70, .45); }
+.mini-card.sp .sp-tag { color: var(--danger); font-weight: 700; }
+.sp-text { color: var(--danger); font-weight: 700; }
 #customGroups { display: flex; flex-direction: column; gap: 8px; }
 /* Cat png (update 3.1): a real photo (img/cat-stretch.png), drawn where it has dragged your pointer, its
    raised paws on the pointer. It's meant to clash with the ASCII look. Clicks go through it. */

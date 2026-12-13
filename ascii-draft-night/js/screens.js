@@ -101,25 +101,35 @@ function renderTitle() {
 // how it works. The status line says how many are on, what they're worth and your best.
 let hoverCustom = null;   // the id of the card the mouse is over
 function renderCustom() {
-  const on = customPick.filter(byId), ch = matchingChallenge();
+  const on = customOn(), sp = customSPOn(), ch = matchingChallenge();
   // A challenge plays at its own length; anything else at the slider's.
   const len = NIGHT_LENGTHS[ch ? ch.length : nightLength].label;
   $('customStatus').innerHTML = (ch ? `Challenge: <b>${ch.name}</b> · ` : '') +
-    `<b>${on.length}</b> on · worth <b>${pointsOfIds(on)}</b> points · night length <b>${len}</b>` +
+    `<b>${on.length}</b> on${sp.length ? ` (<b class="sp-text">${sp.length} SP</b>)` : ''} · worth <b>${customPoints(on, sp)}</b> points · night length <b>${len}</b>` +
     (records.customBest ? ` · your best: <b>${records.customBest}</b> points survived` : '');
-  // The challenge buttons: aria-pressed marks the one that matches your picks, ✓ the ones you've beaten.
+  // The challenge buttons: aria-pressed marks the one that matches your picks, ✓ the ones you've beaten,
+  // and an SP tag the ones with SP characters.
   $('challengeLab').textContent = `Challenges ${CHALLENGES.filter(x => beaten.includes(x.id)).length}/${CHALLENGES.length}`;
   setHtml($('challenges'), CHALLENGES.map(x =>
     `<button type="button" data-challenge="${x.id}" aria-pressed="${ch === x}">` +
-    `${beaten.includes(x.id) ? '<span class="tick">✓</span> ' : ''}${x.name}` +
-    `<small>${x.ids.length} · ${pointsOfIds(x.ids)} pts · ${NIGHT_LENGTHS[x.length].label}</small></button>`).join(''));
+    `${beaten.includes(x.id) ? '<span class="tick">✓</span> ' : ''}${x.name}${x.sp ? ' <span class="sp-text">SP</span>' : ''}` +
+    `<small>${x.ids.length} · ${customPoints(x.ids, x.sp || [])} pts · ${NIGHT_LENGTHS[x.length].label}</small></button>`).join(''));
   $('challengeFlavor').textContent = ch ? ch.flavor : 'Pick a challenge to switch on its lineup, or pick anyone you like below.';
+  // Each card: dim when off, lit when on, and red with an SP tag in its SP version. A character that has
+  // an SP version shows a small "SP" in its corner even when it isn't in SP.
   setHtml($('customGroups'), RARITY_ORDER.map(r =>
     `<p class="lab ${RARITIES[r].cls}">${RARITIES[r].name}</p><div class="mini-roster">` +
-    ROSTER.filter(c => c.rarity === r).map(c => miniCard(c).replace('mini-card', `mini-card pickable${on.includes(c.id) ? ' on' : ''}`)).join('') +
+    ROSTER.filter(c => c.rarity === r).map(c => customCard(c, on.includes(c.id), sp.includes(c.id))).join('') +
     '</div>').join(''));
   const c = hoverCustom && byId(hoverCustom);
-  $('customWho').innerHTML = c ? whoHtml(c) : '<span class="dim">Click characters to switch them on or off. Point at one to see how it works.</span>';
+  $('customWho').innerHTML = c ? whoHtml(c) + (hasSP(c.id) ? `<br><span class="sp-text">SP VERSION</span> (click it again): ${SP_VERSIONS[c.id]}` : '')
+    : '<span class="dim">Click characters to switch them on or off (some have a harder SP version: click again). Point at one to see how it works.</span>';
+}
+// One character card on the custom night screen (see renderCustom).
+function customCard(c, on, sp) {
+  const card = miniCard(c).replace('mini-card', `mini-card pickable${on ? ' on' : ''}${sp ? ' sp' : ''}`)
+    .replace(`${pointsOf(c)} pts`, `${pointsOf(c) * (sp ? SP_POINTS : 1)} pts`);
+  return hasSP(c.id) ? card.replace('</div>', `<span class="sp-tag">SP</span></div>`) : card;
 }
 // The "New run" button. With a run saved, the first click only asks ("This ends your run"), and a
 // second click starts over, so one stray click can't throw a run away.
@@ -271,7 +281,7 @@ function showWin(outcome, powerLeft) {
     $('winBig').textContent = ch ? '✓ ' + ch.name.toUpperCase() : '6:00 AM';
     $('winMsg').innerHTML = `You survived ${ch ? 'the challenge' : 'a custom night'} against ${ids.length} character${ids.length === 1 ? '' : 's'} worth ` +
       `<b>${outcome.points}</b> points, with ${powerLeft}% power left.`;
-    setHtml($('winLineup'), charsOf(ids).map(miniCard).join(''));
+    setHtml($('winLineup'), charsOf(ids).map(c => custom.sp.includes(c.id) ? customCard(c, true, true).replace(' pickable', '') : miniCard(c)).join(''));
     $('winRecord').innerHTML = [outcome.firstClear ? `<b>${ch.name} beaten for the first time!</b>` : '',
       outcome.best ? '<b>Your best custom night yet.</b>' : ''].filter(Boolean).join('<br>');
     $('winEmblems').hidden = true;
