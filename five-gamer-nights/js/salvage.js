@@ -13,8 +13,8 @@
    At a location you walk around in first person with a flashlight and salvage the
    difficulty's quota of animatronics, no more and no less (Easy 1,
    Normal 2, Hard 3: the owner's numbers). Everyone you salvage joins every night after.
-   Surviving the night after a location pays their salvage prices, and
-   the money buys upgrades in the Mendo shop. The three locations come in
+   Each one is paid for the moment you salvage it, and the money buys
+   upgrades in the Mendo shop. The three locations come in
    a random order.
 
    The run is saved in the browser (store key 'salvage'), so you can stop
@@ -42,14 +42,15 @@ const scaleLevel = level => level ? clampLevel(Math.max(1, Math.round(level * di
 //   at        how many locations are done (0 to 3); the next one is order[at]
 //   phase     'night' (play `night` next), 'walk' (at the location) or 'done'
 //   salvaged  ids of everyone salvaged on this run, in order
-//   fresh     the ones from the last location (paid for when you survive the night after it)
+//   fresh     the ones from the last location (they count toward the quota there)
+//   owed      salvages not paid for yet: only in saves made before salvaging paid at once
 //   money     dollars
 //   upgrades  ids of the Mendo shop upgrades bought
 //   walk      at the location: { room, where: { roomId: characterId } } (who is lying in which room)
 // }
 // A brand-new run: Night 1 next, a fresh shuffle of the locations.
 const newRunState = () => ({ night: 1, order: LOCATIONS.map(l => l.id).sort(() => Math.random() - 0.5), at: 0,
-  phase: 'night', salvaged: [], fresh: [], money: 0, upgrades: [], walk: null });
+  phase: 'night', salvaged: [], fresh: [], owed: [], money: 0, upgrades: [], walk: null });
 // Does run r visit a location before its next night? Before Nights 2, 3 and 4, while there are
 // locations left (Night 1 comes first, and there's none between Night 4 and Night 5).
 const locationBefore = r => r.at < LOCATIONS.length && r.night >= 2 && r.night <= 4;
@@ -83,6 +84,10 @@ function loadRun() {
   // A run saved waiting at the Mendo shop, from when the shop came between nights: the shop is at the
   // locations now, so it goes straight on (its money is kept, to spend with Mendo at the next one).
   if (loaded.phase === 'shop') loaded.phase = locationBefore(loaded) ? 'walk' : 'night';
+  // Salvages used to be paid for after the night that followed; now they pay at once (on request,
+  // 2026-12-03). A run saved before that hasn't been paid for its last location yet, so it's owed
+  // that money, and the next night it wins pays it, as promised back then.
+  if (!Array.isArray(r.owed)) loaded.owed = [...loaded.fresh];
   return loaded;
 }
 const saveRun = () => store.set('salvage', run);
@@ -120,12 +125,13 @@ function runLevels() {
 }
 
 // ---------- surviving a night of the run ----------
-// Called by win() in game.js. Pays for the last location's salvages and moves the run on: to the next
-// location, the next night, or the end.
+// Called by win() in game.js. Pays anything an old save is still owed and moves the run on: to the
+// next location, the next night, or the end.
 function runNightWon() {
   const n = run.night;
-  const earned = run.fresh.reduce((sum, id) => sum + byId[id].price, 0);
+  const earned = run.owed.reduce((sum, id) => sum + byId[id].price, 0);
   run.money += earned;
+  run.owed = [];
   run.fresh = [];
   run.night = n + 1;
   storyNight = Math.max(storyNight, n + 1);   // the story's progress (game.js), which only goes up
@@ -138,7 +144,8 @@ function runNightWon() {
   saveRun();
   $('winTitle').textContent = `Night ${n} complete`;
   $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
-  $('winLevels').innerHTML = earned ? `<span>Paid for your salvage: <b>$${earned}</b> · You have <b>$${run.money}</b></span>` : '';
+  $('winLevels').innerHTML = earned ? `<span>Paid for your salvage: <b>$${earned}</b> · You have <b>$${run.money}</b></span>`
+    : run.money ? `<span>You have <b>$${run.money}</b> to spend with Mendo</span>` : '';
   if (run.phase === 'done') {
     $('winBest').innerHTML = `<b>You survived the whole week</b>, with ${run.salvaged.length} animatronics salvaged and $${run.money} left over. The custom night is open.<br>THE END... for now.`;
     $('btnAgainWin').innerHTML = 'Title <kbd>Enter</kbd>';
@@ -279,11 +286,12 @@ function walkTick(dt) {
       delete run.walk.where[room];
       run.salvaged.push(who);
       run.fresh.push(who);
+      run.money += byId[who].price;   // paid on the spot (on request), so Mendo can take it right away
       saveRun();
       salvageT = 0;
       salvageHeld = false;
       sfx.salvaged();
-      walkMessage(`Salvaged ${byId[who].name} ($${byId[who].price}). They'll join your nights from now on.` +
+      walkMessage(`Salvaged ${byId[who].name}: +$${byId[who].price}. They'll join your nights from now on.` +
         (quotaMet() ? ' Quota met: head back to the exit and leave.' : ''));
     }
   } else salvageT = 0;
