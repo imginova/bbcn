@@ -370,12 +370,13 @@ const PB_DEADLY = 3;
 // takes your flashlight for the rest of the night (he doesn't kill you). Then he stops coming.
 const BB_INTERVAL = 5;
 
-// ---------- Mangle (rare) ----------
+// ---------- Mangle (epic) ----------
 // Every MANGLE_WAIT seconds she gets onto a random camera with a burst of static, and stays invisible.
 // Her static keeps crackling every MANGLE_CRACKLE seconds: loud on her camera, faint everywhere else.
 // Find her camera by ear and shock it within MANGLE_TIME seconds.
-const MANGLE_WAIT = [24, 38];
-const MANGLE_TIME = 12;
+// Nerfed a bit on request (2026-12-12): she comes less often (was 24-38 s) and gives you longer (was 12 s).
+const MANGLE_WAIT = [30, 46];
+const MANGLE_TIME = 16;
 const MANGLE_CRACKLE = 0.7;
 
 // ---------- Nightmare BB (rare) ----------
