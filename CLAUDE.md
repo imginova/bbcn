@@ -148,7 +148,7 @@ There is **no 5-night story**. Each game is a single custom night, and the setup
 ## Hosting, deploy and analytics
 
 - **Hosting:** GitHub Pages. One-time setting (needs the `imginova` account): repo Settings → Pages → Source = **GitHub Actions**.
-- **Pipeline:** `.github/workflows/deploy.yml`. Every pull request runs the syntax check and `node tools/build.js`. A push to `main` also deploys `dist/` to Pages.
+- **Pipeline:** `.github/workflows/deploy.yml`. Every pull request runs the syntax check and `node tools/build.js`. A push to `main` also deploys `dist/` to Pages. The deploy tries up to three times by itself (waiting 1 minute, then 3) because GitHub Pages sometimes fails with "Deployment failed, try again later" (it happened on 2026-12-13); only if all three fail does the run show a red X. Then press **Re-run failed jobs** on the run in the Actions tab.
 - **`tools/build.js`:** copies `style.css` and the scripts listed in `index.html` into `dist/`, and wraps the `index.html` fragment in `<!doctype html><html><head>…<body>` (without a doctype, browsers use quirks mode). If `GA_ID` (a constant at the top of the file, or the `GA_ID` environment variable) is set, it also adds Google's `gtag.js` tag to the head and `window.GA_ID`. **The source `index.html` must stay a fragment.** `dist/` is gitignored.
 - **`js/analytics.js`:**
   - Events: `night_start`, `death` (`killer` = the creature id, `side` L/R/office, `hour`, `seconds`, `power`, `power_out`), `night_win`, `challenge_complete`, `night_quit` (Quit to setup), `night_abandon` (`pagehide` mid-night). Each ends a night at most once (`nightReported`).
