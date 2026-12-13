@@ -318,8 +318,8 @@ document.addEventListener('keydown', e => {
     else if (k === 'd') setDifficulty(DIFF_ORDER[(DIFF_ORDER.indexOf(difficulty) + 1) % DIFF_ORDER.length]);
 
   } else if (currentScreen === 'pick') {
-    // 1 to 5 take or put back the card with that number.
-    if (/^[1-5]$/.test(k) && run && run.offer[Number(k) - 1]) togglePick(run.offer[Number(k) - 1]);
+    // 1 to 5 (6 with the Sixth card upgrade) take or put back the card with that number.
+    if (/^[1-6]$/.test(k) && run && run.offer[Number(k) - 1]) togglePick(run.offer[Number(k) - 1]);
     else if (k === 'Enter') { e.preventDefault(); beginNight(); }
     else if (k === 'r') buyRun('reroll');   // the between-night shop's reroll
     else if (k === 'Escape') show('title');

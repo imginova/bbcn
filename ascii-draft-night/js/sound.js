@@ -132,6 +132,12 @@ const sfx = (() => {
     // Putting the mask on (muffled thump) or taking it off (lighter click).
     mask(on) { on ? noise(0.15, { vol: 0.35, freq: 300 }) : tone(600, 0.05, { vol: 0.08 }); },
     // The desk fan switching on (a rising whirr) or off (winding down).
+    // The Backup generator kicking in (between-night shop): a click, then a hum that winds up.
+    backup() {
+      tone(900, 0.03, { vol: 0.1 });
+      tone(60, 0.9, { type: 'sawtooth', vol: 0.12, slide: 140, delay: 0.05 });
+      tone(120, 0.9, { type: 'sine', vol: 0.15, slide: 280, delay: 0.05 });
+    },
     fan(on) { tone(on ? 180 : 140, 0.25, { type: 'sawtooth', vol: 0.07, slide: on ? 120 : -100 }); },
 
     // ----- doors -----

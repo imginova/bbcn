@@ -168,17 +168,17 @@ function renderPick() {
   $('btnBegin').innerHTML = `Start night ${run.night} <kbd>Enter</kbd>`;
 }
 
-// The between-night shop (run.js): your wallet, then a button per item with its price, what it does and,
+// The between-night shop (run.js): your paychecks ($), then a button per item with its price, what it does and,
 // when it can't be bought, why. Upgrades you own and head starts waiting for tonight are listed too.
 function renderRunShop() {
   const ups = (run.upgrades || []).map(k => RUN_SHOP[k] && RUN_SHOP[k].name).filter(Boolean);
   const heads = Object.keys(run.head || {}).filter(k => run.head[k] && RUN_SHOP[k]).map(k => RUN_SHOP[k].name);
-  $('runShopLab').innerHTML = `Shop · wallet <b class="coins">${wallet()}</b> coin${wallet() === 1 ? '' : 's'}` +
+  $('runShopLab').innerHTML = `Shop · paychecks <b class="coins">$${wallet()}</b>` +
     (ups.length ? ` · upgrades: ${ups.join(', ')}` : '') + (heads.length ? ` · tonight: ${heads.join(', ')}` : '');
   setHtml($('runShop'), Object.keys(RUN_SHOP).map(k => {
     const item = RUN_SHOP[k], why = cantBuy(k);
     return `<button type="button" class="shop-item${why ? ' cant' : ''}" data-buy="${k}">` +
-      `<b>${item.name}</b><span class="price">${why === 'Owned' || why === 'Bought' ? why : runPrice(k) + ' coins'}` +
+      `<b>${item.name}</b><span class="price">${why === 'Owned' || why === 'Bought' ? why : (runPrice(k) ? '$' + runPrice(k) : 'FREE')}` +
       `${item.upgrade ? ' · upgrade' : ''}</span><small>${item.desc}</small></button>`;
   }).join(''));
 }
@@ -286,8 +286,8 @@ function showWin(outcome, powerLeft) {
     ? `You survived night ${night} with a lineup worth <b>${outcome.points}</b> points (the goal on ${D.name} was ${D.goal}), with ${powerLeft}% power left and ${heartsText(R.lives)} lives to spare.`
     : `You made it to morning with ${powerLeft}% power left. Your lineup is worth <b>${outcome.points}</b> of ${D.goal} points: pick more characters for night ${R.night}.` +
       // What the night paid into the wallet for the between-night shop (nightSurvived in run.js).
-      (outcome.pay ? `<br><span class="pay">+<b>${outcome.pay.total}</b> coins: ${outcome.pay.left} left over · ${outcome.pay.pay} night's pay · ` +
-        `${outcome.pay.power} for power left. Wallet: <b>${wallet()}</b>.</span>` : '');
+      (outcome.pay ? `<br><span class="pay">+<b>$${outcome.pay.total}</b> in paychecks: $${outcome.pay.left} for leftover Fazcoins · $${outcome.pay.pay} night's pay · ` +
+        `$${outcome.pay.power} for power left. Paychecks: <b>$${wallet()}</b>.</span>` : '');
   setHtml($('winLineup'), charsOf(R.lineup).map(miniCard).join(''));
   $('winRecord').innerHTML = won && diffRecord(d).fastestWin === night ? `<b>Your fastest ${D.name} win yet.</b>` : '';
   // The emblems this win earned: the cards of everyone who just got this difficulty's medal.

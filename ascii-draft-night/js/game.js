@@ -337,7 +337,9 @@ function update(dt) {
 const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn() + G.fan;
 
 function updatePower(dt) {
-  G.power -= UNIT_DRAIN * G.drainScale * G.powerMul * powerUnits() * dt;   // drainScale and powerMul: see newGame
+  // Efficient doors (the between-night shop): each shut door counts as DOOR_DRAIN of a thing, not a whole one.
+  const units = hasUpgrade('doors') ? powerUnits() - (G.doors.L + G.doors.R) * (1 - DOOR_DRAIN) : powerUnits();
+  G.power -= UNIT_DRAIN * G.drainScale * G.powerMul * units * dt;   // drainScale and powerMul: see newGame
   if (G.power <= 0) powerOutStart();
 }
 
@@ -717,6 +719,15 @@ function typeLol(letter) {
 // Power hit 0%: doors open, the monitor, the flashlight and the fan die, everyone else gives up, and
 // Freddy comes for you in the dark (even if he isn't in your lineup). The music box keeps unwinding.
 function powerOutStart() {
+  // The between-night shop's Backup generator: the first power-out of the night doesn't happen; the
+  // power comes back at BACKUP_POWER instead (with a power-up hum).
+  if (hasUpgrade('backup') && !G.backupUsed) {
+    G.backupUsed = true;
+    G.power = BACKUP_POWER;
+    sfx.backup();
+    dirty = true;
+    return;
+  }
   G.power = 0;
   G.powerOut = true;
   G.doors.L = G.doors.R = false;
@@ -2014,7 +2025,9 @@ function grabCoin(r, c) {
 // An item's price tonight: Funtime Chica puts up the price of everything but Rockstar Bonnie's guitar.
 // A free death coin from the between-night shop (G.freeDeath) makes the next death coin cost nothing.
 const priceOf = key => key === 'death' && G.freeDeath > 0 ? 0
-  : key !== 'guitar' && G.fch.on ? Math.ceil(SHOP[key].price * PRICE_UP) : SHOP[key].price;
+  : key === 'guitar' ? SHOP[key].price
+  // Then Funtime Chica's price rise, and the between-night shop's Night shop deal (rounded up).
+  : Math.ceil(SHOP[key].price * (G.fch.on ? PRICE_UP : 1) * (hasUpgrade('discount') ? DEAL_PRICE : 1));
 // Can you buy it right now? It has to be in stock and you need the coins (and the guitar only matters
 // with Rockstar Bonnie here and not bought yet).
 function canBuy(key) {
