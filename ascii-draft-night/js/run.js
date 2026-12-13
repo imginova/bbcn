@@ -105,28 +105,46 @@ function setNightLength(i) {
 // saved). records.customBest (below) is the most points you've survived in one.
 let custom = null;
 let customPick = store.get('customPick', []) || [];
+// SP characters (on request, 2026-12-13): which of the picks play their SP version (SP_VERSIONS in
+// data.js), saved in store key `customSP` (a key of its own, so saves from before SP load as they were).
+let customSP = store.get('customSP', []) || [];
+// The picks that are switched on, and the ones of those in SP (ids this version doesn't know left out).
+const customOn = () => customPick.filter(byId);
+const customSPOn = () => customSP.filter(id => hasSP(id) && customPick.includes(id));
+// A click on a character steps it along: off → on → SP (if it has an SP version) → off.
 function toggleCustom(id) {
-  customPick = customPick.includes(id) ? customPick.filter(x => x !== id) : [...customPick, id];
+  const on = customPick.includes(id), sp = customSP.includes(id);
+  if (!on) customPick = [...customPick, id];
+  else if (hasSP(id) && !sp) customSP = [...customSP, id];
+  else { customPick = customPick.filter(x => x !== id); customSP = customSP.filter(x => x !== id); }
   store.set('customPick', customPick);
+  store.set('customSP', customSP);
   sfx.pickCard(customPick.includes(id));
   renderCustom();
 }
-// Switch everyone on (all = true) or off. Ids this version doesn't know are kept.
+// Switch everyone on (all = true) or off, none of them in SP. Ids this version doesn't know are kept.
 function customAll(all) {
   const known = ROSTER.map(c => c.id);
   customPick = [...customPick.filter(id => !known.includes(id)), ...(all ? known : [])];
+  customSP = customSP.filter(id => !known.includes(id));
   store.set('customPick', customPick);
+  store.set('customSP', customSP);
   sfx.pickCard(all);
   renderCustom();
 }
+// `extra` is who Lolbit's SP version has switched on so far tonight (newGame empties it).
 function startCustom() {
   const ch = matchingChallenge();
-  custom = { ids: customPick.filter(byId), challenge: ch ? ch.id : null };
+  custom = { ids: customOn(), sp: customSPOn(), extra: [], challenge: ch ? ch.id : null };
   startNight();
 }
+// Does character `id` play its SP version tonight? (Only ever on a custom night.)
+const isSP = id => !!custom && custom.sp.includes(id);
+// A custom night's points: SP characters count SP_POINTS times theirs.
+const customPoints = (ids, sp) => charsOf(ids).reduce((total, c) => total + pointsOf(c) * (sp.includes(c.id) ? SP_POINTS : 1), 0);
 // The custom night reached 6 AM (nightSurvived passes it here): keep the best, and tick a challenge.
 function customSurvived() {
-  const points = pointsOfIds(custom.ids);
+  const points = customPoints(custom.ids, custom.sp);
   const best = points > (records.customBest || 0);
   if (best) { records.customBest = points; saveRecords(); }
   const ch = custom.challenge && CHALLENGES.find(x => x.id === custom.challenge);
@@ -143,17 +161,21 @@ function customSurvived() {
 const beaten = store.get('challenges', []) || [];
 // The challenge whose lineup is exactly who's switched on, or undefined. (Ids this version doesn't know are
 // left out of the comparison, so an old unknown pick doesn't stop a match.)
+// The SP characters have to match too (a challenge's `sp`, or none).
+const sameIds = (a, b) => a.length === b.length && a.every(id => b.includes(id));
 function matchingChallenge() {
-  const on = customPick.filter(byId);
-  return CHALLENGES.find(ch => ch.ids.length === on.length && ch.ids.every(id => on.includes(id)));
+  const on = customOn(), sp = customSPOn();
+  return CHALLENGES.find(ch => sameIds(ch.ids, on) && sameIds(ch.sp || [], sp));
 }
-// Click a challenge: switch on its lineup (the unknown ids in your picks are kept).
+// Click a challenge: switch on its lineup, with its SP characters (the unknown ids in your picks are kept).
 function pickChallenge(id) {
   const ch = CHALLENGES.find(x => x.id === id);
   if (!ch) return;
   const known = ROSTER.map(c => c.id);
   customPick = [...customPick.filter(x => !known.includes(x)), ...ch.ids];
+  customSP = [...customSP.filter(x => !known.includes(x)), ...(ch.sp || [])];
   store.set('customPick', customPick);
+  store.set('customSP', customSP);
   sfx.pickCard(true);
   renderCustom();
 }
@@ -225,7 +247,8 @@ const pointsOfIds = ids => charsOf(ids).reduce((total, c) => total + pointsOf(c)
 
 // Everyone who'll be on tonight: a custom night's picks, or the run's lineup plus the cards picked on this
 // pick screen. nightLineup is the same without the cards still being picked (the office's paint, the pause list).
-const tonightIds = () => custom ? custom.ids : run ? [...run.lineup, ...run.picked] : [];
+// (On a custom night with Lolbit's SP version, the ones he has brought along tonight count too.)
+const tonightIds = () => custom ? [...custom.ids, ...(custom.extra || [])] : run ? [...run.lineup, ...run.picked] : [];
 const nightLineup = () => custom ? custom.ids : run ? run.lineup : [];
 // Is character c on tonight? (game.js asks this for every character.)
 const isOn = c => tonightIds().includes(c.id);

@@ -553,3 +553,19 @@ const TCUP_PER_MINUTE = 75;
 const CAT_WAIT = [18, 30];
 const CAT_DRAG = 60;
 const CAT_SHAKE = 1500;
+
+// ---------- SP characters (custom night only; on request, 2026-12-13) ----------
+// Like the SP difficulty in Five Nights at Frickbear's 3: a much harder version of a character, which a
+// death coin can't remove. Which characters have one, and what changes, is SP_VERSIONS in data.js.
+// SP_POINTS: an SP character counts this many times its usual points on the custom night.
+const SP_POINTS = 2;
+// Shadow Bonnie SP: after his eyes are shone away he's back this soon (the office stays dark all night).
+const SBN_SP_WAIT = [6, 10];
+// Toy cupcake SP: a high score for every in-game hour, each this many times an hour's share of the usual one.
+const TCUP_SP_MUL = 1.5;
+// H.E.L.P.I SP: each buzz is a chain of this many sums in a row, each harder than the last.
+const HELPI_CHAIN = 3;
+// Rockstar Bonnie SP: what his guitar costs instead of 10 Fazcoins.
+const RSB_SP_PRICE = 25;
+// Lolbit SP: how long the "Lolbit brought ..." line shows after each hour's new character.
+const LOL_SP_SHOW = 4;

@@ -363,16 +363,26 @@ const byId = id => ROSTER.find(c => c.id === id);
 // The custom night challenges (on request, 2026-11-29): set lineups with a set night length (`length` is an
 // index into NIGHT_LENGTHS in config.js: 1 is 2 minutes, 2 is 3 minutes). Beat one to get a ✓ on its button
 // (saved by `id` in store key `challenges`, so renaming one keeps its ✓). The names are our own.
-// "Four Layers Down" is everyone whose way of being stopped matches a character in the fan game Five Nights
-// at Frickbear's 3 (+ Four Layers Down), checked against its fan wiki: some by the same name (Freddy's
-// laughs, Foxy's cove, the Puppet's music box on CAM 6...), some by the same idea under another name
-// (Plush babies are its Nightmare Freddy's Freddles, Munchie its Bonnet, H.E.L.P.I its Happy Frog's sums,
-// Cookie Freddy its Dreadbear's candy, Toy cupcake its Toy Freddy's high score...).
+// "Four Layers Down" is everyone who is stopped the same way as a character in the fan game Five Nights at
+// Frickbear's 3 (+ Four Layers Down), checked against each character's mechanics on its fan wiki. Redone on
+// request (2026-12-13: "characters that share mechanics only, not ones that are in both but work
+// differently"), so a character with the same name that works differently there is left out (Toy Chica,
+// Plushtrap, Circus Baby, Nightmare Chica, Funtime Foxy, Dreadbear, Twisted Wolf, Funtime Chica, Rockstar
+// Bonnie). In: the same name and the same way (Freddy's laughs, Foxy's cove, the Puppet's music box, BB in
+// the vents...), and ours that work like one of theirs under another name (its counterpart in brackets):
+// Plush babies (Nightmare Freddy's Freddles), Munchie (Bonnet), Cookie Freddy (Glamrock Chica's toppings),
+// Toy cupcake (Toy Freddy's high score), H.E.L.P.I (Happy Frog's sums), Nightmare Helpy (Nightmare BB,
+// clicked off), Bounce pot, Grave weed and Ghost Freddy (Endoplush, which you keep the pointer away from),
+// Cat png (Freddy Frostbear, who blows the cursor around), Watermelon Chica (Big Top, who pries a door
+// open), the Nightmare staff bot (The Reagent and its Wet Floor Bot), Neon insects (Mr. Hugs, clicked off
+// the window) and Twisted Foxy (Plushtrap: light the right side, the wrong one gets you). Its id changed
+// from 'fb3' to 'fld' with the new lineup, so a ✓ for the old one stays saved but doesn't count.
+// `sp` (optional): the characters that play their SP version in this challenge (SP_VERSIONS below).
 const CHALLENGES = [
-  { id: 'fb3', name: 'Four Layers Down', length: 2,
+  { id: 'fld', name: 'Four Layers Down', length: 2,
     flavor: 'Everyone who\'d feel at home in Frickbear\'s 3. Turn around, check the windows, mind the shop.',
-    ids: ['fre', 'bon', 'chi', 'fox', 'gol', 'wfr', 'wbn', 'tbn', 'tch', 'pup', 'bb', 'sbn', 'plu', 'nfr', 'pbb',
-      'nbn', 'mun', 'mxs', 'spr', 'bab', 'nch', 'ffx', 'ffr', 'ckf', 'dbr', 'twf', 'tcp', 'fch', 'rsb', 'hpi', 'hlp'] },
+    ids: ['fre', 'bon', 'chi', 'fox', 'gol', 'wfr', 'wbn', 'tbn', 'pup', 'bb', 'sbn', 'nfr', 'nbn', 'ffr', 'mxs', 'spr',
+      'pbb', 'mun', 'ckf', 'tcp', 'hpi', 'hlp', 'bpt', 'grw', 'gfr', 'cat', 'wmc', 'nsb', 'nin', 'tfx'] },
   { id: 'behind', name: 'Behind You', length: 1,
     flavor: 'Everything happens at your back tonight. Keep turning round.',
     ids: ['ckf', 'hlp', 'hpi', 'tcp', 'twf', 'dbr', 'tfx', 'mxs', 'nin'] },
@@ -388,7 +398,70 @@ const CHALLENGES = [
   { id: 'lights', name: 'Lights Out', length: 2,
     flavor: 'Bring a good flashlight. And spare batteries.',
     ids: ['fox', 'nfr', 'nbn', 'sbn', 'plu', 'pbb', 'nbb'] },
+  // ----- more challenges (on request, 2026-12-13: "a bunch more"; the owner chose a mix of ones built on
+  // Frickbear's 3's own challenges and new themes). The names are our own. -----
+  { id: 'grand', name: 'Grand Reopening', length: 2,
+    flavor: 'The new and improved pizzeria, and everyone left over from the old one.',
+    ids: ['tbn', 'tch', 'tfr', 'mgl', 'bb', 'pup', 'gol', 'wfr', 'wbn', 'wch', 'wfx'] },
+  { id: 'windows', name: 'Window Shopping', length: 1,
+    flavor: 'Somebody is at a window all night. Front and back.',
+    ids: ['wfr', 'nfb', 'pbb', 'dbr', 'twf', 'nin'] },
+  { id: 'girls', name: 'Girls\' Night', length: 2,
+    flavor: 'No boys allowed. That doesn\'t make it any safer.',
+    ids: ['chi', 'tch', 'wch', 'nch', 'wmc', 'fch', 'bab', 'mgl', 'ffx', 'bnt'] },
+  { id: 'began', name: 'Where It All Began', length: 1,
+    flavor: 'The first five, the way it started.',
+    ids: ['fre', 'bon', 'chi', 'fox', 'gol'] },
+  { id: 'bears', name: 'Bear Necessities', length: 2,
+    flavor: 'Every bear in the building.',
+    ids: ['fre', 'gol', 'wfr', 'tfr', 'nfr', 'nfb', 'ffr', 'ckf', 'gfr', 'dbr'] },
+  { id: 'eyes', name: 'Eyes Shut', length: 2,
+    flavor: 'BB has your flashlight from 12 AM. Listen hard.',
+    ids: ['bb', 'fre', 'bon', 'chi', 'tbn', 'gol', 'wbn', 'tfr', 'pup', 'ffr'], sp: ['bb'] },
+  { id: 'score', name: 'Top Score', length: 2,
+    flavor: 'A high score to beat every hour. Your clicking finger won\'t forgive you.',
+    ids: ['tcp', 'pup', 'fre'], sp: ['tcp'] },
+  { id: 'dark', name: 'Dead of Night', length: 2,
+    flavor: 'The lights never come back on tonight.',
+    ids: ['sbn', 'fre', 'fox', 'gol', 'nfr', 'nbn', 'plu'], sp: ['sbn'] },
+  { id: 'homework', name: 'Homework', length: 1,
+    flavor: 'Sums, recipes and high scores. Show your working.',
+    ids: ['hpi', 'ckf', 'tcp', 'hlp'], sp: ['hpi'] },
+  { id: 'saving', name: 'Saving Up', length: 2,
+    flavor: 'His guitar costs a fortune tonight. Every coin counts.',
+    ids: ['rsb', 'fch', 'fre', 'bon', 'chi', 'tbn', 'tch'], sp: ['rsb'] },
+  { id: 'wild', name: 'Wild Card', length: 2,
+    flavor: 'Lolbit brings a friend every hour. Who? Nobody knows.',
+    ids: ['lol', 'fre', 'bon', 'chi'], sp: ['lol'] },
+  { id: 'shock', name: 'Shock Therapy', length: 1,
+    flavor: 'Keep your finger on the Shock button.',
+    ids: ['spr', 'bab', 'mgl', 'mxs', 'slv'] },
+  { id: 'vents', name: 'Down the Vents', length: 1,
+    flavor: 'Everything is in the vents tonight. Get the lures ready.',
+    ids: ['tbn', 'tch', 'bb', 'wch'] },
+  { id: 'nightmares', name: 'Nightmare Fuel', length: 2,
+    flavor: 'Every nightmare at once.',
+    ids: ['nfr', 'nbn', 'nch', 'nfb', 'nbb', 'hlp', 'nsb'] },
+  { id: 'commons', name: 'Common Ground', length: 1,
+    flavor: 'Every common at once. How hard can it be?',
+    ids: ['fre', 'bon', 'chi', 'tbn', 'tch', 'pup', 'nfr', 'trs', 'lol', 'fch', 'slv', 'gfr'] },
+  { id: 'legends', name: 'Legends Only', length: 1,
+    flavor: 'Only the legendaries. Only three. Good luck.',
+    ids: ['wfr', 'ffx', 'nfb'] },
 ];
+// The SP versions (on request, 2026-12-13): a much harder version of a character, like the SP difficulty
+// in Five Nights at Frickbear's 3 (its counterpart in brackets). Only on the custom night: click a
+// character with one a second time to switch it to SP. A death coin can't remove an SP character, and it
+// counts SP_POINTS times its points. What each one says (shown in the info box):
+const SP_VERSIONS = {
+  bb: 'He sits in your office from 12 AM, and you have no flashlight all night (no yard lights either). [Balloon Boy]',
+  sbn: 'He\'s there at 12 AM, the office stays dark all night, and he comes back much sooner. [Shadow Freddy]',
+  tcp: 'A high score to beat every hour, not one by 6 AM. [Toy Freddy]',
+  hpi: 'Each buzz is a chain of 3 sums, each harder than the last. [Happy Frog]',
+  rsb: `His guitar costs ${RSB_SP_PRICE} Fazcoins instead of 10. [Chipper's lumber]`,
+  lol: 'Every hour Lolbit switches on someone new, at random. [LolzHax]',
+};
+const hasSP = id => id in SP_VERSIONS;
 // The ones the controlled shock is for (it shows on nights with any of them): Springtrap and Circus Baby
 // come through the cameras, and Mangle hides on one.
 const SHOCKABLE = [SPRING, BABY, MANGLE, MXES];   // (M.X.E.S. too, out in the yards: update 3.1)
