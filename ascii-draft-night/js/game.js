@@ -2347,6 +2347,9 @@ function updateCat(dt) {
   C.dy = Math.max(-300, Math.min(300, C.dy + C.dirY * CAT_DRAG * dt));
   reAim();
 }
+// Has the cat got your pointer right now? (Only while the night is running: not paused, over or in a
+// power-out.) Then input.js aims at the dragged spot and sends presses and clicks there.
+const catHolding = () => currentScreen === 'game' && !!G && G.cat.active && !G.over && !G.paused && !G.powerOut;
 function catLetGo() {
   const C = G.cat;
   if (!C.active) return;
@@ -2354,6 +2357,7 @@ function catLetGo() {
   C.dx = C.dy = 0;
   C.timer = waitFrom(CAT_WAIT);
   sfx.catOff();
+  hideCatHand();   // the real mouse pointer is back at once (render.js)
   reAim();
   dirty = true;
 }

@@ -188,8 +188,14 @@
         <pre class="art ghost" id="ghost" hidden aria-hidden="true"></pre>
         <!-- Update 3.1: Cat png, holding your pointer wherever it has dragged it (clicks go through it). On
              request it's a real photo, to clash with the ASCII on purpose: "Cat Stretch.png" by Lisafern on
-             Wikimedia Commons, released into the public domain (CC0), so it's free to use. -->
-        <img class="catpng" id="catpng" src="img/cat-stretch.png" alt="" hidden>
+             Wikimedia Commons, released into the public domain (CC0), so it's free to use.
+             While it holds on, the real mouse pointer is hidden and this drawn arrow is "the pointer" instead
+             (on request, 2026-12-12: "actually move the cursor"; a web page isn't allowed to move the real
+             one), anywhere on the page. -->
+        <div class="cat-hand" id="catHand" hidden aria-hidden="true">
+          <img class="catpng" src="img/cat-stretch.png" alt="">
+          <svg class="cat-cursor" width="18" height="26" viewBox="0 0 18 26"><path d="M1 1 L1 21 L6 16.5 L9.5 24.5 L13 23 L9.5 15 L16 15 Z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </div>
         <pre class="art bouncepot" id="graveweed" hidden aria-hidden="true"></pre>
         <div class="munchie" id="munchie" hidden role="button" aria-label="Munchie: drag and flick it off"><pre class="art" id="munchieArt"></pre></div>
         <!-- Lolbit's LOL screen: covers the view and blocks clicks under it until you type L O L

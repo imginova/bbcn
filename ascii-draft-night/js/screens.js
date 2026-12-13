@@ -15,6 +15,7 @@ let lastWin = null;            // what the last 6 AM screen was about ({ result:
 
 // Show one screen and hide the others.
 function show(name) {
+  hideCatHand();   // no screen change keeps the mouse pointer hidden (Cat png, render.js)
   currentScreen = name;
   // A button on the screen we're leaving may still have keyboard focus, even though it's hidden now.
   // Then Enter would go to that hidden button and do nothing, so let go of it.
@@ -192,6 +193,7 @@ function renderWho() {
 // ---------- the pause panel ----------
 // It also lists your lineup as small cards. Pointing at one shows how it works in #pauseInfo.
 function showPause(visible) {
+  if (visible) hideCatHand();   // give the mouse pointer back if Cat png had it (render.js)
   $('pause').hidden = !visible;
   if (!visible || !run) return;
   const on = charsOf(nightLineup());
@@ -213,6 +215,7 @@ function quitNight() {
 // `outcome` comes from nightLost() in run.js: { over, run }. There is no flashing strobe on purpose,
 // to keep the scare easy on the eyes.
 function showScare(message, artHtml, outcome, shake) {
+  hideCatHand();   // give the mouse pointer back if Cat png had it (render.js)
   const art = $('scareArt'), cover = $('scare');
   const R = outcome.run;
   $('btnCustomLose').hidden = !outcome.custom;
