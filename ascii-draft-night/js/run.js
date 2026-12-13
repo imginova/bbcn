@@ -164,7 +164,7 @@ function tonightLength() {
 }
 
 // ---------- the between-night shop (on request, 2026-11-29) ----------
-// A run keeps a wallet of coins (run.coins), filled each night you survive (see nightSurvived) and spent in
+// A run keeps a wallet of Paychecks ($, saved as run.coins), filled each night you survive (see nightSurvived) and spent in
 // the SHOP on the pick screen (RUN_SHOP in config.js). Runs saved before the shop have none of these
 // fields, so each one is read with a fallback:
 //   coins     the wallet
@@ -175,9 +175,17 @@ function tonightLength() {
 const wallet = () => (run && run.coins) || 0;
 const hasUpgrade = key => !!run && !custom && (run.upgrades || []).includes(key);
 const headStart = key => !!run && !custom && !!(run.head || {})[key];
-// What an item costs right now (a reroll costs REROLL_STEP more each time on the same pick screen).
-const runPrice = key => RUN_SHOP[key].price + (key === 'reroll' ? REROLL_STEP * (run.rerolls || 0) : 0);
-// Why an item can't be bought right now ('' if it can): already bought, lives full, or not enough coins.
+// What an item costs right now, in Paychecks ($). A reroll costs REROLL_STEP more each time on the same pick
+// screen, and with Free reroll the first one on each pick screen costs nothing. Bargain hunter takes
+// BARGAIN_PRICE off everything else (rounded up, so nothing becomes free).
+function runPrice(key) {
+  if (key === 'reroll' && hasUpgrade('freeroll') && !(run.rerolls || 0)) return 0;
+  let price = RUN_SHOP[key].price;
+  if (key === 'reroll') price += REROLL_STEP * ((run.rerolls || 0) - (hasUpgrade('freeroll') ? 1 : 0));
+  if (key !== 'bargain' && hasUpgrade('bargain')) price = Math.ceil(price * BARGAIN_PRICE);
+  return price;
+}
+// Why an item can't be bought right now ('' if it can): already bought, lives full, or not enough money.
 function cantBuy(key) {
   const item = RUN_SHOP[key];
   if (item.upgrade && (run.upgrades || []).includes(key)) return 'Owned';
@@ -199,6 +207,10 @@ function buyRun(key) {
     run.rerolls = (run.rerolls || 0) + 1;
     run.picked = [];                          // the cards you'd taken go back with the rest
     run.offer = makeOffer(run.lineup);
+  }
+  // Sixth card: one more card right away, from the characters not in the lineup or already on offer.
+  if (key === 'sixth' && run.offer.length) {
+    run.offer = sortOffer([...run.offer, ...makeOffer([...run.lineup, ...run.offer], 1)]);
   }
   sfx.buy();
   saveRun();
@@ -222,11 +234,12 @@ const isOn = c => tonightIds().includes(c.id);
 // Deal up to OFFER_SIZE cards from the characters you don't have yet. Each card first rolls a rarity
 // (common most often, legendary least, by each rarity's `weight` in data.js), then picks a random
 // character of that rarity. Only rarities with someone left to offer can be rolled. When fewer than
-// OFFER_SIZE characters are left, you get them all.
-function makeOffer(owned) {
+// OFFER_SIZE characters are left, you get them all. (One more with the between-night shop's Sixth card;
+// `size` can also be given, for that one extra card.)
+function makeOffer(owned, size = OFFER_SIZE + (hasUpgrade('sixth') ? 1 : 0)) {
   let left = ROSTER.filter(c => !owned.includes(c.id));
   const offer = [];
-  while (offer.length < OFFER_SIZE && left.length) {
+  while (offer.length < size && left.length) {
     const rarities = RARITY_ORDER.filter(r => left.some(c => c.rarity === r));
     const total = rarities.reduce((sum, r) => sum + RARITIES[r].weight, 0);
     // Roll a number from 0 up to the total weight and see which rarity's slice it lands in.
@@ -239,15 +252,17 @@ function makeOffer(owned) {
     offer.push(c.id);
     left = left.filter(x => x !== c);
   }
-  // Show the cards from most common to rarest.
-  return offer.sort((a, b) => RARITY_ORDER.indexOf(byId(a).rarity) - RARITY_ORDER.indexOf(byId(b).rarity));
+  return sortOffer(offer);
 }
+// Show the cards from most common to rarest.
+const sortOffer = offer => offer.sort((a, b) => RARITY_ORDER.indexOf(byId(a).rarity) - RARITY_ORDER.indexOf(byId(b).rarity));
 
 // ---------- the steps of a run ----------
 // Start a brand new run (throwing away the one in progress, if any).
 function newRun() {
   custom = null;
-  run = { night: 1, lives: LIVES, lineup: [], offer: makeOffer([]), picked: [], diff: difficulty,
+  // (OFFER_SIZE given on purpose: `run` is still the old run here, and its upgrades mustn't count.)
+  run = { night: 1, lives: LIVES, lineup: [], offer: makeOffer([], OFFER_SIZE), picked: [], diff: difficulty,
     coins: 0, upgrades: [], head: {}, bought: [], rerolls: 0 };   // the between-night shop's (see above)
   records.runs++;
   saveRecords();

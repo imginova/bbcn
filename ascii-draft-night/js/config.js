@@ -425,22 +425,33 @@ const BATTERY_POWER = 10;     // percent of power a battery pack gives back
 const PRICE_UP = 1.5;         // Funtime Chica: the death coin and the battery pack cost this many times more
 
 // ---------- the between-night shop (on request, 2026-11-29) ----------
-// A run keeps a WALLET of coins between nights. Each night you survive pays into it: your leftover
-// Fazcoins, a night's pay (PAY_BASE, plus 1 for every PAY_POINTS points your lineup is worth) and a power
-// bonus (1 coin for every POWER_PER_COIN % of power left). A lost night pays nothing. You spend the wallet
-// in the SHOP on the pick screen. `once` items can be bought once per pick screen; `upgrade` items once per
-// run, and they last the whole run (custom nights don't get them).
+// A run keeps a WALLET of Paychecks ($) between nights (on request, 2026-12-12: the between-night money is
+// its own currency, separate from the Fazcoins of a night; the owner named it). Each night you survive pays
+// into it: your leftover Fazcoins ($1 each), a night's pay (PAY_BASE, plus $1 for every PAY_POINTS points
+// your lineup is worth) and a power bonus ($1 for every POWER_PER_COIN % of power left). A lost night pays
+// nothing. You spend the wallet in the SHOP on the pick screen. `once` items can be bought once per pick
+// screen; `upgrade` items once per run, and they last the whole run (custom nights don't get them). (The
+// wallet is saved as run.coins, its name from before Paychecks, so saved runs keep their money.)
 const PAY_BASE = 5;
 const PAY_POINTS = 25;
 const POWER_PER_COIN = 5;
 const RUN_SHOP = {
-  life:   { name: 'Extra life',      price: 40, once: true,    desc: '+1 life (up to 5)' },
-  reroll: { name: 'Reroll',          price: 6,                 desc: 'Deal new cards (the ones you took go back). Costs 3 more each time' },
-  pocket: { name: 'Pocket coins',    price: 8,  once: true,    desc: 'Start the next night with 10 Fazcoins' },
-  freedc: { name: 'Free death coin', price: 12, once: true,    desc: 'Your first death coin next night costs nothing' },
-  saver:  { name: 'Power saver',     price: 30, upgrade: true, desc: 'Power drains 15% slower for the rest of the run' },
-  cool:   { name: 'Cool fan',        price: 25, upgrade: true, desc: 'The heat rises 20% slower for the rest of the run' },
-  finder: { name: 'Coin finder',     price: 25, upgrade: true, desc: 'Coins turn up on the cameras 40% sooner for the rest of the run' },
+  life:     { name: 'Extra life',        price: 40, once: true,    desc: '+1 life (up to 5)' },
+  reroll:   { name: 'Reroll',            price: 6,                 desc: 'Deal new cards (the ones you took go back). Costs $3 more each time' },
+  pocket:   { name: 'Pocket coins',      price: 8,  once: true,    desc: 'Start the next night with 10 Fazcoins' },
+  freedc:   { name: 'Free death coin',   price: 12, once: true,    desc: 'Your first death coin next night costs nothing' },
+  // The upgrades for the rest of the run. The last six were added on request (2026-12-12: "a few
+  // permanent upgrades", permanent for the run; the owner picked better nights, a better pick screen and
+  // cheaper shops).
+  saver:    { name: 'Power saver',       price: 30, upgrade: true, desc: 'Power drains 15% slower' },
+  cool:     { name: 'Cool fan',          price: 25, upgrade: true, desc: 'The heat rises 20% slower' },
+  finder:   { name: 'Coin finder',       price: 25, upgrade: true, desc: 'Coins turn up on the cameras 40% sooner' },
+  doors:    { name: 'Efficient doors',   price: 30, upgrade: true, desc: 'Shut doors use 30% less power' },
+  backup:   { name: 'Backup generator',  price: 40, upgrade: true, desc: 'The first time the power runs out each night, it comes back at 15%' },
+  sixth:    { name: 'Sixth card',        price: 35, upgrade: true, desc: 'The pick screen deals 6 cards (one more right away)' },
+  freeroll: { name: 'Free reroll',       price: 20, upgrade: true, desc: 'The first reroll on each pick screen costs nothing' },
+  discount: { name: 'Night shop deal',   price: 25, upgrade: true, desc: 'Death coins and battery packs cost 30% less' },
+  bargain:  { name: 'Bargain hunter',    price: 30, upgrade: true, desc: 'Everything else in this shop costs 25% less' },
 };
 const MAX_LIVES = 5;          // an extra life can't take you past this
 const REROLL_STEP = 3;        // each reroll on the same pick screen costs this much more
@@ -448,6 +459,10 @@ const POCKET_COINS = 10;      // Fazcoins the pocket coins give at the start of 
 const SAVER_DRAIN = 0.85;     // Power saver: the power drains this many times as fast
 const COOL_HEAT = 0.8;        // Cool fan: the heat rises this many times as fast
 const FINDER_WAIT = 0.6;      // Coin finder: the wait for the next coin is this many times as long
+const DOOR_DRAIN = 0.7;       // Efficient doors: a shut door uses this much of the usual power
+const BACKUP_POWER = 15;      // Backup generator: the power it comes back at (once a night)
+const DEAL_PRICE = 0.7;       // Night shop deal: death coins and battery packs cost this many times as much
+const BARGAIN_PRICE = 0.75;   // Bargain hunter: the between-night shop's other items cost this many times as much
 
 // ---------- the yard cameras ----------
 // Holding the light on a yard camera uses power like the flashlight (it IS the flashlight controls).
