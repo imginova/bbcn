@@ -327,3 +327,16 @@ function toggleMute() {
   sfx.toggleMute();
   renderMute();
 }
+
+// ---------- voices button ----------
+// Switches the owner's voice recordings off and on (sfx.toggleVoices in sound.js). The other sounds,
+// and the captions, stay.
+function renderVoices() {
+  $('btnVoices').textContent = sfx.voicesOn ? 'Voices on' : 'Voices off';
+  $('btnVoices').setAttribute('aria-pressed', String(sfx.voicesOn));
+}
+
+function toggleVoices() {
+  sfx.toggleVoices();
+  renderVoices();
+}

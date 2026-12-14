@@ -69,6 +69,7 @@ function boot() {
   migrateUnlocks();   // saves from before the custom night's unlocks (game.js)
   buildSetup();
   renderMute();
+  renderVoices();
   show('title');
 }
 boot();
