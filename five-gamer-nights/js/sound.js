@@ -31,6 +31,11 @@ const sfx = (() => {
   let noiseBuf = null;  // 2 seconds of random hiss, made once and reused
   let muted = store.get('muted', false);
   const VOL = 0.6;      // master volume when not muted
+  // The owner's voice recordings can be switched off on their own (on request, 2026-12-13: "an option
+  // to not have voice lines"). Then every voice() call plays nothing, so death lines and Cupcake.toy's
+  // clips go quiet and Freddy's laugh falls back to the made-up "ho-ho-ho" the other ASCII games use.
+  let voicesOn = store.get('voices', true);
+  let lastVoice = null;  // the voice playing most recently, so switching voices off can stop it
 
   // Start the audio engine. Called on the first click or key press.
   function init() {
@@ -150,10 +155,11 @@ const sfx = (() => {
   // The chain the sound goes through, like guitar pedals in a row:
   //   recording -> cut the deep bass -> cut the high treble -> a honky middle boost -> crunch -> volume
   //   (+ an echo, + a little static underneath) -> speakers
-  // Returns a handle with stop(), or null if the recording isn't there (or isn't unpacked yet).
+  // Returns a handle with stop(), or null if the recording isn't there (or isn't unpacked yet), or if
+  // the player switched voices off (the Voices button at the top).
   function voice(name, { style = {}, vol = 1, pan = 0, offset = 0 } = {}) {
     const buf = voices[name];
-    if (!ctx || !buf) return null;
+    if (!ctx || !buf || !voicesOn) return null;
     const fx = { ...VOICE_FX, ...style };   // the speaker's settings, with this style's changes on top
     const from = offset * fx.pitch;          // seconds into the recording (a slower voice is further behind)
     if (from >= buf.duration) return null;
@@ -204,10 +210,11 @@ const sfx = (() => {
     }
     src.start(t, from);
     src.onended = () => { for (const e of extras) { try { e.stop(); } catch {} } };
-    return {
+    lastVoice = {
       length,
       stop() { try { src.stop(); } catch {} },
     };
+    return lastVoice;
   }
   // How long recording `name` plays for, in seconds, in a given style (0 if it isn't unpacked yet).
   const voiceLength = (name, style = {}) => voices[name] ? voices[name].duration / ({ ...VOICE_FX, ...style }).pitch : 0;
@@ -218,6 +225,13 @@ const sfx = (() => {
     voice,
     voiceLength,
     get muted() { return muted; },
+    get voicesOn() { return voicesOn; },
+    // Switch the owner's voice recordings on or off (saved, like the sound setting).
+    toggleVoices() {
+      voicesOn = !voicesOn;
+      store.set('voices', voicesOn);
+      if (!voicesOn && lastVoice) { lastVoice.stop(); lastVoice = null; }   // hush one that's talking now
+    },
     // Put the audio engine to sleep while the page is hidden (another tab or window is in front),
     // and wake it when you come back. A sleeping engine uses no computer power.
     sleep() { if (ctx && ctx.state === 'running') ctx.suspend(); },
@@ -285,7 +299,7 @@ const sfx = (() => {
     // ----- Freddy -----
     // His laugh as he moves, from the side he's heading to. n = 1, 2 or 3: each one is louder and
     // further to that side, so you can tell how close he is. It's the owner's recording (fre_laugh) if
-    // there is one, otherwise a made-up "ho-ho-ho".
+    // there is one and voices are on, otherwise the made-up "ho-ho-ho" from the other ASCII games.
     laugh(n, side) {
       const dir = side === 'L' ? -1 : 1;
       if (voice('fre_laugh', { style: VOICE_STYLE.fre, vol: 0.3 + n * 0.25, pan: dir * 0.3 * n })) return;
