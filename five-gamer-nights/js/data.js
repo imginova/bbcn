@@ -326,7 +326,7 @@ const SALVAGE_TEXT = {
   ned: 'A round, brown bear in a little hat. He\'s pressed against a vent cover, listening.',
   cdy: 'A wide blue robot cat in a red tie, very polite. There\'s a stopwatch in his paw. It\'s counting.',
   cnd: 'Candy\'s twin sister: magenta, with long lashes and a pink bow tie, and heavy, heavy feet. The floor is cracked where she stood.',
-  blk: 'A plain white cat that every other cat was built from, covered in old crayon doodles. Someone left a box of crayons next to him.',
+  blk: 'A blank template animatronic: no snout, no ears, cracked white plastic covered in crayon drawings, and most of one arm gone. Someone left a box of crayons next to him.',
   rat: 'A faded brown rat in torn cloth, with no eyes at all and broken buck teeth. The wheels on his feet still spin.',
   chs: 'A chimp in green overalls with a banjo and a huge grin. He freezes the moment the light lands on him. Every time.',
   pen: 'A little penguin in a tuxedo and a red bow tie, with a stopwatch on its belly. It\'s timing how long you\'ve been holding that flashlight.',
