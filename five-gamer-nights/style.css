@@ -355,6 +355,8 @@ button.reset.danger { color: var(--danger); border-color: var(--danger); }
 .room { color: #57508a; }
 .wall { color: #5d5690; } .wall1 { color: #514a80; } .wall2 { color: #3d3866; } .wall3 { color: #2c2850; }
 .floor { color: #2e2a4f; }
+/* Rubble blocking a doorway on the salvage walk (and on its little map): a heap of rusty broken parts. */
+.rubble { color: #a0714a; }
 .lamp { color: #fff3c4; text-shadow: 0 0 8px #ffe9a0; }
 .exit { color: #ff4466; text-shadow: 0 0 6px #ff4466; }
 .sign { color: #ff5fd2; text-shadow: 0 0 6px #ff5fd2; }
@@ -371,7 +373,9 @@ button.reset.danger { color: var(--danger); border-color: var(--danger); }
 .map {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-areas: "prize stage arcade" "cove dining dining" "whall you ehall";
+  /* Four rows since CAM 8 to 10 were added: the stage with backstage and the party room beside it, the
+     dining area with Pirate Cove and the kitchen, then the prize corner and arcade, then the halls. */
+  grid-template-areas: "backstage stage party" "cove dining kitchen" "whall prize arcade" "whall you ehall";
   gap: 6px;
   width: min(270px, 100%);
   align-self: center;

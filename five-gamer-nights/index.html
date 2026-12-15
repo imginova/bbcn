@@ -151,6 +151,9 @@
               <button type="button" data-room="whall" style="grid-area:whall">CAM 4<br>West hall<span class="mw"></span></button>
               <span class="you">YOU</span>
               <button type="button" data-room="ehall" style="grid-area:ehall">CAM 5<br>East hall<span class="mw"></span></button>
+              <button type="button" data-room="backstage" style="grid-area:backstage">CAM 8<br>Backstage<span class="mw"></span></button>
+              <button type="button" data-room="kitchen" style="grid-area:kitchen">CAM 9<br>Kitchen<span class="mw"></span></button>
+              <button type="button" data-room="party" style="grid-area:party">CAM 10<br>Party room<span class="mw"></span></button>
             </div>
           </div>
           <!-- The SHOP tab: spend tonight's tokens (SHOP in config.js). Filled by render.js. -->
@@ -186,7 +189,7 @@
         <button id="btnHeater" type="button"><span>Heater<kbd>R</kbd></span><span class="state" id="stHeater">OFF</span></button>
         <button id="btnFan" type="button"><span>Fan<kbd>E</kbd></span><span class="state" id="stFan">OFF</span></button>
       </div>
-      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–7 cameras · W: mask in the office, wind on CAM 7 · C / V / B: camera, vent and shop tabs · X shock · Z pizza · R heater · E fan · P pauses · M sound</p>
+      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–9 and 0 cameras · W: mask in the office, wind on CAM 7 · C / V / B: camera, vent and shop tabs · X shock · Z pizza · R heater · E fan · P pauses · M sound</p>
 
       <div class="overlay" id="pause" hidden>
         <h2>PAUSED</h2>
@@ -282,8 +285,8 @@
       <li><b class="c-chi">Chica</b> comes down the east hall to the right door, but sometimes she fakes you out and crosses over to the LEFT door. Watch the cameras and listen to which side her steps come from.</li>
       <li><b class="c-fox">Foxy</b> gets ready in Pirate Cove (CAM 3), one stage at a time. Keep the flashlight on the cove to push him back one stage at a time. If he runs you hear him the whole way, and you can see him rushing in the left doorway at the end: shut the left door before the running stops. His bang costs some power.</li>
       <li><b class="c-pup">The Puppet</b> waits in the music box on CAM 7. One tap of Wind (or W) fills it. A ♪! on the Camera button and on CAM 7's map button means it's getting low.</li>
-      <li>Freddy, Bonnie and Chica stay on the stage (CAM 1) on nights they're switched off.</li>
-      <li><b>Salvaging, between the nights.</b> Before Nights 2, 3, 4 and 5 you visit a wrecked location: four of the six, picked at random for each run. You walk around it in first person: W / S or the up and down arrows walk, A / D or left and right turn, Q / E step sideways. Turn the flashlight on (F) to see, walk right up to an animatronic and hold Salvage (G) to take it (1, 2 or 3 per location, by difficulty: no more, no less), then walk back to the EXIT and press L. You're paid their price the moment you salvage them, and everyone you salvage joins your nights from then on. <b>Mendo</b> waits in one room of each location (marked $ on the map): walk up to him and press T to spend your money on upgrades. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens once you finish a whole run. <b>New run</b> on the title starts the run over from Night 1 without touching the rest of your progress.</li>
+      <li>Freddy, Bonnie and Chica start on the stage (CAM 1), and stay there on nights they're switched off. Others start in their own rooms: Backstage (CAM 8), the Kitchen (CAM 9) and the Party Room (CAM 10).</li>
+      <li><b>Salvaging, between the nights.</b> Before Nights 2, 3, 4 and 5 you visit a wrecked location: four of the six, picked at random for each run. You walk around it in first person: W / S or the up and down arrows walk, A / D or left and right turn, Q / E step sideways. Turn the flashlight on (F) to see, walk right up to an animatronic and hold Salvage (G) to take it (1, 2 or 3 per location, by difficulty: no more, no less), then walk back to the EXIT and press L. Every location has its own layout and its own way of getting around: <b>ball pits</b> are slow to wade through, <b>vents</b> are slow and cramped, <b>rubble</b> blocks different doorways each visit, and the Pizzaplex has <b>stairs</b> up to a second floor. You're paid their price the moment you salvage them, and everyone you salvage joins your nights from then on. <b>Mendo</b> waits in one room of each location (marked $ on the map): walk up to him and press T to spend your money on upgrades. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens once you finish a whole run. <b>New run</b> on the title starts the run over from Night 1 without touching the rest of your progress.</li>
       <li><b>Tokens:</b> pick up coins on the cameras and send animatronics away to earn them. Spend them in the SHOP tab: battery packs, a beartrap that catches the next one to get you, and death coins (pick one animatronic and they're gone for the rest of the night). On the run, winning a night also pays you money: $1 for every 2 tokens you didn't spend and $1 for every 10% of power left.</li>
       <li><b>The vents:</b> click a vent on the VENTS tab to play an audio lure there and pull crawlers away. The heater (R) slows them but warms you up; the fan (E) cools you down. Get too hot and you pass out. If something comes out of your vent, put the mask on.</li>
       <li><b>The controlled shock</b> (X) zaps the camera you're looking at: it stops Mangle, the Rat and a charging Glamrock Freddy, and pushes Circus Baby and Springtrap back.</li>
@@ -294,7 +297,7 @@
       <table>
         <tr><td>Left / right door</td><td>A / D, or click the door or its button</td></tr>
         <tr><td>Monitor up / down</td><td>Space or S, or the Camera button</td></tr>
-        <tr><td>Pick a camera</td><td>1 to 7, or click a room on the map</td></tr>
+        <tr><td>Pick a camera</td><td>1 to 9 (0 for CAM 10), or click a room on the map</td></tr>
         <tr><td>Flashlight</td><td>Hold F or the right mouse button (or hold the Flashlight button) and point with the mouse</td></tr>
         <tr><td>Mask</td><td>W in the office, or the Mask button (not with the monitor up)</td></tr>
         <tr><td>Wind the music box</td><td>W or the Wind button while on CAM 7</td></tr>

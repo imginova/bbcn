@@ -32,7 +32,8 @@ const MONTY_SPOT = [2, 2];
 
 // ---------- coins on the cameras ----------
 // Where a coin "($)" shows up on each camera, as [row, column] in the 60 x 16 picture.
-const COIN_SPOTS = { stage: [12, 52], dining: [11, 50], cove: [12, 6], whall: [13, 10], ehall: [13, 46], arcade: [12, 54], prize: [11, 8] };
+const COIN_SPOTS = { stage: [12, 52], dining: [11, 50], cove: [12, 6], whall: [13, 10], ehall: [13, 46], arcade: [12, 54], prize: [11, 8],
+  backstage: [9, 30], kitchen: [12, 52], party: [12, 30] };
 
 // ---------- the vents (the VENTS tab) ----------
 // Nine boxes in 3 rows of 3, each 15 wide and 4 tall, joined by ducts. Box n is at VENT_BOX(n).
@@ -88,48 +89,290 @@ function ventAt(r, c) {
 // On request (2026-12-03: "make the salvage areas first person roamable", the owner picked "free walking
 // 3D"), a location is a little maze you walk through, drawn like old games such as Wolfenstein 3D, but
 // in ASCII. How it works, in short:
-//   - The location is a MAP: a grid of tiles, 1 = wall, 0 = floor (WALK_TILES below).
+//   - The location is a MAP: a grid of tiles (WALK_LAYOUTS below), each one a wall or some kind of floor.
 //   - You stand somewhere on it, facing an angle. For every column of the picture we send out a "ray"
 //     from your eyes in that column's direction and walk it tile by tile until it hits a wall. That's
 //     called RAY CASTING. The further the wall, the shorter it's drawn, and the lighter its characters.
 //   - People (animatronics, Mendo, the exit door) are drawn as flat pictures that always face you
 //     ("billboards"), smaller further away, and hidden behind walls that are closer than them.
 //
-// Every location has the same shape of 7 rooms, each 5 x 5 tiles, with doorways between rooms that touch:
-//     [0][1][2]
-//     [3][4][5]
-//        [6]       6 is the entrance, where you come in and leave
-const WALK_POS = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 1]];
+// Since 2026-12-15 every location has its OWN map (on request: "make the layout more varied and maybe
+// have some different gimmicks between locations"; the owner picked one hand-made map per location, the
+// same every visit so you can learn it). Each still has 7 rooms, in the same order as its WALK_NAMES
+// (6 is the entrance), so saved runs keep who is in which room. The gimmicks (the owner's picks) change
+// how you get around, and none of them can hurt you:
+//   o  ball pit: wading through it is slow   (New Freddy Fazbear's, Candy's, the Pizzaplex)
+//   v  crawl vent: slow and cramped, you can't see far   (Circus Baby's, Fazbear's Fright)
+//   r  a doorway that rubble MIGHT block: a few are picked at random each visit, always leaving a way
+//      through to every room   (Freddy Fazbear's Pizza, Fazbear's Fright)
+//   U D  stairs up and down: step on them to change floor   (the Pizzaplex has two floors)
+// The other letters: # wall, . floor, P where you start, E the exit door.
+// `rooms` lists each room as [floor, x, y, width, height] in tiles (x across, y down, from the top left).
+// `rubble` is how many of the r doorways are blocked each visit.
+const WALK_LAYOUTS = {
+  // New Freddy Fazbear's: three party rooms along the top, a ball pit straight up the middle (the quick
+  // way to the Show Stage, if you don't mind wading), and halls round the outside (the long way).
+  toys: {
+    rooms: [[0, 1, 1, 8, 5], [0, 10, 1, 11, 5], [0, 22, 1, 8, 5], [0, 6, 7, 6, 7], [0, 1, 15, 9, 5], [0, 19, 7, 6, 7], [0, 11, 15, 9, 5]],
+    floors: [[
+      '###############################',
+      '#........#...........#........#',
+      '#........#...........#........#',
+      '#.............................#',
+      '#........#...........#........#',
+      '#........#...........#........#',
+      '####.##########.##########.####',
+      '###..#......#ooooo#......#..###',
+      '###..#......#ooooo#......#..###',
+      '###..#......#ooooo#......#..###',
+      '###.........#ooooo#.........###',
+      '###..#......#ooooo#......#..###',
+      '###..#......#ooooo#......#..###',
+      '###..#......#ooooo#......#..###',
+      '###..##########.#########..####',
+      '#.........#.........#.........#',
+      '#.........#...................#',
+      '#..............P....###########',
+      '#.........#.........###########',
+      '#.........#....E....###########',
+      '###############################',
+    ]],
+  },
+  // Circus Baby's: the Circus Control hub and the Auditorium are joined by a normal corridor, but every
+  // other room is only reachable by crawling through the vents.
+  circus: {
+    rooms: [[0, 10, 8, 9, 5], [0, 1, 1, 7, 5], [0, 10, 1, 9, 5], [0, 1, 8, 7, 5], [0, 21, 8, 7, 5], [0, 21, 1, 7, 5], [0, 10, 14, 9, 4]],
+    floors: [[
+      '#############################',
+      '#.......##.........##.......#',
+      '#.......##.........##.......#',
+      '#.......vv.........vv.......#',
+      '#.......##.........##.......#',
+      '#.......##.........##.......#',
+      '####v#########.#########v####',
+      '####v#########.#########v####',
+      '#.......##.........##.......#',
+      '#.......##.........##.......#',
+      '#.......vv.........vv.......#',
+      '#.......##.........##.......#',
+      '#.......##.........##.......#',
+      '##############.##############',
+      '##########.........##########',
+      '##########....P....##########',
+      '##########.........##########',
+      '##########....E....##########',
+      '#############################',
+    ]],
+  },
+  // Freddy Fazbear's Pizza: the old building, with long dusty halls down both sides. Rubble can block
+  // any r doorway, so each visit you may have to find a new way round.
+  pizza: {
+    rubble: 2,
+    rooms: [[0, 1, 1, 7, 5], [0, 9, 1, 13, 5], [0, 23, 1, 7, 5], [0, 1, 15, 8, 4], [0, 9, 8, 13, 5], [0, 22, 15, 8, 4], [0, 11, 15, 9, 4]],
+    floors: [[
+      '###############################',
+      '#.......#.............#.......#',
+      '#.......#.............#.......#',
+      '#.......r.............r.......#',
+      '#.......#.............#.......#',
+      '#.......#.............#.......#',
+      '####r##########r##########r####',
+      '###...#########.#########...###',
+      '###...###.............###...###',
+      '###...###.............###...###',
+      '###....r...............r....###',
+      '###...###.............###...###',
+      '###...###.............###...###',
+      '###...#########.#########...###',
+      '####r##########r##########r####',
+      '#........##.........##........#',
+      '#........r.....P.....r........#',
+      '#........##.........##........#',
+      '#........##....E....##........#',
+      '###############################',
+    ]],
+  },
+  // Fazbear's Fright: a horror maze. Narrow twisting halls, rubble that may block some of them, and the
+  // Vent Maze in the middle that you can only crawl into.
+  frights: {
+    rubble: 2,
+    rooms: [[0, 1, 1, 6, 5], [0, 10, 9, 9, 4], [0, 11, 1, 7, 4], [0, 1, 9, 6, 4], [0, 22, 9, 6, 4], [0, 22, 1, 6, 5], [0, 11, 16, 7, 4]],
+    floors: [[
+      '#############################',
+      '#......####.......####......#',
+      '#......####.......####......#',
+      '#......vvvv.......vvvv......#',
+      '#......####.......####......#',
+      '#......#######v#######......#',
+      '###.##########v##########.###',
+      '###r##########v##########r###',
+      '###.##########v##########.###',
+      '#......###.........###......#',
+      '#......###..........r.......#',
+      '#.......r..........###......#',
+      '#......###.........###......#',
+      '####.#########.#########.####',
+      '####.#########.#########.####',
+      '####.....#####.#####.....####',
+      '########r##.......##r########',
+      '########......P......########',
+      '###########.......###########',
+      '###########...E...###########',
+      '#############################',
+    ]],
+  },
+  // Candy's Burgers and Fries: a diner round a big Main Hall. The Party Room is one giant ball pit you
+  // wade across to reach the Arcade, unless you go the long way through the Workshop.
+  candys: {
+    rooms: [[0, 7, 6, 13, 4], [0, 1, 6, 5, 4], [0, 9, 1, 9, 4], [0, 1, 1, 7, 4], [0, 19, 1, 7, 4], [0, 21, 6, 5, 4], [0, 10, 11, 7, 4]],
+    floors: [[
+      '###########################',
+      '#.......#ooooooooo#.......#',
+      '#........ooooooooo........#',
+      '#.......#ooooooooo#.......#',
+      '#.......#ooooooooo#.......#',
+      '####.########.#########.###',
+      '#.....#.............#.....#',
+      '#.........................#',
+      '#.....#.............#.....#',
+      '#.....#.............#.....#',
+      '#############.#############',
+      '##########.......##########',
+      '##########...P...##########',
+      '##########.......##########',
+      '##########...E...##########',
+      '###########################',
+    ]],
+  },
+  // The Mega Pizzaplex: two floors. Downstairs, the huge Atrium (with the stairs, U), the West Arcade and
+  // the Superstar Daycare and its ball pit. Upstairs (D takes you back down), a balcony over the Atrium
+  // leads to Roxy Raceway, Monty Golf and Fazer Blast.
+  plex: {
+    rooms: [[0, 8, 1, 15, 9], [0, 24, 1, 6, 9], [1, 1, 1, 6, 9], [1, 24, 1, 6, 9], [1, 10, 5, 11, 5], [0, 1, 1, 6, 9], [0, 12, 12, 7, 4]],
+    floors: [[
+      '###############################',
+      '#......#......UUU......#......#',
+      '#......#...............#......#',
+      '#......#...............#oooooo#',
+      '#......#...............#oooooo#',
+      '#.............................#',
+      '#......#...............#oooooo#',
+      '#......#...............#oooooo#',
+      '#......#...............#......#',
+      '#......#...............#......#',
+      '###############.###############',
+      '###############.###############',
+      '############.......############',
+      '############...P...############',
+      '############.......############',
+      '############...E...############',
+      '###############################',
+    ], [
+      '###############################',
+      '#......#......DDD......#......#',
+      '#......#...............#......#',
+      '#.............................#',
+      '#......########.########......#',
+      '#......###...........###......#',
+      '#......###...........###......#',
+      '#......###...........###......#',
+      '#......###...........###......#',
+      '#......###...........###......#',
+      '###############################',
+      '###############################',
+      '###############################',
+      '###############################',
+      '###############################',
+      '###############################',
+      '###############################',
+    ]],
+  },
+};
 const WALK_ENTRANCE = 6;
-const ROOM_TILES = 6;   // tiles from one room's wall to the next (5 floor tiles and a wall)
 const WALK_W = CAM_W, WALK_H = CAM_H;   // the picture: the same size as a camera picture (60 x 16)
 const FOV = 1.05;       // how wide you see, in radians (about 60 degrees)
+const PIT_SPEED = 0.45;    // how fast you wade through a ball pit (1 = normal walking)
+const VENT_SPEED = 0.5;    // how fast you crawl through a vent
+const VENT_SIGHT = 3;      // how many tiles far you can see in a vent, even with the flashlight
 
-// The map, built once: the floor of every room, then a doorway in every wall between two rooms.
-const WALK_TILES = (() => {
-  const size = 3 * ROOM_TILES + 1;
-  const m = Array.from({ length: size }, () => Array(size).fill(1));
-  for (const [r, c] of WALK_POS) {
-    for (let y = 1; y < ROOM_TILES; y++) for (let x = 1; x < ROOM_TILES; x++) m[r * ROOM_TILES + y][c * ROOM_TILES + x] = 0;
+// The location you're in (it's in the run, salvage.js) and its map.
+const walkLayout = () => WALK_LAYOUTS[runLocation().id];
+// The tile at (x, y) on a floor (yours by default): one of the letters above. Outside the map is a wall.
+// A rubble doorway (r) is '%' (blocked) if it was picked this visit, otherwise just floor.
+function tileAt(x, y, floor = run.walk.floor || 0) {
+  const L = walkLayout(), tx = Math.floor(x), ty = Math.floor(y);
+  const ch = ((L.floors[floor] || [])[ty] || '')[tx] || '#';
+  if (ch !== 'r') return ch;
+  return (run.walk.rubble || []).includes(rubbleIndex(L, floor, tx, ty)) ? '%' : '.';
+}
+const isWall = (x, y) => '#%'.includes(tileAt(x, y));
+// Every r doorway of a map, as [floor, x, y]; a visit's blocked ones are stored by their number in this list.
+function rubbleSpots(L) {
+  const spots = [];
+  L.floors.forEach((rows, f) => rows.forEach((row, y) => Array.from(row).forEach((ch, x) => { if (ch === 'r') spots.push([f, x, y]); })));
+  return spots;
+}
+const rubbleIndex = (L, f, x, y) => rubbleSpots(L).findIndex(([sf, sx, sy]) => sf === f && sx === x && sy === y);
+// Where a letter is on the map: [x, y, floor] of the middle of its first tile (for P and E).
+function findTile(L, letter) {
+  for (let f = 0; f < L.floors.length; f++) for (let y = 0; y < L.floors[f].length; y++) {
+    const x = L.floors[f][y].indexOf(letter);
+    if (x >= 0) return [x + 0.5, y + 0.5, f];
   }
-  const mid = Math.floor(ROOM_TILES / 2);
-  for (const [r, c] of WALK_POS) {
-    if (WALK_POS.some(([r2, c2]) => r2 === r && c2 === c + 1)) m[r * ROOM_TILES + mid][(c + 1) * ROOM_TILES] = 0;   // door to the right
-    if (WALK_POS.some(([r2, c2]) => r2 === r + 1 && c2 === c)) m[(r + 1) * ROOM_TILES][c * ROOM_TILES + mid] = 0;   // door below
+  return [1.5, 1.5, 0];
+}
+const startSpot = () => findTile(walkLayout(), 'P');
+const exitSpot = () => findTile(walkLayout(), 'E');
+// Which room position (x, y) on your floor is in, or -1 for a hall, a vent, the ball pit...
+const roomAt = (x, y, floor = run.walk.floor || 0) => walkLayout().rooms.findIndex(([f, rx, ry, w, h]) =>
+  f === floor && x >= rx && x < rx + w && y >= ry && y < ry + h);
+// What to call the place you're standing in: the room's name, or the kind of tile.
+function placeName(locId, x, y) {
+  const room = roomAt(x, y);
+  if (room >= 0) return WALK_NAMES[locId][room];
+  return { o: 'Ball pit', v: 'In a vent', U: 'Stairs up', D: 'Stairs down' }[tileAt(x, y)] || 'Hallway';
+}
+// A spot in a room: its middle, or (dx, dy) tiles from the middle (kept inside the room). Returns
+// [x, y, floor].
+function roomSpot(room, dx = 0, dy = 0) {
+  const [f, x, y, w, h] = walkLayout().rooms[room];
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  return [clamp(x + w / 2 + dx, x + 0.6, x + w - 0.6), clamp(y + h / 2 + dy, y + 0.6, y + h - 0.6), f];
+}
+
+// Pick which r doorways rubble blocks on a fresh visit: `count` of them at random, but only if every
+// room and the exit can still be reached from the start (checked by "flood filling" from the start:
+// marking every tile you can walk to, step by step). Tries a few times, then settles for fewer.
+function pickRubble(L) {
+  const spots = rubbleSpots(L), count = L.rubble || 0;
+  for (let want = Math.min(count, spots.length); want > 0; want--) {
+    for (let tries = 0; tries < 40; tries++) {
+      const blocked = shuffle(spots.map((_, i) => i)).slice(0, want);
+      if (allReachable(L, blocked)) return blocked;
+    }
   }
-  return m;
-})();
-const isWall = (x, y) => (WALK_TILES[Math.floor(y)] || [])[Math.floor(x)] !== 0;
-// Which room position (x, y) is in (-1 in a doorway between rooms).
-const roomAt = (x, y) => WALK_POS.findIndex(([r, c]) =>
-  x > c * ROOM_TILES + 1 - 0.01 && x < (c + 1) * ROOM_TILES + 0.01 && y > r * ROOM_TILES + 1 - 0.01 && y < (r + 1) * ROOM_TILES + 0.01);
-// A spot in a room: its middle, or (dx, dy) tiles from the middle.
-const roomSpot = (room, dx = 0, dy = 0) => {
-  const [r, c] = WALK_POS[room], half = ROOM_TILES / 2 + 0.5;
-  return [c * ROOM_TILES + half + dx, r * ROOM_TILES + half + dy];
-};
-// Where the exit door stands: against the bottom wall of the entrance.
-const EXIT_SPOT = roomSpot(WALK_ENTRANCE, 0, 2);
+  return [];
+}
+function allReachable(L, blocked) {
+  const isBlocked = (f, x, y) => {
+    const ch = ((L.floors[f] || [])[y] || '')[x] || '#';
+    return ch === '#' || (ch === 'r' && blocked.includes(rubbleIndex(L, f, x, y)));
+  };
+  const [sx, sy, sf] = findTile(L, 'P');
+  const seen = new Set(), todo = [[sf, Math.floor(sx), Math.floor(sy)]];
+  while (todo.length) {
+    const [f, x, y] = todo.pop(), key = f + ',' + x + ',' + y;
+    if (seen.has(key) || isBlocked(f, x, y)) continue;
+    seen.add(key);
+    for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) todo.push([f, x + ax, y + ay]);
+    const ch = L.floors[f][y][x];   // stairs lead to the same spot on the next floor
+    if (ch === 'U') todo.push([f + 1, x, y]);
+    if (ch === 'D') todo.push([f - 1, x, y]);
+  }
+  const ok = (f, x, y) => seen.has(f + ',' + Math.floor(x) + ',' + Math.floor(y));
+  const [ex, ey, ef] = findTile(L, 'E');
+  return ok(ef, ex, ey) && L.rooms.every(([f, x, y, w, h]) => ok(f, x + w / 2, y + h / 2));
+}
 
 // The exit door, drawn like a person (a billboard) so you can walk up to it.
 const EXIT_ART = art(String.raw`
@@ -139,12 +382,33 @@ const EXIT_ART = art(String.raw`
 | |  | |
 | |  | |
 |_|__|_|`);
+// Signs over the stairs.
+const STAIRS_UP_ART = art(String.raw`
+.--------.
+| STAIRS |
+|   UP   |
+'--------'
+   ||`);
+const STAIRS_DOWN_ART = art(String.raw`
+.--------.
+| STAIRS |
+|  DOWN  |
+'--------'
+   ||`);
+// A few balls of a ball pit, in party colors (a different mix on each tile, so it doesn't look tiled).
+const PIT_COLORS = ['r', 'y', 'b', 'g', 'p', 'c'];
+function pitArt(seed) {
+  const look = ['o o', 'ooo'];
+  look.accent = look.map((line, i) => Array.from(line).map((ch, k) => ch === ' ' ? ' ' : PIT_COLORS[(seed + i * 3 + k * 5) % 6]).join(''));
+  return look;
+}
 // Very far away, someone is just a speck with eyes.
 const SPECK = ['o o'];
 
-// Send one ray from (x, y) at angle `a`; returns how far it went before hitting a wall, and whether it
-// hit a wall facing east-west or north-south (those get different characters, so corners show).
-// This is the "DDA" way: jump from one tile edge to the next instead of taking tiny steps.
+// Send one ray from (x, y) at angle `a`; returns how far it went before hitting a wall, whether it hit a
+// wall facing east-west or north-south (those get different characters, so corners show), and whether
+// that wall is rubble. This is the "DDA" way: jump from one tile edge to the next instead of taking tiny
+// steps.
 function castRay(x, y, a) {
   const dx = Math.cos(a), dy = Math.sin(a);
   let mx = Math.floor(x), my = Math.floor(y);
@@ -154,33 +418,38 @@ function castRay(x, y, a) {
   for (let i = 0; i < 64; i++) {
     let side;
     if (sideX < sideY) { sideX += ddx; mx += stepX; side = 0; } else { sideY += ddy; my += stepY; side = 1; }
-    if (isWall(mx + 0.5, my + 0.5)) return { dist: side === 0 ? sideX - ddx : sideY - ddy, side };
+    const ch = tileAt(mx + 0.5, my + 0.5);
+    if (ch === '#' || ch === '%') return { dist: side === 0 ? sideX - ddx : sideY - ddy, side, rubble: ch === '%' };
   }
-  return { dist: 64, side: 0 };
+  return { dist: 64, side: 0, rubble: false };
 }
 
-// The first-person picture. `view` = { x, y, a, lit, people: [{ x, y, look, cls }] } where `look` is a
-// drawing (or a function of distance that returns one) and `cls` its color. Returns the grid, plus
-// zbuf (how far the wall is in each column), which isn't needed outside.
+// The first-person picture. `view` = { x, y, a, floor, lit, people: [{ x, y, floor, look, cls }] } where
+// `look` is a drawing (or a function of distance that returns one) and `cls` its color. In a vent
+// (view.vent) the walls are close on every side: they're drawn taller and you can't see far. Standing in
+// a ball pit (view.pit), balls fill the bottom of the picture.
 function walkView3d(view) {
   const g = blank(WALK_W, WALK_H), mid = WALK_H / 2, zbuf = [];
   for (let col = 0; col < WALK_W; col++) {
     const ray = view.a - FOV / 2 + FOV * (col + 0.5) / WALK_W;
-    let { dist, side } = castRay(view.x, view.y, ray);
+    let { dist, side, rubble } = castRay(view.x, view.y, ray);
     dist *= Math.cos(ray - view.a);   // straighten the "fish-eye" bend at the edges
     zbuf[col] = dist;
-    // In the dark you only make out walls right in front of you; the flashlight shows much further.
-    if (!view.lit && dist > 3.5) continue;
-    const h = Math.min(WALK_H * 2, WALK_H * 0.95 / Math.max(dist, 0.1));
+    // In the dark you only make out walls right in front of you; the flashlight shows much further
+    // (except in a vent).
+    if ((!view.lit || view.vent) && dist > (view.vent ? VENT_SIGHT : 3.5)) { zbuf[col] = Math.min(dist, view.vent ? VENT_SIGHT : dist); continue; }
+    const h = Math.min(WALK_H * 2, WALK_H * (view.vent ? 1.7 : 0.95) / Math.max(dist, 0.1));
     const top = Math.round(mid - h / 2), bottom = Math.round(mid + h / 2);
-    const ch = !view.lit ? (dist < 2 ? ':' : '.') : dist < 1.5 ? (side ? '#' : 'H') : dist < 3 ? (side ? '%' : '=') : dist < 5 ? (side ? '+' : '-') : dist < 8 ? ':' : '.';
-    const cls = !view.lit ? 'wall3' : dist < 2.5 ? 'wall1' : dist < 5 ? 'wall2' : 'wall3';
+    let ch = !view.lit ? (dist < 2 ? ':' : '.') : dist < 1.5 ? (side ? '#' : 'H') : dist < 3 ? (side ? '%' : '=') : dist < 5 ? (side ? '+' : '-') : dist < 8 ? ':' : '.';
+    let cls = !view.lit ? 'wall3' : dist < 2.5 ? 'wall1' : dist < 5 ? 'wall2' : 'wall3';
+    if (rubble && view.lit) { ch = dist < 3 ? '&' : '%'; cls = 'rubble'; }   // a heap of broken parts
+    if (view.vent && view.lit) ch = side ? '=' : '|';                       // the vent's metal ribs
     for (let r = Math.max(0, top); r <= Math.min(WALK_H - 1, bottom); r++) g[r][col] = { ch, cls };
     // The floor below the wall: dots that get denser closer to you.
     if (view.lit) for (let r = bottom + 1; r < WALK_H; r++) if ((r + col) % (r > WALK_H - 4 ? 2 : 3) === 0) g[r][col] = { ch: '.', cls: 'floor' };
   }
-  // The people, furthest first so nearer ones are drawn over them.
-  const seen = view.people.map(p => {
+  // The people, furthest first so nearer ones are drawn over them. Only the ones on your floor.
+  const seen = view.people.filter(p => (p.floor || 0) === (view.floor || 0)).map(p => {
     const dx = p.x - view.x, dy = p.y - view.y;
     let ang = Math.atan2(dy, dx) - view.a;
     while (ang < -Math.PI) ang += 2 * Math.PI;
@@ -210,6 +479,11 @@ function walkView3d(view) {
       }
     });
   }
+  // Wading through a ball pit: balls up to your knees at the bottom of the picture.
+  if (view.pit) for (let r = WALK_H - 3; r < WALK_H; r++) for (let c = 0; c < WALK_W; c++) {
+    if ((r * 7 + c * 3) % 4 === 0) continue;
+    g[r][c] = { ch: 'o', cls: 'room ' + ACCENT[PIT_COLORS[(r * 5 + c * 11) % 6]] };
+  }
   return g;
 }
 // The drawing for an animatronic at a distance: their full body up close, their face a bit further,
@@ -222,16 +496,24 @@ function accentIcon(id) {
   return lines;
 }
 
-// The little map of the location beside the view: every room's name, with the one you're in lit up and
-// a $ on Mendo's room. (It doesn't say where the animatronics are: you have to look.)
-function walkMapHtml(locId, room, mendoRoom) {
-  const cell = n => {
-    const name = Array.from((n === mendoRoom ? '$ ' : '') + WALK_NAMES[locId][n]).slice(0, 15).join('').padEnd(15);
-    const safe = Array.from(name).map(esc).join('');   // & would break the HTML
-    return n === room ? `<span class="here">[${safe}]</span>` : `<span class="dim">[${safe}]</span>`;
-  };
-  const rows = [[0, 1, 2], [3, 4, 5]].map(r => r.map(cell).join(''));
-  rows.push(' '.repeat(17) + cell(6));
-  rows.push('<span class="dim">$ = Mendo\'s shop</span>');
+// The little map beside the view: the floor you're on, one character per tile. @ is you, $ Mendo, E the
+// exit, o the ball pit, : a vent, % rubble, ^ and v the stairs. (It doesn't say where the animatronics
+// are: you have to look.)
+function walkMapHtml(locId, mendoRoom) {
+  const L = WALK_LAYOUTS[locId], W = run.walk, floor = W.floor || 0;
+  const [mx, my, mf] = roomSpot(mendoRoom, -1.5, -1.5);
+  const youX = Math.floor(W.x), youY = Math.floor(W.y);
+  const rows = L.floors[floor].map((row, y) => Array.from(row).map((_, x) => {
+    if (x === youX && y === youY) return '<span class="here">@</span>';
+    if (mf === floor && x === Math.floor(mx) && y === Math.floor(my)) return '<span class="c-end">$</span>';
+    const ch = tileAt(x + 0.5, y + 0.5, floor);
+    return ch === '#' ? '<span class="dim">#</span>' : ch === '%' ? '<span class="rubble">%</span>'
+      : ch === 'o' ? '<span class="acc-pink">o</span>' : ch === 'v' ? '<span class="dim">:</span>'
+      : ch === 'U' ? '<span class="here">^</span>' : ch === 'D' ? '<span class="here">v</span>'
+      : ch === 'E' ? '<span class="exit">E</span>' : ' ';
+  }).join(''));
+  if (L.floors.length > 1) rows.unshift(`<span class="dim">FLOOR ${floor + 1} OF ${L.floors.length}</span>` +
+    (mf !== floor ? ` <span class="c-end">$ is on floor ${mf + 1}</span>` : ''));
+  rows.push('<span class="dim">@ you · $ Mendo · E exit</span>');
   return rows.join('\n');
 }

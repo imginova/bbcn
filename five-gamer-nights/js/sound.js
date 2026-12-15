@@ -475,6 +475,10 @@ const sfx = (() => {
 
     // ----- the salvage locations (salvage.js) -----
     footstep() { noise(0.08, { vol: 0.12, freq: 500 }); },
+    // Wading through a ball pit: plastic balls rattling; crawling in a vent: a hollow metal bonk; the stairs.
+    ballPit() { noise(0.12, { vol: 0.14, freq: 2200, type: 'highpass' }); tone(900 + Math.random() * 600, 0.04, { type: 'triangle', vol: 0.04 }); },
+    ventCrawl() { tone(140, 0.12, { type: 'square', vol: 0.06 }); noise(0.1, { vol: 0.08, freq: 900 }); },
+    stairs() { for (const d of [0, 0.12, 0.24]) noise(0.07, { vol: 0.14, freq: 600, delay: d }); },
     salvaged() { tone(150, 0.2, { type: 'square', vol: 0.15 }); noise(0.3, { vol: 0.3, freq: 800, delay: 0.1 }); tone(880, 0.2, { type: 'triangle', vol: 0.08, delay: 0.3 }); },
     creak() { tone(200 + Math.random() * 200, 0.8, { type: 'sawtooth', vol: 0.04, slide: -80 }); },
 

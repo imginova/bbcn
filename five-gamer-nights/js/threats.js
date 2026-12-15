@@ -444,8 +444,9 @@ function freeWChica() {
 
 // ---------- Endo-01 ----------
 // The owner: "will kinda walk to your office going faster if seen, close the door when you see him in
-// the window". He walks the stage, the dining area and a hall, then stands in that doorway.
-const endoRoom = E => [null, 'stage', 'dining', E.side === 'L' ? 'whall' : 'ehall'][E.step] || null;
+// the window". He walks from backstage (the stage until 2026-12-15), the dining area and a hall, then
+// stands in that doorway.
+const endoRoom = E => [null, 'backstage', 'dining', E.side === 'L' ? 'whall' : 'ehall'][E.step] || null;
 function updateEndo(dt) {
   const E = G.end;
   if (E.level === 0) return;

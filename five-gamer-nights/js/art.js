@@ -298,6 +298,59 @@ const ROOM_ART = {
     "                  '----------------------'",
     floorRows[1],
   ],
+  // Backstage (CAM 8, 2026-12-15): a shelf of spare heads staring at the camera, a parts locker on the
+  // right, toolboxes on the floor. Springtrap and Endo-01 start here.
+  backstage: [
+    ' ========================================================',
+    '  [o o]  [o.o]  [o_o]  [-.-]  [o o]     B A C K S T A G E',
+    ' ========================================================',
+    '  |#|                                              .----.',
+    '  |#|                                              |[==]|',
+    '  |#|                                              |[==]|',
+    '  |#|                                              |[==]|',
+    "  |#|                                              '----'",
+    '',
+    '  .-------.                                  .---------.',
+    '  | TOOLS |                                  |  PARTS  |',
+    "  '-------'                                  '---------'",
+    floorRows[0],
+    floorRows[1],
+  ],
+  // The kitchen (CAM 9): pots on the stove, the big oven, a sign on the wall. Chester starts here, and
+  // Glamrock Chica sometimes does too (she can't stay away from the food).
+  kitchen: [
+    ' .------------------------------------------------------.',
+    ' |  K I T C H E N    *   E M P L O Y E E S   O N L Y    |',
+    " '------------------------------------------------------'",
+    '   (~)  (~)  (~)                          .----------.',
+    '  .---..---..---.                         |  [OVEN]  |',
+    '  |___||___||___|                         |[########]|',
+    '                                          |[########]|',
+    "                                          '----------'",
+    '',
+    '',
+    '',
+    ' []==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==',
+    '[]..[]..[]..[]..[]..[]..[]..[]..[]..[]..[]..[]..[]..[]..[',
+    ' []==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==[]==',
+  ],
+  // The party room (CAM 10): a disco ball, streamers, two party tables. Roxy starts here.
+  party: [
+    '    *    .    *    P A R T Y    R O O M    *    .    *',
+    '                          \\ | /',
+    '                         --(@)--',
+    '                          / | \\',
+    '  ~v~v~v~v~v~v~v~v~                    ~v~v~v~v~v~v~v~v~',
+    '',
+    '',
+    '  .--------.                                .--------.',
+    '  | ()  () |                                | ()  () |',
+    "  '--------'                                '--------'",
+    '   ||    ||                                  ||    ||',
+    floorRows[0],
+    floorRows[1],
+    floorRows[0],
+  ],
 };
 // Bits of each room that get their own color (signs light up, curtains are velvet, screens glow...),
 // as [first row, first column, last row, last column, class], counted inside the border.
@@ -307,6 +360,9 @@ const ROOM_TINTS = {
   cove: [[1, 2, 1, 55, 'sign'], [3, 4, 10, 53, 'cove-curtain'], [12, 14, 12, 47, 'exit'], [13, 0, 13, 57, 'floor']],
   arcade: [[1, 1, 2, 57, 'screen flicker'], [9, 0, 9, 57, 'sign'], [12, 0, 13, 57, 'floor']],
   prize: [[1, 0, 1, 57, 'party'], [3, 0, 3, 57, 'party'], [5, 0, 5, 57, 'sign'], [8, 18, 8, 41, 'sign'], [13, 0, 13, 57, 'floor']],
+  backstage: [[1, 39, 1, 57, 'sign'], [1, 0, 1, 37, 'wall1'], [12, 0, 13, 57, 'floor']],
+  kitchen: [[1, 2, 1, 55, 'sign'], [3, 2, 3, 16, 'screen'], [4, 42, 6, 53, 'party'], [11, 0, 13, 57, 'floor']],
+  party: [[0, 0, 0, 57, 'sign flicker'], [1, 20, 3, 34, 'screen flicker'], [4, 0, 4, 57, 'party'], [11, 0, 13, 57, 'floor']],
 };
 // A room's picture, with its colors.
 function roomGrid(room) {

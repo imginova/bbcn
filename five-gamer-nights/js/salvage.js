@@ -220,10 +220,18 @@ function enterLocation() {
       const rooms = shuffle([0, 1, 2, 3, 4, 5]);
       loc.members.filter(c => !run.salvaged.includes(c.id)).forEach((c, i) => { where[rooms[i]] = c.id; });
     }
-    const [x, y] = roomSpot(WALK_ENTRANCE, 0, 1);
-    run.walk = { where, x, y, a: -Math.PI / 2, mendo: Math.floor(Math.random() * 6) };
+    const [x, y, floor] = startSpot();
+    run.walk = { where, x, y, floor, a: -Math.PI / 2, mendo: Math.floor(Math.random() * 6) };
     saveRun();
   }
+  // Rubble is picked once per visit (pickRubble in art-places.js). A visit saved before each location got
+  // its own map (2026-12-15) gets its rubble now, and starts at the entrance if where it stood is now a wall.
+  const W = run.walk;
+  if (!W.rubble) W.rubble = pickRubble(walkLayout());
+  if (W.floor == null) W.floor = 0;
+  if (isWall(W.x, W.y)) { [W.x, W.y, W.floor] = startSpot(); W.a = -Math.PI / 2; }
+  W.onStairs = 'UD'.includes(tileAt(W.x, W.y));   // standing on stairs: step off before they work
+  saveRun();
   walkLight = false;   // every location starts in the dark
   walkMessage(`You're at ${loc.name}. Find and salvage ${difficulty.quota}. F turns the flashlight on; Mendo's shop is in the room marked $.`);
   show('walk');
@@ -235,16 +243,27 @@ function enterLocation() {
 function walkPeople() {
   const W = run.walk, locId = runLocation().id, people = [];
   for (const [room, id] of Object.entries(W.where)) {
-    const [x, y] = roomSpot(Number(room));
-    people.push({ x, y, id, look: lookAtDistance(id), cls: 'c-' + id, eyes: true });
+    const [x, y, floor] = roomSpot(Number(room));
+    people.push({ x, y, floor, id, look: lookAtDistance(id), cls: 'c-' + id, eyes: true });
   }
-  const [mx, my] = roomSpot(W.mendo, -1.5, -1.5);
-  people.push({ x: mx, y: my, kind: 'mendo', look: d => d < 4 ? SPRITES.mendo.body : accentIcon('mendo'), cls: 'c-end', eyes: true });
-  people.push({ x: EXIT_SPOT[0], y: EXIT_SPOT[1], kind: 'exit', look: EXIT_ART, cls: 'exit' });
-  WALK_POS.forEach((_, room) => {
+  const [mx, my, mf] = roomSpot(W.mendo, -1.5, -1.5);
+  people.push({ x: mx, y: my, floor: mf, kind: 'mendo', look: d => d < 4 ? SPRITES.mendo.body : accentIcon('mendo'), cls: 'c-end', eyes: true });
+  const [ex, ey, ef] = exitSpot();
+  people.push({ x: ex, y: ey, floor: ef, kind: 'exit', look: EXIT_ART, cls: 'exit' });
+  walkLayout().rooms.forEach((_, room) => {
     const prop = WALK_PROPS[locId][room];
-    if (prop && prop.length) { const [x, y] = roomSpot(room, 1.6, -1.6); people.push({ x, y, kind: 'prop', look: prop, cls: 'room' }); }
+    if (prop && prop.length) { const [x, y, floor] = roomSpot(room, 1.6, -1.6); people.push({ x, y, floor, kind: 'prop', look: prop, cls: 'room' }); }
   });
+  // The ball pits' balls and the stair signs (art-places.js): only on your floor, and only nearby ones,
+  // so a big pit doesn't slow the drawing down.
+  walkLayout().floors[W.floor || 0].forEach((row, y) => Array.from(row).forEach((ch, x) => {
+    const near = Math.hypot(x + 0.5 - W.x, y + 0.5 - W.y) < 9;
+    if (ch === 'o' && near) people.push({ x: x + 0.5, y: y + 0.5, floor: W.floor || 0, kind: 'prop', look: pitArt(x * 7 + y * 3), cls: 'room' });
+    // One sign per staircase: on the stairs tile with no stairs to its left.
+    if ((ch === 'U' || ch === 'D') && row[x - 1] !== ch) {
+      people.push({ x: x + 1.5, y: y + 0.5, floor: W.floor || 0, kind: 'prop', look: ch === 'U' ? STAIRS_UP_ART : STAIRS_DOWN_ART, cls: 'exit' });
+    }
+  }));
   return people;
 }
 // Who (or what) is right in front of you, close enough to reach: { kind, id } or null.
@@ -252,7 +271,7 @@ function walkTarget() {
   const W = run.walk;
   let best = null;
   for (const p of walkPeople()) {
-    if (p.kind === 'prop') continue;
+    if (p.kind === 'prop' || (p.floor || 0) !== (W.floor || 0)) continue;
     const dx = p.x - W.x, dy = p.y - W.y, dist = Math.hypot(dx, dy);
     let ang = Math.atan2(dy, dx) - W.a;
     while (ang < -Math.PI) ang += 2 * Math.PI;
@@ -270,15 +289,32 @@ function walkStep(dt) {
   W.a += ((h.right ? 1 : 0) - (h.left ? 1 : 0)) * TURN_SPEED * dt;
   const forward = (h.fwd ? 1 : 0) - (h.back ? 1 : 0), sideways = (h.sideR ? 1 : 0) - (h.sideL ? 1 : 0);
   if (!forward && !sideways) return;
-  const dx = (Math.cos(W.a) * forward - Math.sin(W.a) * sideways) * WALK_SPEED * dt;
-  const dy = (Math.sin(W.a) * forward + Math.cos(W.a) * sideways) * WALK_SPEED * dt;
+  // Wading through a ball pit or crawling through a vent is slower (art-places.js).
+  const under = tileAt(W.x, W.y), speed = WALK_SPEED * (under === 'o' ? PIT_SPEED : under === 'v' ? VENT_SPEED : 1);
+  const dx = (Math.cos(W.a) * forward - Math.sin(W.a) * sideways) * speed * dt;
+  const dy = (Math.sin(W.a) * forward + Math.cos(W.a) * sideways) * speed * dt;
   // Move across and down separately, so you slide along a wall instead of sticking to it. You keep a
   // little gap (0.25 of a tile) from walls.
   const gap = 0.25;
   if (!isWall(W.x + dx + Math.sign(dx) * gap, W.y)) W.x += dx;
   if (!isWall(W.x, W.y + dy + Math.sign(dy) * gap)) W.y += dy;
+  // Stairs: stepping onto them takes you up or down a floor, to the same spot. You have to step off
+  // them before they work again, so you don't bounce straight back.
+  const now = tileAt(W.x, W.y);
+  if (now === 'U' || now === 'D') {
+    if (!W.onStairs) {
+      W.floor += now === 'U' ? 1 : -1;
+      W.onStairs = true;
+      sfx.stairs();
+      walkMessage(`Floor ${W.floor + 1}.`);
+    }
+  } else W.onStairs = false;
   stepT -= dt;
-  if (stepT <= 0) { sfx.footstep(); stepT = 0.42; if (Math.random() < 0.03) sfx.creak(); }
+  if (stepT <= 0) {
+    if (now === 'o') sfx.ballPit(); else if (now === 'v') sfx.ventCrawl(); else sfx.footstep();
+    stepT = 0.42;
+    if (Math.random() < 0.03) sfx.creak();
+  }
 }
 
 // Has the quota been met here? Then no more can be salvaged at this location (on request, 2026-12-03:
@@ -365,14 +401,15 @@ function walkMessage(text) { walkMsgText = text; }
 // Draw the walk screen: the view, the map and the buttons.
 function renderWalk() {
   if (!run || !run.walk || run.walk.x == null) return;
-  const W = run.walk, loc = runLocation(), room = roomAt(W.x, W.y), lit = walkLit(), target = walkTarget();
-  const who = target && target.id;
+  const W = run.walk, loc = runLocation(), lit = walkLit(), target = walkTarget();
+  const who = target && target.id, under = tileAt(W.x, W.y);
   $('walkLoc').textContent = loc.name.toUpperCase();
-  $('walkRoom').textContent = room >= 0 ? WALK_NAMES[loc.id][room] : 'Doorway';
+  $('walkRoom').textContent = placeName(loc.id, W.x, W.y);
   $('walkQuota').textContent = `Salvaged here: ${run.fresh.length} / ${difficulty.quota}`;
   $('walkMoney').textContent = `$${run.money}`;
-  setHtml($('walkArt'), toHtml(walkView3d({ x: W.x, y: W.y, a: W.a, lit, people: walkPeople() })));
-  setHtml($('walkMap'), walkMapHtml(loc.id, room, W.mendo));
+  setHtml($('walkArt'), toHtml(walkView3d({ x: W.x, y: W.y, a: W.a, floor: W.floor || 0, lit,
+    vent: under === 'v', pit: under === 'o', people: walkPeople() })));
+  setHtml($('walkMap'), walkMapHtml(loc.id, W.mendo));
   const canSalvage = !!who && lit;
   $('btnSalvageHold').disabled = !who || quotaMet();
   $('stSalvage').textContent = quotaMet() ? 'QUOTA MET' : !who ? 'GET CLOSE' : !lit ? 'TOO DARK' : salvageT > 0

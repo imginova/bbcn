@@ -37,10 +37,11 @@ function jolt(id) {
 // Which cameras are next to which (for Glamrock Chica's pizza and Security's switching). Both halls also
 // lead to your office. CAM_DIST is how many rooms each camera is from your office.
 const CAM_LINKS = {
-  stage: ['dining'], dining: ['stage', 'cove', 'arcade', 'whall', 'ehall'], cove: ['dining', 'whall'],
-  arcade: ['dining', 'ehall', 'prize'], prize: ['arcade'], whall: ['dining', 'cove'], ehall: ['dining', 'arcade'],
+  stage: ['dining', 'backstage'], dining: ['stage', 'cove', 'arcade', 'whall', 'ehall', 'backstage', 'kitchen', 'party'],
+  cove: ['dining', 'whall'], arcade: ['dining', 'ehall', 'prize'], prize: ['arcade'], whall: ['dining', 'cove'],
+  ehall: ['dining', 'arcade'], backstage: ['stage', 'dining'], kitchen: ['dining'], party: ['dining'],
 };
-const CAM_DIST = { whall: 1, ehall: 1, dining: 2, cove: 2, arcade: 2, stage: 3, prize: 3 };
+const CAM_DIST = { whall: 1, ehall: 1, dining: 2, cove: 2, arcade: 2, stage: 3, prize: 3, backstage: 3, kitchen: 3, party: 3 };
 
 // ---------- setting up a night ----------
 // Called at the end of newThreats (threats.js). Nedd Bear is set up there, with the other vent crawlers.
@@ -66,8 +67,8 @@ function newThreats2() {
     // The Mega Pizzaplex
     gfd: { level: L(GLAMROCK_FREDDY), timer: gfdWait(L(GLAMROCK_FREDDY)), room: null, until: 0, humT: 0 },
     mty: { level: L(MONTY), timer: mtyWait(L(MONTY)), at: false, deadline: 0, maskT: 0 },
-    gch: { level: L(GLAMROCK_CHICA), room: pick(['stage', 'prize']), timer: gchStep(L(GLAMROCK_CHICA)) },
-    rxy: { level: L(ROXY), room: 'stage', prev: null, shuffled: false, prog: 0 },
+    gch: { level: L(GLAMROCK_CHICA), room: pick(['kitchen', 'prize']), timer: gchStep(L(GLAMROCK_CHICA)) },
+    rxy: { level: L(ROXY), room: 'party', prev: null, shuffled: false, prog: 0 },
     snm: { level: L(SUN_MOON), side: 'whall', stage: 0, timer: SNM_INTERVAL * rand(0.7, 1.3), flashT: 0 },
     sec: { level: L(SECURITY), timer: secWait(L(SECURITY)) },
   });
@@ -90,8 +91,9 @@ function updateThreats2(dt) {
 
 // ---------- Springtrap ----------
 // The owner: "will go towards office and you need to controlled shock to send him back one stage".
-// He walks the stage (step 0), the dining area (1), one of the halls (2), then into your office.
-const sprRoom = S => ['stage', 'dining', S.side][S.step];
+// He walks from backstage (step 0; it was the stage until the new cameras, 2026-12-15), the dining area
+// (1), one of the halls (2), then into your office.
+const sprRoom = S => ['backstage', 'dining', S.side][S.step];
 function updateSpringtrap(dt) {
   const S = G.spr;
   if (!tick(S, dt, () => SPR_INTERVAL * rand(0.7, 1.3))) return;
@@ -318,8 +320,9 @@ function updateRat(dt) {
 
 // ---------- Chester ----------
 // The owner: "moves quickly to the right door but is stopped by looking at him, when he gets to the door
-// close it on him". He walks the stage, the dining area and the east hall, then stands in the right doorway.
-const CHS_ROUTE = ['stage', 'dining', 'ehall', 'R'];
+// close it on him". He walks from the kitchen (the stage until 2026-12-15), the dining area and the east
+// hall, then stands in the right doorway.
+const CHS_ROUTE = ['kitchen', 'dining', 'ehall', 'R'];
 function updateChester(dt) {
   const C = G.chs;
   if (C.level === 0) return;
@@ -464,7 +467,7 @@ function placePizza() {
 
 // ---------- Roxy ----------
 // The owner: "moves towards your office when not looking at her slowly, when she progresses she can't go
-// backward". Every rxyStep seconds she isn't watched, she makes a move. She starts on the stage and wanders
+// backward". Every rxyStep seconds she isn't watched, she makes a move. She starts in the party room and wanders
 // (on request, "a meandering path"): a move can be just a shuffle to another spot in the same room
 // (RXY_LINGER, at most once per room, so leaving a camera sometimes takes 2 moves), a step sideways to a
 // room that's just as far from you (RXY_WANDER, never back the way she came), or a step a room closer.
@@ -580,8 +583,8 @@ function sendAway2(id) {
     case 'pen': for (const k of Object.keys(S.use)) S.use[k] = 0; break;
     case 'gfd': S.room = null; S.timer = gfdWait(S.level); break;
     case 'mty': S.at = false; S.timer = mtyWait(S.level); break;
-    case 'gch': S.room = pick(['stage', 'prize']); S.timer = gchStep(S.level); break;
-    case 'rxy': Object.assign(S, { room: 'stage', prev: null, shuffled: false, prog: 0 }); break;
+    case 'gch': S.room = pick(['kitchen', 'prize']); S.timer = gchStep(S.level); break;
+    case 'rxy': Object.assign(S, { room: 'party', prev: null, shuffled: false, prog: 0 }); break;
     case 'snm': S.stage = 0; S.flashT = 0; S.timer = SNM_INTERVAL; break;
     case 'sec': S.timer = secWait(S.level); break;
   }

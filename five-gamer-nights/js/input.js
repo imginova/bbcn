@@ -322,8 +322,8 @@ document.addEventListener('keydown', e => {
     // W does two jobs: on the monitor it winds the music box (on CAM 7); in the office it puts the
     // mask on or takes it off. That works because the mask can't be worn with the monitor up.
     else if (k === 'w') { if (G.cam) windBox(); else toggleMask(); }
-    // 1 to 7 pick a camera. /^[1-7]$/ means "exactly one digit from 1 to 7".
-    else if (/^[1-7]$/.test(k)) setCam(CAM_ORDER[Number(k) - 1]);
+    // 1 to 9 pick a camera, and 0 is CAM 10. /^[0-9]$/ means "exactly one digit".
+    else if (/^[0-9]$/.test(k)) setCam(CAM_ORDER[k === '0' ? 9 : Number(k) - 1]);
     // The salvage locations' tools (tools.js): the monitor's tabs, the shock, the heater and the fan.
     else if (k === 'c') setTab('cams');
     else if (k === 'v') setTab('vents');
