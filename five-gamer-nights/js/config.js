@@ -271,11 +271,15 @@ const MTY_HOLD = 1.5;
 // Glamrock Chica: seconds between her steps toward you, and how long the pizza lure takes to recharge.
 const gchStep = level => byLevel(level, 12, 6) * rand(0.8, 1.2);
 const PIZZA_COOLDOWN = 4;
-// Roxy: seconds of not being watched for her to move a room closer. She never moves back, so she's very
-// slow to make up for it (on request, 2026-12-15: "make roxy very slow to balance her mechanic"; she
-// was 20 to 9 s). She needs 3 moves, so that's 3 minutes of never looking at her at level 1 (a whole
-// night) and 1.5 minutes at level 20.
-const rxyStep = level => byLevel(level, 60, 30);
+// Roxy: seconds of not being watched for each of her moves. She never moves back, so she's very slow to
+// make up for it (on request, 2026-12-15: "make roxy very slow to balance her mechanic"; she was 20 to
+// 9 s a room). Then she got a wandering path (same day: "have her take a meandering path and sometimes
+// take 2 movements to leave a cam"): she may wander sideways and may shuffle within a room first, so
+// she takes about 5 moves instead of 3, and each move is shorter to keep the same total: on average
+// about 3 minutes of never looking at her at level 1 (a whole night) and 1.5 minutes at level 20.
+const rxyStep = level => byLevel(level, 36, 18);
+const RXY_LINGER = 0.4;   // the chance a move is only a shuffle to another spot in the same room
+const RXY_WANDER = 0.5;   // the chance she wanders sideways (to a room just as far from you) if she can
 // Sun & Moon: seconds between Moon's chances to come a step closer down a hall, and the steady light
 // that sends him back to the daycare.
 const SNM_INTERVAL = 6;
