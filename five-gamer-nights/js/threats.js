@@ -329,16 +329,14 @@ function spSummon() {
 }
 
 // ---------- Lolbit ----------
-// Pops up over part of the view (render.js places #lolbit there) and blocks clicks under it until you
-// type L, O, L (typeLol, from input.js).
+// Pops up over the whole view (#lolbit; it used to cover only part of it) and blocks clicks under it
+// until you type L, O, L (typeLol, from input.js).
 function updateLolbit(dt) {
   const L = G.lol;
   if (L.up) return;
   if (!tick(L, dt, () => lolWait(L.level))) return;
   L.up = true;
   L.typed = '';
-  L.x = rand(5, 55);   // where on the view, in % from the left and from the top
-  L.y = rand(5, 50);
   sfx.lolbit();
   dirty = true;
 }
