@@ -158,7 +158,7 @@ const WITHERED_FOXY = {
 };
 const ENDO = {
   id: 'end', name: 'Endo-01', where: 'EITHER DOOR', price: 11,
-  desc: 'Slowly walks to one of your doors, faster while you watch him on camera. When you see him in the doorway, shut that door.',
+  desc: 'Slowly walks to one of your doors, faster while you watch him on camera. His clanking comes from his side once he\'s in a hall, and a loud CLANG means he\'s in the doorway: shut that door.',
 };
 const GOLDEN_FREDDY = {
   id: 'gfr', name: 'Golden Freddy', where: 'YOUR OFFICE', price: 5,

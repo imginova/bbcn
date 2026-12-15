@@ -244,7 +244,8 @@ function doorGrid(side) {
   if (G.fre.level > 0 && freddyAtDoor(side)) inDoorway(g, side, 1, 1, SPRITES.fre.door, 'c-fre');
   // The salvage locations' door visitors: Withered Freddy trying to get in, Endo-01 in the "window".
   if (G.wfr.side === side) inDoorway(g, side, 1, 1, SPRITES.wfr.door, 'c-wfr');
-  if (G.end.step === 4 && G.end.side === side) inDoorway(g, side, 1, 1, SPRITES.end.door, 'c-end');
+  // Endo-01 is short (9 rows), so he starts at row 6 and his feet reach the doorway's floor (row 14).
+  if (G.end.step === 4 && G.end.side === side) inDoorway(g, side, 6, 1, SPRITES.end.door, 'c-end');
   // Ballora's music coming from this side: one note per step closer (for playing without sound).
   if (G.bal.side === side) for (let i = 0; i < G.bal.step; i++) write(g, 3 + i * 3, 2 + (i % 2) * 5, 'd~', 'c-bal');
   return g;
