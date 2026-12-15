@@ -42,7 +42,7 @@ function newTools() {
 }
 
 // Is the VENTS tab part of tonight? Only with someone in the vents.
-const ventsOn = () => ['tbo', 'bb', 'wfx', 'wch', 'ned'].some(id => G[id] && G[id].level > 0);
+const ventsOn = () => ['tbo', 'bb', 'wfx', 'wch', 'ned', 'rat'].some(id => G[id] && G[id].level > 0);
 // Is the fan jammed by Withered Chica stuck in a vent?
 const fanJammed = () => G.wch && G.wch.level > 0 && G.wch.stuck >= 0;
 
@@ -154,6 +154,15 @@ const VENT_END = VENT_ROWS * VENT_COLS - 1;
 const ventPos = n => [Math.floor(n / VENT_COLS), n % VENT_COLS];
 // How many moves apart two vent rooms are (rows apart + columns apart).
 const ventSteps = (a, b) => { const [ra, ca] = ventPos(a), [rb, cb] = ventPos(b); return Math.abs(ra - rb) + Math.abs(ca - cb); };
+// The vent rooms right next to room n: above, below, left and right (not off the edge of the map).
+function ventNeighbours(n) {
+  const [r, c] = ventPos(n), out = [];
+  if (r > 0) out.push(n - VENT_COLS);
+  if (r < VENT_ROWS - 1) out.push(n + VENT_COLS);
+  if (c > 0) out.push(n - 1);
+  if (c < VENT_COLS - 1) out.push(n + 1);
+  return out;
+}
 // A room one move closer to your office vent (a random one if there are two).
 function closerVent(n) {
   const [r, c] = ventPos(n), next = [];
@@ -177,10 +186,20 @@ function clickVent(room) {
     const V = G[id];
     if (!V || V.level === 0 || V.out) continue;
     if (ventSteps(V.room, room) > LURE_RANGE + (stereo ? 1 : 0)) continue;
-    if (Math.random() < VENT_CRAWLERS[id].lure * (stereo ? STEREO_MUL : 1)) {
-      V.room = room;
-      V.timer = crawlWait(id);   // it stops to listen, so its countdown starts over
-    }
+    if (Math.random() >= VENT_CRAWLERS[id].lure * (stereo ? STEREO_MUL : 1)) continue;
+    if (VENT_CRAWLERS[id].shy) {
+      // The Rat runs FROM the sound: straight away from it if he can (a lure on his right sends him
+      // left), so play it on your office's side of him to chase him back. Against a wall he dodges
+      // to any room further from the sound instead, and in a corner with nowhere to go he stays put.
+      // A lure in his own room sends him to any room next door.
+      const [r, c] = ventPos(V.room), [lr, lc] = ventPos(room);
+      const straight = [[r + Math.sign(r - lr), c], [r, c + Math.sign(c - lc)]]
+        .filter(([sr, sc]) => (sr !== r || sc !== c) && sr >= 0 && sr < VENT_ROWS && sc >= 0 && sc < VENT_COLS)
+        .map(([sr, sc]) => sr * VENT_COLS + sc);
+      const away = straight.length ? straight : ventNeighbours(V.room).filter(n => ventSteps(n, room) > ventSteps(V.room, room));
+      if (away.length) { V.room = pick(away); sfx.squeak(); }
+    } else V.room = room;
+    V.timer = crawlWait(id);   // it stops to listen (or to hide), so its countdown starts over
   }
   dirty = true;
 }

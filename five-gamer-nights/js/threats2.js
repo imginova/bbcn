@@ -61,7 +61,6 @@ function newThreats2() {
     cdy: { level: L(CANDY), timer: cdyWait(L(CANDY)) },
     cnd: { level: L(CINDY), timer: cndWait(L(CINDY)), side: null, step: 0, stepT: 0, deadline: 0 },
     blk: { level: L(BLANK), ink: 0, scrubT: 0 },
-    rat: { level: L(THE_RAT), timer: ratWait(L(THE_RAT)), room: null, path: [], stepT: 0 },
     chs: { level: L(CHESTER), step: 0, timer: CHS_INTERVAL * rand(0.7, 1.3), deadline: 0 },
     pen: { level: L(PENGUIN), use: { L: 0, R: 0, cam: 0, flash: 0, fan: 0, mask: 0 }, warned: {} },
     // The Mega Pizzaplex
@@ -78,7 +77,7 @@ function newThreats2() {
 function updateThreats2(dt) {
   G.pizzaCd = Math.max(0, G.pizzaCd - dt);
   for (const step of [updateSpringtrap, updateShadowFreddy, updatePhantomChica, updateJJ, updatePhantomFoxy,
-    updateCandy, updateCindy, updateBlank, updateRat, updateChester, updatePenguin,
+    updateCandy, updateCindy, updateBlank, updateChester, updatePenguin,
     updateGlamFreddy, updateMonty, updateGlamChica, updateRoxy, updateSunMoon, updateSecurity]) {
     if (G.over || G.powerOut) return;
     step(dt);
@@ -289,34 +288,6 @@ function updateBlank(dt) {
     B.ink += blkInk(B.level) * dt;
     if (B.ink >= 100) { lose(BLANK); return; }
   }
-  dirty = true;
-}
-
-// ---------- the Rat ----------
-// The owner: "will start in one of the back cameras and be indicated on the camera and will quickly start
-// moving towards your office, shock him to get him to go away". Like Mangle, but faster, and a ! on the
-// map button of his camera shows where he is.
-const RAT_STARTS = ['cove', 'prize', 'arcade'];
-function updateRat(dt) {
-  const R = G.rat;
-  if (R.level === 0) return;
-  if (!R.room) {
-    if (!tick(R, dt, () => ratWait(R.level))) return;
-    R.room = pick(RAT_STARTS);
-    R.path = [R.room === 'prize' ? 'arcade' : 'dining', pick(['whall', 'ehall']), 'office'];
-    R.stepT = ratStep(R.level);
-    sfx.squeak();
-    dirty = true;
-    return;
-  }
-  R.stepT -= dt;
-  if (R.stepT > 0) return;
-  R.stepT = ratStep(R.level);
-  const from = R.room;
-  R.room = R.path.shift();
-  if (R.room === 'office') { lose(THE_RAT); return; }
-  if (onCam(from) || onCam(R.room)) camStatic(0.3);
-  sfx.squeak();
   dirty = true;
 }
 
@@ -540,7 +511,6 @@ function updateSecurity(dt) {
 function shockThreats2(room) {
   const S = G.spr;
   if (S.level > 0 && S.step > 0 && sprRoom(S) === room) { S.step--; S.timer = SPR_INTERVAL * rand(0.7, 1.3); sfx.clank(0); earn(); }
-  if (G.rat.room === room) { sendAway('rat'); earn(); }
   if (G.gfd.room === room) { sendAway('gfd'); earn(); }
 }
 
@@ -580,7 +550,6 @@ function sendAway2(id) {
     case 'cdy': S.timer = cdyWait(S.level); break;
     case 'cnd': S.side = null; S.step = 0; S.timer = cndWait(S.level); break;
     case 'blk': S.ink = 0; break;
-    case 'rat': S.room = null; S.path = []; S.timer = ratWait(S.level); break;
     case 'chs': S.step = 0; S.timer = CHS_INTERVAL; break;
     case 'pen': for (const k of Object.keys(S.use)) S.use[k] = 0; break;
     case 'gfd': S.room = null; S.timer = gfdWait(S.level); break;

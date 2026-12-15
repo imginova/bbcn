@@ -41,6 +41,7 @@ function newThreats() {
     gfr: { level: L(GOLDEN_FREDDY), inside: false, deadline: 0, maskT: 0 },
     // Nedd Bear (Fazbear's Fright) crawls the vents too, so he's set up here with the other crawlers.
     ned: crawler(NEDD_BEAR),
+    rat: crawler(THE_RAT),         // a vent crawler since 2026-12-15 (VENT_CRAWLERS in config.js)
   });
   // Start everyone's countdowns.
   for (const id of Object.keys(VENT_CRAWLERS)) G[id].timer = crawlWait(id);
@@ -573,7 +574,7 @@ function sendAway(id) {
     case 'fox': Object.assign(S, { phase: 'cove', stage: 0, timer: FOXY_INTERVAL }); break;
     case 'pup': Object.assign(S, { wind: 100, out: false, warnT: 0 }); break;
     case 'tfr': S.beaten = true; break;   // caught in the trap: he'll let you off tonight
-    case 'tbo': case 'bb': case 'wfx': case 'ned': backToStart(id); break;
+    case 'tbo': case 'bb': case 'wfx': case 'ned': case 'rat': backToStart(id); break;
     case 'tch': S.cups = []; S.timer = tchWait(S.level); break;
     case 'mng': S.room = null; S.path = []; S.timer = mngWait(S.level); break;
     case 'bab': S.stage = 0; S.timer = BABY_INTERVAL; break;
