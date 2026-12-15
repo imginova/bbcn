@@ -141,7 +141,7 @@ function onCamDown2() {
   if (Math.random() >= pchChance(P.level)) return;
   const n = pchCount(P.level);
   const free = CUPCAKE_SPOTS.filter(([r, c]) => !G.tch.cups.some(([tr, tc]) => tr === r && tc === c));
-  P.cups = [...free].sort(() => Math.random() - 0.5).slice(0, n);   // shuffle, then take n
+  P.cups = shuffle(free).slice(0, n);   // shuffle, then take n
   P.here = true;
   P.deadline = G.t + pchTime(P.level, n);
   sfx.whisper();

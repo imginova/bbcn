@@ -40,6 +40,20 @@ const store = {
 // Math.random() gives a number from 0 up to (not including) 1.
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
+// shuffle([1, 2, 3]) returns a NEW list with the same items in a random order, every order equally
+// likely. It's the "Fisher-Yates" shuffle: go from the last spot to the first, and swap each spot with
+// a random spot at or before it. (The quick trick list.sort(() => Math.random() - 0.5) looks random but
+// isn't fair: some orders come up more often than others. On request, 2026-12-15: "make salvage truly
+// random".)
+function shuffle(list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));   // a random spot from 0 to i
+    [out[i], out[j]] = [out[j], out[i]];             // swap them
+  }
+  return out;
+}
+
 // A random number between lo and hi, for example rand(3, 6) could be 4.27.
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
