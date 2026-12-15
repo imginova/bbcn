@@ -319,10 +319,17 @@ function updateFunFoxy(dt) {
 // tonight (level 0, and not removed with a death coin) switch on, at Lolbit's level. Like Frickbears 3's
 // SP LolzHax summoning characters.
 function spSummon() {
-  if (!spOn('lol')) return;
+  if (!spOn('lol') || G.hour < 1) return;   // from 1 AM on, never at the start of the night
   const picked = shuffle(SETUP.filter(c => c.id !== 'lol' && G[c.id] && G[c.id].level === 0 && !G.gone.includes(c.id))).slice(0, 3);
   if (!picked.length) return;
-  for (const c of picked) G[c.id].level = G.lol.level;
+  for (const c of picked) {
+    G[c.id].level = G.lol.level;
+    // A fresh start, as if they'd just been sent home: they were set up as "off" when the night began, so
+    // their timers were at 0 and they would all act the very moment they arrive. (Not Toy Freddy: being
+    // sent home lets him off for the night. Withered Chica isn't covered by sendAway, so she's done here.)
+    if (c.id === 'wch') G.wch.timer = wchWait(G.wch.level);
+    else if (c.id !== 'tfr') sendAway(c.id);
+  }
   say('Lolbit', `LOL! Look who's here: ${picked.map(c => c.name).join(', ')}!`, 'lol');
   sfx.giggle(0);
   dirty = true;
