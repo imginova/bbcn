@@ -14,9 +14,15 @@ const ROOMS = {
   ehall:  { cam: 5, name: 'EAST HALL' },
   arcade: { cam: 6, name: 'ARCADE' },
   prize:  { cam: 7, name: 'PRIZE CORNER' },
+  // Added 2026-12-15 (on request: "add a few more cameras so everyone doesn't have to start at the
+  // stage"). Each is joined to the dining area, as far from your office as the stage, so the walks
+  // that start here take as many steps as from the stage.
+  backstage: { cam: 8, name: 'BACKSTAGE' },
+  kitchen:   { cam: 9, name: 'KITCHEN' },
+  party:     { cam: 10, name: 'PARTY ROOM' },
 };
-// Which room each number key (1 to 7) opens.
-const CAM_ORDER = ['stage', 'dining', 'cove', 'whall', 'ehall', 'arcade', 'prize'];
+// Which room each number key opens: 1 to 9, then 0 for CAM 10.
+const CAM_ORDER = ['stage', 'dining', 'cove', 'whall', 'ehall', 'arcade', 'prize', 'backstage', 'kitchen', 'party'];
 
 // ---------- the characters ----------
 // Every character has:
@@ -174,7 +180,7 @@ const GOLDEN_FREDDY = {
 // Fazbear's Fright: the horror attraction, with its phantoms.
 const SPRINGTRAP = {
   id: 'spr', name: 'Springtrap', where: 'ANY CAMERA, THEN YOUR OFFICE', price: 20,   // Claude's price
-  desc: 'Creeps toward your office one room at a time: the stage, the dining area, then one of the halls. Find him on the cameras and use the controlled shock on his camera to send him back a room.',
+  desc: 'Creeps toward your office one room at a time: backstage, the dining area, then one of the halls. Find him on the cameras and use the controlled shock on his camera to send him back a room.',
   how: 'climbed out of the hall',
 };
 const SHADOW_FREDDY = {
