@@ -17,6 +17,7 @@ let deathVoice = null;  // the death line playing on the game over screen (stopp
 function show(name) {
   currentScreen = name;
   for (const s of ['title', 'setup', 'game', 'win', 'walk', 'mendo']) $('scr-' + s).hidden = s !== name;
+  if (name !== 'game') sfx.silence(false);   // an SP Ballora night (data.js) is over: sound comes back
   if (name === 'title') renderTitle();
   if (name === 'setup') { buildSetup(); renderSetup(); }   // rebuilt each time: someone may have just unlocked
   if (name === 'game') dirty = true;
@@ -106,7 +107,19 @@ function whoHtml(i, secret = false) {
       : 'Beat a story night with them in it to unlock them here.');
   }
   return `<b class="c-${c.id}">${c.name.toUpperCase()}</b> <span class="dim">· ${c.where}${c.price ? ' · salvage $' + c.price : ''}</span><br>${c.desc}` +
+    (SP[c.id] ? `<br><b class="sp-tag">SP${spPicked[c.id] ? ' ON' : ''}</b> <span class="dim">${SP[c.id]}</span>` : '') +
     (n ? `<br><span class="kills">☠ Got you ${n === 1 ? 'once' : n + ' times'}</span>` : '');
+}
+
+// The SP switch on a custom night card (SP in data.js): picks or unpicks that character's SP version.
+function toggleSp(id) {
+  if (!SP[id]) return;
+  spPicked = { ...spPicked, [id]: !spPicked[id] };
+  if (!spPicked[id]) delete spPicked[id];
+  store.set('sp', spPicked);
+  sfx.toggle(!!spPicked[id]);
+  renderSetup();
+  renderWho();
 }
 
 // Leave the night (or the game over or win screen): back to the title after a story night, or to
@@ -208,9 +221,12 @@ function buildSetup() {
       <b class="name">???</b>
       <span class="ctrl"><b class="lv locked-tag" id="lv${i}">LOCKED</b></span>
     </div>`;
+    // Characters with an SP version (SP in data.js) get an SP switch in the card's top left corner.
+    const spButton = SP[c.id] ? `<button type="button" class="sp" data-sp="${c.id}" aria-pressed="false" title="SP ${c.name}: ${SP[c.id]}">SP</button>` : '';
     return `
     <div class="lvrow" data-i="${i}">
       <small class="kills" id="kills${i}"></small>
+      ${spButton}
       ${iconHtml(c, ' big')}
       <b class="name">${c.name}</b>
       <span class="ctrl">
@@ -234,6 +250,12 @@ function renderSetup() {
     const i = Number(row.dataset.i);   // its place in SETUP (the cards are in group order)
     row.classList.toggle('sel', i === sel);
     row.classList.toggle('off', levels[i] === 0);
+  });
+  // The SP switches: lit up when picked.
+  document.querySelectorAll('.lvrow .sp').forEach(b => {
+    const on = !!spPicked[b.dataset.sp];
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
   });
   levels.forEach((lv, i) => {
     if (!isUnlocked(SETUP[i])) return;   // a locked card just says LOCKED
@@ -316,7 +338,7 @@ function bestText() {
 // wipes every bit of progress, back to a brand-new game. Only the sound and difficulty settings stay.
 // The game never wipes progress by itself; this is the player's own choice, and it needs a second click
 // within a few seconds, so a stray click can't do it.
-const PROGRESS_KEYS = ['night', 'levels', 'best', 'kills', 'cleared', 'unlocked', 'salvage', 'salvageRuns'];
+const PROGRESS_KEYS = ['night', 'levels', 'best', 'kills', 'cleared', 'unlocked', 'salvage', 'salvageRuns', 'sp'];
 let resetArmed = 0;   // the time the first click happened (0: not clicked)
 function resetProgress() {
   const b = $('btnReset');

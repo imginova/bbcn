@@ -326,7 +326,7 @@ const SALVAGE_TEXT = {
   ned: 'A round, brown bear in a little hat. He\'s pressed against a vent cover, listening.',
   cdy: 'A wide blue robot cat in a red tie, very polite. There\'s a stopwatch in his paw. It\'s counting.',
   cnd: 'Candy\'s twin sister: magenta, with long lashes and a pink bow tie, and heavy, heavy feet. The floor is cracked where she stood.',
-  blk: 'A plain white cat that every other cat was built from, covered in old crayon doodles. Someone left a box of crayons next to him.',
+  blk: 'A blank template animatronic: no snout, no ears, cracked white plastic covered in crayon drawings, and most of one arm gone. Someone left a box of crayons next to him.',
   rat: 'A faded brown rat in torn cloth, with no eyes at all and broken buck teeth. The wheels on his feet still spin.',
   chs: 'A chimp in green overalls with a banjo and a huge grin. He freezes the moment the light lands on him. Every time.',
   pen: 'A little penguin in a tuxedo and a red bow tie, with a stopwatch on its belly. It\'s timing how long you\'ve been holding that flashlight.',
@@ -350,6 +350,9 @@ const GROUPS = [
 const lv = levelsById => SETUP.map(c => levelsById[c.id] || 0);
 // The same level for everyone in a list (all of SETUP if no list is given).
 const everyone = (level, who = SETUP) => lv(Object.fromEntries(who.map(c => [c.id, level])));
+// Two level lists combined: each character gets the higher of its two levels. higher(everyone(10),
+// everyone(20, BAND)) is everyone at 10 except the band at 20.
+const higher = (a, b) => a.map((level, i) => Math.max(level, b[i]));
 
 // ---------- difficulty ----------
 // Picked on the title screen (on request: "3 difficulties that change animatronic levels and how many
@@ -412,9 +415,18 @@ const PRESETS = [
   { name: 'Phantom zone', v: 1, levels: lv({ sfr: 15, pch: 15, jj: 15, pfx: 15, gfr: 15 }) },
   { name: 'Don\'t look away', v: 1, levels: lv({ chs: 15, rxy: 15, end: 15, pen: 15 }) },
   { name: '5/20', v: 1, levels: everyone(20, BAND) },
+  // Steps between 5/20 (100 points) and Everyone at 10 (410), added on request 2026-12-15 ("decrease the
+  // gap", "mainly from 5/20 to everyone at 10"), about 50 points apart.
+  { name: 'Old friends', v: 1, levels: everyone(14, [...BAND, ...LOCATIONS[0].members]) },                       // 154
+  { name: 'Everyone at 5', v: 1, levels: everyone(5) },                                                          // 205
+  { name: 'Old and new', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[2].members]) }, // 255
+  { name: 'After hours', v: 1, levels: everyone(17, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members]) }, // 306
+  { name: 'The first week', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[1].members, ...LOCATIONS[2].members]) }, // 345
   // The Everyone ones and All 20 now include the 18 new animatronics too, so they got harder: v3 / v2.
   { name: 'Everyone at 10', v: 3, levels: everyone(10) },
+  { name: 'New crowd', v: 1, levels: higher(everyone(10), everyone(15, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members])) }, // 500
   { name: 'Everyone at 15', v: 3, levels: everyone(15) },
+  { name: 'Last call', v: 1, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
   { name: 'All 20', v: 2, levels: everyone(20) },
 ];
 
@@ -434,9 +446,34 @@ const FLAVOR = {
   'Phantom zone': 'None of them are really there. All of them can still get you.',
   'Don\'t look away': 'Watch them, or they move. Watch too long, and the Penguin minds.',
   '5/20': 'The band, at their worst. GG.',
+  'Old friends': 'The band and the toys, catching up after hours.',
+  'Everyone at 5': 'All forty-one of them, barely awake. Barely.',
+  'Old and new': 'The originals, the shiny new models and the worn-out old ones, all on one shift.',
+  'After hours': 'The Fright, Candy\'s and the Pizzaplex, all at once and all wide awake.',
+  'The first week': 'Everyone from the first three locations, plus the band. Remember them?',
+  'New crowd': 'Everyone at 10, but the newest faces want it more.',
+  'Last call': 'Everyone at 17, and the band at full volume.',
   'Everyone at 10': 'Every single one of them, half awake.',
   'Everyone at 15': 'Nobody is taking it easy now.',
   'All 20': 'All forty-one. Good luck.',
+};
+
+// ---------- SP characters (custom night only) ----------
+// Like Five Nights at Frickbear's 3's SP characters (on request, 2026-12-15: "add sp characters like in
+// frickbears, they should only be in custom night"): a supercharged version of a character that changes
+// the rules of the whole night. Switched on with the SP button on that character's custom night card
+// (saved as 'sp'), only on the custom night, only while that character is above level 0. SP is just
+// for fun: it adds no points. The owner picked who gets one and Bonnet's, Shadow Freddy's and Endo-01's
+// rules; the others follow Frickbears 3 (BB, Toy Freddy) or swap in for Frickbears characters that
+// aren't in this game (Ballora for Music Man, Lolbit for LolzHax).
+const SP = {
+  bnt: 'Boop her nose and she instantly starts walking across again from the other side.',
+  sfr: 'He\'s in your office all night long: the dark never stops creeping in, and he never leaves.',
+  end: 'Everyone walking the halls looks like Endo-01 on the cameras.',
+  bb: 'He sits in your office all night, holding your flashlight. No light tonight.',
+  tfr: 'Beat his high score on all four arcade games, not just one.',
+  bal: 'All sound is off for the night. You\'ll have to watch for everything.',
+  lol: 'Every hour, three random characters who were off switch on, at her level.',
 };
 
 // The name a beaten challenge is saved under: its name plus its version, like "Warm-up v1".

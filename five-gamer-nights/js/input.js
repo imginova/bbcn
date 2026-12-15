@@ -182,6 +182,9 @@ btnFlash.addEventListener('contextmenu', e => e.preventDefault());
 // ---------- custom night cards ----------
 // The − and + buttons change a level; clicking anywhere else on a card selects it.
 $('rows').addEventListener('click', e => {
+  // The SP switch on a card (screens.js) picks that character's SP version.
+  const spb = e.target.closest('.sp');
+  if (spb) { toggleSp(spb.dataset.sp); if (e.detail) spb.blur(); return; }
   const step = e.target.closest('.step');
   if (step) {
     // A mouse or finger already changed the level on pointerdown (see the hold-to-repeat code below).

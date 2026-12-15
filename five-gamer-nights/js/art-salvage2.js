@@ -56,7 +56,7 @@ Object.assign(ICONS, {
   // Candy's Burgers and Fries
   cdy: ['/\\_/\\', '(o.o)', '= Y ='],    // Candy: thick cat ears, a pink nose, whiskers, a red necktie
   cnd: ['/\\_/\\', '(o.o)', '=>o<='],    // Cindy: the same cat ears, whiskers, a pink bow tie
-  blk: ['/\\_/\\', '(o o)', '(*~ )'],    // Blank: eye holes and old crayon doodles
+  blk: ['n___n', '(o o)', '|*~/|'],      // Blank: ear stubs, eye holes, crayon doodles and a crack
   rat: ['%)_(%', '(o o)', ' [/] '],      // the Rat: torn ears, empty eye sockets, broken buck teeth
   chs: ['.---.', '(o o)', '|o=o|'],      // Chester: a chimp face, green overalls with yellow buttons
   pen: [' .-. ', '(o>o)', '/>o<\\'],     // the Penguin: an orange beak and a red bow tie
@@ -78,7 +78,7 @@ Object.assign(ICON_ACCENTS, {
   ned: [' xxx ', ' g   ', ' rrr '],      // black hat, green eye, red bow
   cdy: ['', ' wpw ', 'w r w'],           // white eyes, a pink nose, white whiskers, a red tie
   cnd: ['', ' prp ', 'wpppw'],           // pink eyes, a red nose, white whiskers, a pink bow tie
-  blk: ['', 'xw wx', ' yc  '],           // black eye holes with white pupils, a yellow star, a blue squiggle
+  blk: ['', 'xw wx', ' ycx '],           // black eye holes with white pupils, a yellow star, a blue squiggle, a crack
   rat: ['x   x', ' G G ', ' kkk '],      // torn ears, dim empty sockets, brownish teeth
   chs: ['', ' g g ', 'gygyg'],           // olive eyes, green overalls with yellow buttons
   pen: ['', ' wow ', ' rrr '],           // white eyes, an orange beak, a red bow tie
@@ -467,45 +467,48 @@ o |___| o
 };
 
 SPRITES.blk = {
-  // Blank, like the real one: the plain white template cat every other cat was built from. No colors of
-  // his own, just eye holes, and old crayon doodles kids left on him (a star *, squiggles ~, a heart <3,
-  // a scribble @). The game draws his new scribbles on top by code.
+  // Blank, like the real one (redrawn 2026-12-15; the owner: "blank is not a cat"): the blank template
+  // animatronic, shaped like a person, a bit like Springtrap, but with NO snout and NO ears, just little
+  // stubs (n) where ears would go. Plain white plastic covered in crayon drawings kids left on him (a
+  // star *, squiggles ~, a heart <3, a scribble @), cracks (/) around his eyes and on his chest, and most
+  // of his right arm gone (torn plastic % and loose wires ~ on the left as you look at him). The game
+  // draws his new scribbles on top by code.
   body: art(String.raw`
-  /\         /\
- /  \_______/  \
- |   *   ~~    |
- |  (O)   (O)  |
- | ~~          |
- \     <3     /
-  '-._______.-'
-  .-'       '-.
- /  |   @   |  \
- |  |       |  |
-    |__| |__|`),
+    n.-------.n
+     | * ~~  |
+     |(O)/(O)|
+     |  ___  |
+     '._____.'
+     .-'---'-.
+  %~/|  <3 / |\
+   ~ |  ~~   | |
+     |_______| w
+      |  |  |
+     _|  |  |_`),
   // Standing perfectly still on a camera.
   cam: art(String.raw`
- /\       /\
-/  \_____/  \
-|  *   ~~   |
-| (O)   (O) |
-|  ~~       |
- \    <3   /
-  '-.___.-'
-  .-'   '-.
- / |  @  | \
-|  |     |  |
-   |_| |_|`),
-  // Its "mouth" is just a hole nobody finished.
+  n.------.n
+   | * ~~ |
+   |(O)(O)|
+   | /___ |
+   '.____.'
+   .-'--'-.
+%~/| <3 / |\
+ ~ |  ~~  | |
+   |______| w
+    |  |  |
+   _|  |  |_`),
+  // No snout, so his face is flat: two cracked eye holes and a mouth hole nobody finished.
   scare: art(String.raw`
-     /\                       /\
-    /  \                     /  \
-   /    \___________________/    \
+       n_____________________n
+     .'                       '.
+   /                             \
   |                               |
   |    *         ~~~        <3    |
-  |     .-----.       .-----.     |
+  |   \ .-----.       .-----. /   |
   |    (   O   )     (   O   )    |
-  |     '-----'       '-----'     |
-  |                               |
+  |   / '-----'       '-----' \   |
+  |              /                |
   |  ~~                      @    |
   |         .-----------.         |
   |        (             )        |
@@ -989,9 +992,14 @@ region(S.cnd.door, 6, 6, 'p', 3, 5); region(S.cnd.door, 7, 9, 'w', 2, 6);
 region(S.cnd.scare, 2, 2, 'x', 6, 26); region(S.cnd.scare, 3, 3, 'v', 6, 26); region(S.cnd.scare, 7, 11, 'w', 9, 23);
 tint(tint(tint(S.cnd.scare, 'O', 'p'), '=', 'w'), 'v', 'r'); region(S.cnd.scare, 14, 14, 'p');
 // Blank: black eye holes with white pupils, and faded crayon doodles: a yellow star, sky blue squiggles,
-// a pink heart and a green scribble.
+// a pink heart and a green scribble. The cracks, the torn plastic and the loose wires are black.
 for (const d of [S.blk.body, S.blk.cam, S.blk.scare]) tint(tint(tint(tint(tint(tint(d, '()', 'x'), 'O', 'w'), '*', 'y'), '~', 'c'), '<3', 'p'), '@', 'g');
+region(S.blk.body, 2, 2, 'x', 9, 9); region(S.blk.body, 6, 6, 'x', 2, 3); region(S.blk.body, 6, 6, 'x', 11, 11);
+region(S.blk.body, 7, 7, 'x', 3, 3);
+region(S.blk.cam, 3, 3, 'x', 5, 5); region(S.blk.cam, 6, 6, 'x', 0, 1); region(S.blk.cam, 6, 6, 'x', 8, 8);
+region(S.blk.cam, 7, 7, 'x', 1, 1);
 region(S.blk.scare, 5, 7, 'x', 7, 29); tint(S.blk.scare, 'O', 'w'); region(S.blk.scare, 10, 12, 'G', 10, 24);
+for (const [r, c] of [[5, 6], [5, 30], [7, 6], [7, 30], [8, 17]]) region(S.blk.scare, r, r, 'x', c, c);
 // The Rat: black eye sockets with only a dim glint, black rips, a black nose, brownish (gold) broken
 // buck teeth, a grey tail and whiskers.
 tint(tint(tint(S.rat.body, '%', 'x'), '~', 'G'), '=', 'G'); region(S.rat.body, 2, 2, 'x', 6, 12); tint(S.rat.body, 'O', 'G');

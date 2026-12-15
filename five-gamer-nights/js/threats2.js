@@ -116,7 +116,8 @@ function updateShadowFreddy(dt) {
   const S = G.sfr;
   if (S.level === 0) return;
   if (!S.here) {
-    if (!tick(S, dt, () => sfrWait(S.level))) return;
+    // SP Shadow Freddy (data.js) doesn't wait: he's there from the start, all night.
+    if (!spOn('sfr') && !tick(S, dt, () => sfrWait(S.level))) return;
     S.here = true;
     S.dark = 0.05;
     sfx.whisper();
@@ -125,7 +126,8 @@ function updateShadowFreddy(dt) {
   }
   if (sfrLit()) {
     S.dark -= SFR_PUSH * dt;
-    if (S.dark <= 0) { S.here = false; S.dark = 0; S.timer = sfrWait(S.level); sfx.whoosh(); earn(); }
+    if (S.dark <= 0 && spOn('sfr')) S.dark = 0;   // SP: the light holds the dark back, but he stays
+    else if (S.dark <= 0) { S.here = false; S.dark = 0; S.timer = sfrWait(S.level); sfx.whoosh(); earn(); }
   } else {
     S.dark += sfrDark(S.level) * dt;
     if (S.dark >= 1) { lose(SHADOW_FREDDY); return; }

@@ -30,6 +30,7 @@ const sfx = (() => {
   let hum = null;       // the background electrical hum while you play
   let noiseBuf = null;  // 2 seconds of random hiss, made once and reused
   let muted = store.get('muted', false);
+  let silenced = false;   // SP Ballora's night (data.js): every sound off, whatever the Sound button says
   const VOL = 0.6;      // master volume when not muted
   // The owner's voice recordings can be switched off on their own (on request, 2026-12-13: "an option
   // to not have voice lines"). Then every voice() call plays nothing, so death lines and Cupcake.toy's
@@ -46,7 +47,7 @@ const sfx = (() => {
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createGain();
-      master.gain.value = muted ? 0 : VOL;
+      master.gain.value = muted || silenced ? 0 : VOL;
       master.connect(ctx.destination);   // destination = your speakers
       unpackVoices();
     } catch {
@@ -221,7 +222,7 @@ const sfx = (() => {
   // and stays quiet. Returns a handle like voice()'s (its length is a guess: about 0.4 s a word), or null
   // if the browser can't speak or the sound is off.
   function speak(text) {
-    if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
+    if (muted || silenced || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
     const line = new SpeechSynthesisUtterance(text);
     line.volume = 0.5;   // voices on the quiet side, like the recordings
     speechSynthesis.cancel();   // never two lines at once
@@ -251,10 +252,16 @@ const sfx = (() => {
     // and wake it when you come back. A sleeping engine uses no computer power.
     sleep() { if (ctx && ctx.state === 'running') ctx.suspend(); hushSpeech(); },
     wake() { if (ctx && ctx.state === 'suspended') ctx.resume(); },
+    // SP Ballora: silence everything for the night (on), or bring the sound back (off).
+    silence(on) {
+      silenced = on;
+      if (master) master.gain.value = muted || silenced ? 0 : VOL;
+      if (on) hushSpeech();
+    },
     toggleMute() {
       muted = !muted;
       store.set('muted', muted);
-      if (master) master.gain.value = muted ? 0 : VOL;
+      if (master) master.gain.value = muted || silenced ? 0 : VOL;
       if (muted) hushSpeech();
     },
 
