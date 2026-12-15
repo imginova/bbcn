@@ -51,7 +51,7 @@ const scaleLevel = level => level ? clampLevel(Math.max(1, Math.round(level * di
 //   walk      at the location: { room, where: { roomId: characterId } } (who is lying in which room)
 // }
 // A brand-new run: Night 1 next, a fresh shuffle of the locations.
-const newRunState = () => ({ night: 1, order: LOCATIONS.map(l => l.id).sort(() => Math.random() - 0.5), at: 0,
+const newRunState = () => ({ night: 1, order: shuffle(LOCATIONS.map(l => l.id)), at: 0,
   phase: 'night', salvaged: [], fresh: [], owed: [], money: 0, upgrades: [], walk: null });
 // Does run r visit a location before its next night? Before Nights 2, 3, 4 and 5, while it has
 // locations left (Night 1 comes first). Until 2026-12-14 there were only three locations, so there was
@@ -95,7 +95,7 @@ function loadRun() {
   // A run from before the second three locations (2026-12-14) only has the first three in its order:
   // the new ones are added after them, shuffled. Such a run waiting to play Night 5 had no location left
   // before it back then; now there's one, so it goes there first (and keeps everything else).
-  const missing = LOCATIONS.map(l => l.id).filter(id => !loaded.order.includes(id)).sort(() => Math.random() - 0.5);
+  const missing = shuffle(LOCATIONS.map(l => l.id).filter(id => !loaded.order.includes(id)));
   if (missing.length) {
     loaded.order = [...loaded.order, ...missing];
     if (loaded.phase === 'night' && loaded.night === 5 && loaded.at === OLD_LOCATION_COUNT) loaded.phase = 'walk';
@@ -217,7 +217,7 @@ function enterLocation() {
     // at the entrance facing in. A visit saved before keeps who is where.
     const where = (run.walk && run.walk.where) || {};
     if (!run.walk) {
-      const rooms = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+      const rooms = shuffle([0, 1, 2, 3, 4, 5]);
       loc.members.filter(c => !run.salvaged.includes(c.id)).forEach((c, i) => { where[rooms[i]] = c.id; });
     }
     const [x, y] = roomSpot(WALK_ENTRANCE, 0, 1);

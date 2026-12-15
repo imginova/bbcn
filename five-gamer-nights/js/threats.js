@@ -174,7 +174,7 @@ function updateToyChica(dt) {
   }
   if (!tick(T, dt, () => tchWait(T.level))) return;
   const n = tchCount(T.level);
-  T.cups = [...CUPCAKE_SPOTS].sort(() => Math.random() - 0.5).slice(0, n);   // shuffle, then take n
+  T.cups = shuffle(CUPCAKE_SPOTS).slice(0, n);   // shuffle, then take n
   T.deadline = G.t + tchTime(T.level, n);
   sfx.cupcakes();
   dirty = true;
