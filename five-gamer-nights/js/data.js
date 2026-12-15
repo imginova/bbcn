@@ -458,6 +458,24 @@ const FLAVOR = {
   'All 20': 'All forty-one. Good luck.',
 };
 
+// ---------- SP characters (custom night only) ----------
+// Like Five Nights at Frickbear's 3's SP characters (on request, 2026-12-15: "add sp characters like in
+// frickbears, they should only be in custom night"): a supercharged version of a character that changes
+// the rules of the whole night. Switched on with the SP button on that character's custom night card
+// (saved as 'sp'), only on the custom night, only while that character is above level 0. SP is just
+// for fun: it adds no points. The owner picked who gets one and Bonnet's, Shadow Freddy's and Endo-01's
+// rules; the others follow Frickbears 3 (BB, Toy Freddy) or swap in for Frickbears characters that
+// aren't in this game (Ballora for Music Man, Lolbit for LolzHax).
+const SP = {
+  bnt: 'Boop her nose and she instantly starts walking across again from the other side.',
+  sfr: 'He\'s in your office all night long: the dark never stops creeping in, and he never leaves.',
+  end: 'Everyone walking the halls looks like Endo-01 on the cameras.',
+  bb: 'He sits in your office all night, holding your flashlight. No light tonight.',
+  tfr: 'Beat his high score on all four arcade games, not just one.',
+  bal: 'All sound is off for the night. You\'ll have to watch for everything.',
+  lol: 'Every hour, three random characters who were off switch on, at her level.',
+};
+
 // The name a beaten challenge is saved under: its name plus its version, like "Warm-up v1".
 const clearKey = p => `${p.name} v${p.v || 1}`;
 

@@ -58,6 +58,11 @@ let cleared = savedTicks.filter(key => PRESETS.some(p => clearKey(p) === key));
 // grows (unlockTonight, when a night is won).
 const unlocked = new Set(store.get('unlocked', []) || []);
 const isUnlocked = c => unlocked.has(c.id);
+
+// Which SP versions are picked on the custom night (SP in data.js), saved as 'sp': { bb: true, ... }.
+// spOn('bb') says SP BB is in play right now: a custom night, picked, and BB above level 0.
+let spPicked = store.get('sp', {}) || {};
+const spOn = id => mode === 'custom' && !!spPicked[id] && !!G && !!G[id] && G[id].level > 0;
 // Saves from before this rule have no list, so at start-up (boot, main.js) everyone that save must
 // already have beaten a night with is unlocked:
 //   - beating Night 1 means all five of the band (by the end of it they're all awake);
@@ -113,7 +118,7 @@ const aim = { where: null, r: 0, c: 0, x: 0, y: 0 };
 const powered = () => !G.powerOut;
 // Is the flashlight on? It needs power, BB may have run off with it (G.flashGoneUntil, threats.js), and
 // the Penguin may have switched it off for a bit (locked, threats2.js). It works on the office AND the cameras.
-const flashOn = () => (flashKey || flashMouse || flashButton) && powered() && G.t >= G.flashGoneUntil && !locked('flash');
+const flashOn = () => (flashKey || flashMouse || flashButton) && powered() && G.t >= G.flashGoneUntil && !locked('flash') && !spOn('bb');
 // Is the light's oval around the pointer on row r, column c? (dx / BEAM_COLS)² + (dy / BEAM_ROWS)² <= 1
 // is the maths for "inside that oval".
 const inBeam = (r, c) => {
@@ -206,7 +211,7 @@ function update(dt) {
   if (G.t >= HOUR_SECONDS * NIGHT_HOURS) return win();   // made it to 6 AM
   // A new hour on the clock: on story nights, some characters wake up or get busier (see wakeUp).
   const hour = Math.floor(G.t / HOUR_SECONDS);
-  if (hour !== G.hour) { G.hour = hour; wakeUp(hour); }
+  if (hour !== G.hour) { G.hour = hour; wakeUp(hour); spSummon(); }   // spSummon: SP Lolbit (threats.js)
 
   // With the Head start upgrade (salvage.js), nobody moves for the first HEAD_START seconds.
   const quiet = hasUpgrade('headstart') && G.t < HEAD_START;
@@ -589,6 +594,10 @@ function startNight(which = mode === 'story' ? nightNo : mode) {
   }
   flashKey = flashMouse = flashButton = false;
   newGame();
+  // SP characters (custom night only, data.js): SP Ballora silences the whole night, and SP BB says
+  // he's taken the flashlight. (show() brings the sound back as soon as you leave the night.)
+  sfx.silence(spOn('bal'));
+  if (spOn('bb')) say('BB', 'Hi! I\'ll hold onto your flashlight tonight. Ha ha!', 'bb');
   hideScare();
   showPause(false);
   show('game');

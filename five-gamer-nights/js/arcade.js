@@ -170,7 +170,7 @@ const GAMES = {
 function newArcade() {
   // game: which game is on (null in the menu); s: its state; best: your best score tonight on each;
   // overUntil: a "GAME OVER" screen shows until then (seconds).
-  G.arc = { game: null, s: null, best: { lock: 0, flappy: 0, drive: 0, knife: 0 }, overUntil: 0, lastScore: 0 };
+  G.arc = { game: null, s: null, best: { lock: 0, flappy: 0, drive: 0, knife: 0 }, overUntil: 0, lastScore: 0, won: {} };
 }
 
 // Is the arcade in front of you right now (the monitor up on CAM 6)?
@@ -205,13 +205,20 @@ function endGame() {
   sfx.fail();
   dirty = true;
 }
-// After every point: did you just beat Toy Freddy's high score?
+// After every point: did you just beat Toy Freddy's high score? With SP Toy Freddy (data.js) one isn't
+// enough: he's only happy once you've beaten his score on all four games (A.won lists which).
 function checkScore() {
   const A = G.arc, T = G.tfr;
-  if (!A.game || T.beaten || A.s.score <= tfrScore(A.game)) return;
-  T.beaten = true;
+  if (!A.game || T.beaten || A.s.score <= tfrScore(A.game) || A.won[A.game]) return;
+  A.won[A.game] = true;
+  const done = Object.keys(A.won).length, need = spOn('tfr') ? CABINETS.length : 1;
   sfx.record();
-  say('Toy Freddy', `Aw, you beat my ${GAMES[A.game].name} score! Fair and square... I guess.`, 'tfr');
+  if (done < need) {
+    say('Toy Freddy', `Okay, that's my ${GAMES[A.game].name} score... but you've got ${need - done} more to go!`, 'tfr');
+    return;
+  }
+  T.beaten = true;
+  say('Toy Freddy', `Aw, you beat my ${need > 1 ? 'scores' : GAMES[A.game].name + ' score'}! Fair and square... I guess.`, 'tfr');
   earn();
 }
 
@@ -271,5 +278,6 @@ function drawArcade(g) {
     write(g, 10, from, `TF  ${tfrScore(id)}`, 'c-tfr');
     write(g, 11, from, `YOU ${A.best[id]}`, A.best[id] > tfrScore(id) ? 'acc-green' : 'dim');
   }
-  write(g, 13, 2, G.tfr.beaten ? 'High score beaten! Toy Freddy is happy.' : 'Click a cabinet. Beat a TF score by 6 AM!', G.tfr.beaten ? 'acc-green' : 'acc-yellow');
+  const goal = spOn('tfr') ? `Beat ALL FOUR TF scores by 6 AM! (${Object.keys(G.arc.won).length}/4)` : 'Click a cabinet. Beat a TF score by 6 AM!';
+  write(g, 13, 2, G.tfr.beaten ? 'High score beaten! Toy Freddy is happy.' : goal, G.tfr.beaten ? 'acc-green' : 'acc-yellow');
 }

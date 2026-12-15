@@ -315,6 +315,19 @@ function updateFunFoxy(dt) {
   dirty = true;
 }
 
+// SP Lolbit (data.js), on every new hour (game.js): three random characters who were switched off for
+// tonight (level 0, and not removed with a death coin) switch on, at Lolbit's level. Like Frickbears 3's
+// SP LolzHax summoning characters.
+function spSummon() {
+  if (!spOn('lol')) return;
+  const picked = shuffle(SETUP.filter(c => c.id !== 'lol' && G[c.id] && G[c.id].level === 0 && !G.gone.includes(c.id))).slice(0, 3);
+  if (!picked.length) return;
+  for (const c of picked) G[c.id].level = G.lol.level;
+  say('Lolbit', `LOL! Look who's here: ${picked.map(c => c.name).join(', ')}!`, 'lol');
+  sfx.giggle(0);
+  dirty = true;
+}
+
 // ---------- Lolbit ----------
 // Pops up over part of the view (render.js places #lolbit there) and blocks clicks under it until you
 // type L, O, L (typeLol, from input.js).
@@ -525,11 +538,20 @@ function clickOfficeThreats(r, c) {
   if (B.walking) {
     const col = bonnetCol(B);
     if (Math.abs(r - B.row) <= 1 && c >= col && c <= col + 5) {
-      B.walking = false;
-      B.timer = bntWait(B.level);
       sfx.boop();
       earn();
       dirty = true;
+      if (spOn('bnt')) {
+        // SP Bonnet (data.js): no rest. She starts straight back across, from the side she was heading to.
+        B.x = 0;
+        B.dir = -B.dir;
+        B.row = pick(BNT_ROWS);
+        B.dodgeT = 0;
+        sfx.giggle(B.dir > 0 ? -0.6 : 0.6);
+        return;
+      }
+      B.walking = false;
+      B.timer = bntWait(B.level);
     }
   }
 }

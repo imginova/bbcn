@@ -85,7 +85,7 @@ function renderGame(now) {
   $('btnMask').setAttribute('aria-pressed', String(G.mask));
   $('stMask').textContent = G.mask ? 'ON' : G.cam ? 'CAM UP' : 'OFF';
   // The flashlight, when BB has run off with it.
-  if (G.t < G.flashGoneUntil) $('stFlash').textContent = 'BB TOOK IT';
+  if (G.t < G.flashGoneUntil || spOn('bb')) $('stFlash').textContent = 'BB TOOK IT';
   // The heater and the fan.
   $('btnHeater').classList.toggle('on', G.heater);
   $('stHeater').textContent = off ? 'NO POWER' : G.heater ? 'ON' : 'OFF';
@@ -260,9 +260,17 @@ function inDoorway(g, side, row, col, drawing, cls) {
 
 // ---------- the monitor ----------
 // Someone standing in a hall, `k` frames away (1 = near, 2 = middle, 3 = far), see hallSpot in art.js.
+// With SP Endo-01 on (data.js), everyone in a hall looks like him: same drawing, same color.
 function inHall(g, room, k, look, cls, nudge = 0) {
+  if (spOn('end')) { look = SPRITES.end.cam; cls = 'c-end'; }
   const w = Math.max(...look.map(l => l.length));
   sprite(g, ...hallSpot(room, k, w, look.length, nudge), look, cls);
+}
+// Draw someone at a fixed spot on a camera, unless SP Endo-01 is disguising everyone in the halls:
+// then a hall gets them standing in it like everyone else (inHall).
+function onCamAt(g, room, r, c, look, cls) {
+  if (spOn('end') && HALLS.includes(room)) inHall(g, room, 1, look, cls);
+  else sprite(g, r, c, look, cls);
 }
 
 // The monitor: its tabs (tools.js), then whichever one is showing: the cameras, the vent map or the shop.
@@ -324,7 +332,7 @@ function drawSalvageCams(g, room, now) {
     else sprite(g, 3, 46, SPRITES.end.cam, 'c-end');
   }
   // Mangle: hanging from the ceiling of whichever room she's crossing.
-  if (G.mng.room === room) sprite(g, 1, room === 'arcade' ? 30 : 22, SPRITES.mng.cam, 'c-mng');
+  if (G.mng.room === room) onCamAt(g, room, 1, room === 'arcade' ? 30 : 22, SPRITES.mng.cam, 'c-mng');
   drawSalvageCams2(g, room);   // the second three locations (below)
   // A coin to pick up (tools.js).
   if (G.coin && G.coin.room === room) write(g, ...COIN_SPOTS[room], '($)', 'acc-gold blink');
@@ -351,7 +359,7 @@ function drawSalvageCams2(g, room) {
   }
   // Glamrock Freddy, charging in the room he picked.
   const F = G.gfd;
-  if (F.room === room) { sprite(g, 2, 34, SPRITES.gfd.cam, 'c-gfd'); write(g, 14, 36, 'CHARGING...', 'c-gfd blink'); }
+  if (F.room === room) { onCamAt(g, room, 2, 34, SPRITES.gfd.cam, 'c-gfd'); write(g, 14, 36, 'CHARGING...', 'c-gfd blink'); }
   // Springtrap, Chester, Glamrock Chica and Roxy on their way.
   const S = G.spr;
   if (S.level > 0 && sprRoom(S) === room) place(SPRITES.spr.cam, 'c-spr', 16, 0);
@@ -365,7 +373,7 @@ function drawSalvageCams2(g, room) {
   const M = G.snm;
   if (M.stage > 0 && M.stage <= SNM_STAGES && M.side === room) inHall(g, room, 4 - M.stage, SPRITES.snm[['', 'far', 'mid', 'near'][M.stage]], 'c-snm' + (snmLit() ? ' shone' : ''), 6);
   // The Rat, low down near the floor.
-  if (G.rat.room === room) sprite(g, 9, 20, SPRITES.rat.cam, 'c-rat');
+  if (G.rat.room === room) onCamAt(g, room, 9, 20, SPRITES.rat.cam, 'c-rat');
   // A slice of pizza someone just put here.
   if (G.pizza && G.pizza.room === room && G.t < G.pizza.until) write(g, 12, 28, '<|PIZZA|>', 'acc-orange blink');
 }
@@ -394,7 +402,7 @@ function renderFeed(now) {
     const posed = here.map(id => [id, poseOf(id, room)]).sort((a, b) => !!a[1].front - !!b[1].front);
     let standing = 0;
     for (const [id, pose] of posed) {
-      if (pose.hall) inHall(g, room, pose.hall, SPRITES[id].cam, 'c-' + id, [0, 15, -15][standing++]);
+      if (pose.hall || (spOn('end') && HALLS.includes(room))) inHall(g, room, pose.hall || 1, SPRITES[id].cam, 'c-' + id, [0, 15, -15][standing++]);
       else sprite(g, ...pose.at, pose.look, pose.cls || 'c-' + id);
     }
     // Foxy: peeking out of Pirate Cove, half out, gone, or running down the West Hall.
