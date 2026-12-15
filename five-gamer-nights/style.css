@@ -70,6 +70,19 @@
   --c-rxy: #b4aac8;   /* Roxy: grey wolf, a little purple */
   --c-snm: #ffd23a;   /* Sun & Moon: sunny yellow */
   --c-sec: #b8bcc4;   /* Security: a grey camera robot (its body is red) */
+  /* Flipside (2026-12-15) */
+  --c-rwq: #6d5a8c;   /* RWQFSFASXC: a glitched shadow, dark purple-grey */
+  --c-tfx: #f3eef4;   /* Toy Foxy: shiny white (pink bits) */
+  --c-wmc: #e2525e;   /* Watermelon Chica: watermelon red */
+  --c-vfr: #c98a4b;   /* Virtua Freddy: Freddy brown */
+  --c-cmr: #ffe066;   /* Chica's Magic Rainbow: a sunny face (the arch is in rainbow colors) */
+  --c-mhr: #b08cd8;   /* Mal-hare: lavender */
+  /* The secret friends and the Angel */
+  --c-wrb: #f4f1ea;   /* the White Rabbit: white */
+  --c-nmr: #8a7fa6;   /* Nightmarionette: shadowy grey-purple (white mask) */
+  --c-sct: #8c8a52;   /* Scrap Trap: burnt olive */
+  --c-omc: #d9433b;   /* Old Man Consequences: red */
+  --c-ang: #fff7d6;   /* the Angel: pale gold-white */
   --gold: #ffd84a;    /* the ✓ on a beaten challenge */
   --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -172,6 +185,10 @@ pre.art, .viewport, .hud, .controls, .map, .feed-head, .wind, .icon, .trio, .lvr
 .c-rat { color: var(--c-rat); } .c-chs { color: var(--c-chs); } .c-pen { color: var(--c-pen); }
 .c-gfd { color: var(--c-gfd); } .c-mty { color: var(--c-mty); } .c-gch { color: var(--c-gch); }
 .c-rxy { color: var(--c-rxy); } .c-snm { color: var(--c-snm); } .c-sec { color: var(--c-sec); }
+.c-rwq { color: var(--c-rwq); } .c-tfx { color: var(--c-tfx); } .c-wmc { color: var(--c-wmc); }
+.c-vfr { color: var(--c-vfr); } .c-cmr { color: var(--c-cmr); } .c-mhr { color: var(--c-mhr); }
+.c-wrb { color: var(--c-wrb); } .c-nmr { color: var(--c-nmr); } .c-sct { color: var(--c-sct); }
+.c-omc { color: var(--c-omc); } .c-ang { color: var(--c-ang); }
 /* The phantoms are see-through: a little faded, with a ghostly glow. */
 .ghost { opacity: .75; text-shadow: 0 0 6px currentColor; }
 /* [class*="c-"] means "any element whose class contains c-": every character's drawing is bold. */
@@ -325,6 +342,21 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .lolbit { position: absolute; inset: 0; z-index: 4; pointer-events: auto; background: rgb(20, 10, 4); border: 1px solid var(--c-lol);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--c-lol); font-size: 15px; }
 .lolbit pre { font-size: 1.7em; line-height: 1.1; }
+/* The 2026-12-15 update (threats3.js). RWQFSFASXC's blackout covers the view; with the flashlight on
+   ("lit"), a mask cuts a hole where the pointer is (--bx, --by, set by render3 in render.js). */
+.blackout { position: absolute; inset: 0; z-index: 5; background: #000; pointer-events: none; }
+.blackout.lit { -webkit-mask-image: radial-gradient(circle at var(--bx) var(--by), transparent 0 70px, #000 95px);
+  mask-image: radial-gradient(circle at var(--bx) var(--by), transparent 0 70px, #000 95px); }
+/* Chica's Magic Rainbow chasing the pointer, and the Angel's halo (both placed by render3). */
+.rainbow { position: absolute; z-index: 6; margin: 0; transform: translate(-50%, -50%); pointer-events: none; font-size: 15px; }
+.halo { position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 2px 6px; border-color: var(--c-ang); }
+.halo pre { margin: 0; font-size: 15px; }
+/* Old Man Consequences' fishing game, over the top of the view. */
+.fishing { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 6; background: rgb(8, 6, 20);
+  border: 1px solid var(--c-omc); padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fishing pre { margin: 0; color: var(--c-omc); font-size: 14px; }
+/* The White Rabbit's timer in the HUD is a button: click it to put a token in. */
+.rabbit { cursor: pointer; border: 1px solid var(--c-wrb); background: transparent; color: inherit; }
 /* A short jumpscare that doesn't end the night (threats2.js): the big drawing over the view, shaking,
    for under a second. It doesn't catch clicks. */
 .jolt { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;

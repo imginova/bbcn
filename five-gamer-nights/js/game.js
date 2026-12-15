@@ -104,6 +104,10 @@ let dirty = true;    // "something changed, redraw now" (render.js also redraws 
 // 'custom'. `nightNo` is the story night's number, and `tonight` holds tonight's levels at 12 AM.
 // `tonightWake` is a story night's level changes by hour (`wake` in NIGHTS); custom nights have none.
 let mode = 'custom', nightNo = 0, tonight = levels, tonightWake = {};
+// The secret route's hidden friends you've found (salvage.js), with tonight's level for each: they're not
+// in SETUP, so they have no place in `tonight`. Only a night of a run sets it (startNight).
+let tonightSecrets = {};
+const secretLevel = id => tonightSecrets[id] || 0;
 
 // The flashlight shines while F, the right mouse button or the Flashlight button is held down.
 let flashKey = false, flashMouse = false, flashButton = false;
@@ -208,7 +212,8 @@ const poseOf = (id, room) => {
 // ---------- the main rule loop ----------
 function update(dt) {
   G.t += dt;
-  if (G.t >= HOUR_SECONDS * NIGHT_HOURS) return win();   // made it to 6 AM
+  // Made it to 6 AM. (Not on Night 6, which ends when its timeline meter is full: threats3.js.)
+  if (G.t >= HOUR_SECONDS * NIGHT_HOURS && !G.night6) return win();
   // A new hour on the clock: on story nights, some characters wake up or get busier (see wakeUp).
   const hour = Math.floor(G.t / HOUR_SECONDS);
   if (hour !== G.hour) { G.hour = hour; wakeUp(hour); spSummon(); }   // spSummon: SP Lolbit (threats.js)
@@ -535,7 +540,7 @@ function toggleCam() {
   if (!powered() || G.mask || (!G.cam && locked('cam'))) { sfx.deny(); return; }
   G.cam = !G.cam;
   sfx.cam();
-  if (G.cam) camStatic(0.2);
+  if (G.cam) { camStatic(0.2); malhareDelay(); }   // Mal-hare slows the picture down (threats3.js)
   else onCamDown();   // Golden Freddy might be sitting there now (threats.js)
   dirty = true;
 }
@@ -549,6 +554,7 @@ function setCam(room) {
   G.tab = 'cams';   // picking a camera always shows the CAMS tab (tools.js)
   sfx.cam();
   camStatic(0.22);
+  malhareDelay();   // Mal-hare slows the picture down (threats3.js)
   dirty = true;
 }
 
@@ -580,17 +586,20 @@ function startNight(which = mode === 'story' ? nightNo : mode) {
     mode = 'custom';
     tonight = levels;
     tonightWake = {};
+    tonightSecrets = {};
     store.set('levels', levels);
   } else if (which === 'run') {
     mode = 'run';
     nightNo = run.night;
     tonight = runLevels();
-    tonightWake = NIGHTS[run.night - 1].wake || {};
+    tonightWake = (NIGHTS[run.night - 1] || {}).wake || {};   // Night 6 (a secret route's last) has none
+    tonightSecrets = runSecretLevels();   // the secret friends found so far (salvage.js)
   } else {
     mode = 'story';
     nightNo = which;
     tonight = NIGHTS[which - 1].levels.map(scaleLevel);   // through the difficulty (salvage.js)
     tonightWake = NIGHTS[which - 1].wake || {};
+    tonightSecrets = {};
   }
   flashKey = flashMouse = flashButton = false;
   newGame();

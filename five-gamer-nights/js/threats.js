@@ -42,6 +42,7 @@ function newThreats() {
     // Nedd Bear (Fazbear's Fright) crawls the vents too, so he's set up here with the other crawlers.
     ned: crawler(NEDD_BEAR),
     rat: crawler(THE_RAT),         // a vent crawler since 2026-12-15 (VENT_CRAWLERS in config.js)
+    sct: { ...crawler(SCRAP_TRAP), level: secretLevel('sct') },   // the secret route (threats3.js); not in SETUP
   });
   // Start everyone's countdowns.
   for (const id of Object.keys(VENT_CRAWLERS)) G[id].timer = crawlWait(id);
@@ -139,7 +140,13 @@ function updateCrawlers(dt) {
     if (V.timer > 0) continue;
     V.timer = crawlWait(id);
     if (Math.random() >= moveChance(V.level)) continue;
-    if (V.room === VENT_END) {
+    if (VENT_CRAWLERS[id].back && G.heater) {
+      // Scrap Trap (`back`): with the heater on he crawls a room BACK instead (up or left, if he can),
+      // even from your vent.
+      const back = ventNeighbours(V.room).filter(n => ventSteps(n, VENT_END) > ventSteps(V.room, VENT_END));
+      if (back.length) V.room = pick(back);
+      sfx.ventMove(0.2);
+    } else if (V.room === VENT_END) {
       // Out of the vent and into your office. The mask does nothing against Nedd Bear (`noMask`).
       if (VENT_CRAWLERS[id].noMask) { lose(byId[id]); return; }
       V.out = true;
@@ -574,7 +581,7 @@ function sendAway(id) {
     case 'fox': Object.assign(S, { phase: 'cove', stage: 0, timer: FOXY_INTERVAL }); break;
     case 'pup': Object.assign(S, { wind: 100, out: false, warnT: 0 }); break;
     case 'tfr': S.beaten = true; break;   // caught in the trap: he'll let you off tonight
-    case 'tbo': case 'bb': case 'wfx': case 'ned': case 'rat': backToStart(id); break;
+    case 'tbo': case 'bb': case 'wfx': case 'ned': case 'rat': case 'sct': backToStart(id); break;
     case 'tch': S.cups = []; S.timer = tchWait(S.level); break;
     case 'mng': S.room = null; S.path = []; S.timer = mngWait(S.level); break;
     case 'bab': S.stage = 0; S.timer = BABY_INTERVAL; break;

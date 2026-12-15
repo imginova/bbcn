@@ -101,6 +101,9 @@
         <!-- Tokens (tools.js) and the temperature. -->
         <div class="meter" id="tokMeter"><span class="lab">TOKENS</span><b id="tokens">0</b><span class="bars" id="traps"></span></div>
         <div class="meter" id="tempMeter"><span class="lab">TEMP</span><b id="temp">70°</b></div>
+        <!-- The White Rabbit's timer (click it to put a token in) and Night 6's timeline meter (threats3.js). -->
+        <button type="button" class="meter rabbit" id="rabbit" hidden><span class="lab">RABBIT</span><b id="rabbitTime">0</b></button>
+        <div class="meter" id="tlMeter" hidden><span class="lab">TIMELINE</span><b id="tl">0%</b><span class="bars" id="tlBar"></span></div>
       </div>
       <!-- A line of text at the top: Funtime Freddy's words, Toy Freddy's reminders (say() in threats.js). -->
       <p class="caption" id="caption" aria-live="polite"></p>
@@ -168,6 +171,16 @@
         <p class="snap" id="snap" hidden></p>
         <!-- A short jumpscare that doesn't end the night (jolt in threats2.js). -->
         <div class="jolt" id="jolt" hidden aria-hidden="true"><pre class="art" id="joltArt"></pre></div>
+        <!-- The 2026-12-15 update (threats3.js): RWQFSFASXC's blackout (a hole where the flashlight shines),
+             Chica's Magic Rainbow chasing your mouse, the Angel's halo, and Old Man Consequences' fishing. -->
+        <div class="blackout" id="blackout" hidden aria-hidden="true"></div>
+        <pre class="art rainbow" id="rainbow" hidden aria-hidden="true"></pre>
+        <button type="button" class="halo" id="halo" hidden aria-label="Click the halo"><pre class="art" id="haloArt"></pre></button>
+        <div class="fishing" id="fishing" hidden>
+          <span class="lab">OLD MAN CONSEQUENCES: catch <b id="fishLeft">3</b> fish!</span>
+          <pre class="art" id="fishLine"></pre>
+          <button type="button" id="btnReel">REEL <kbd>Enter</kbd></button>
+        </div>
         <!-- The flashlight's circle of light; render.js moves it to the pointer. -->
         <div class="beam" id="beam" hidden></div>
         <!-- The mask: covers the whole view except two eye holes. An SVG is a drawing made of shapes;
@@ -238,6 +251,12 @@
       <h2>MENDO SHOP</h2>
       <p class="sub">Spend your salvage money on upgrades. They work on every night for the rest of this run. You have <b id="mendoMoney">$0</b>.</p>
       <div class="shop-list" id="mendoList"></div>
+      <!-- The secret route (salvage.js): Mendo's quiz, which wins the key to a locked door. -->
+      <div class="quiz" id="quiz" hidden>
+        <button type="button" id="btnQuiz" class="primary">Ask Mendo for a quiz</button>
+        <p class="who-box" id="quizQ" hidden></p>
+        <div class="setup-actions" id="quizA"></div>
+      </div>
       <div class="setup-actions">
         <button id="btnMendoNext" type="button" class="primary">Back to the location <kbd>Enter</kbd></button>
         <button id="btnMendoTitle" type="button">Title</button>
@@ -276,7 +295,10 @@
 <div id="howto" hidden>
   <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="howtoTitle">
     <h2 id="howtoTitle">HOW TO PLAY</h2>
-    <ul>
+    <!-- The secret route's hints (renderHints, screens.js): after your first full run. After a Hard run they're the
+         only thing here until you've seen the secret ending once. -->
+    <div class="hints" id="secretHints" hidden></div>
+    <ul id="howtoList">
       <li>Survive from 12 AM to 6 AM. Each hour lasts 30 real seconds. Story mode is Nights 1 to 5, each a little harder, and each night gets busier as the hours pass: some of them only wake up later. The custom night lets you set everyone's level yourself.</li>
       <li>The monitor, each closed door and the flashlight each use the same amount of power. The mask is free. If the power runs out, everything shuts off and Freddy finds you in the dark.</li>
       <li>The flashlight lights up the area around your mouse pointer (hold F or the right mouse button). It works in the office, in the doorways and on the cameras. The doorways are dark: without the light you only see glowing eyes.</li>
@@ -329,11 +351,13 @@
 <script src="js/art.js"></script>      <!-- ASCII pictures and the tools that draw them -->
 <script src="js/art-salvage.js"></script>  <!-- the first three salvage locations' animatronics, and the walk screen's rooms -->
 <script src="js/art-salvage2.js"></script> <!-- the second three locations' animatronics, and their rooms -->
+<script src="js/art-salvage3.js"></script> <!-- Flipside's animatronics, the secret friends and the Angel, and Flipside's rooms -->
 <script src="js/art-places.js"></script>   <!-- drawn by code: the vent map, the walk rooms, spots in the office -->
 <script src="js/game.js"></script>     <!-- the rules: moving, doors, power, winning, losing -->
 <script src="js/tools.js"></script>    <!-- tokens, the shop, the beartrap, the vents, heat and the shock -->
 <script src="js/threats.js"></script>  <!-- the rules for the first three salvage locations' 18 animatronics -->
 <script src="js/threats2.js"></script> <!-- the rules for the second three locations' 18 -->
+<script src="js/threats3.js"></script> <!-- Flipside, the secret friends on your nights, Night 6 and the Angel -->
 <script src="js/arcade.js"></script>   <!-- Toy Freddy's four arcade games -->
 <script src="js/salvage.js"></script>  <!-- the run: walking the locations, salvaging, the Mendo shop -->
 <script src="js/render.js"></script>   <!-- draws the night onto the screen -->

@@ -71,6 +71,7 @@ function newThreats2() {
     snm: { level: L(SUN_MOON), side: 'whall', stage: 0, timer: SNM_INTERVAL * rand(0.7, 1.3), flashT: 0 },
     sec: { level: L(SECURITY), timer: secWait(L(SECURITY)) },
   });
+  newThreats3();   // Flipside, the secret friends and the Angel (threats3.js)
 }
 
 // ---------- each moment ----------
@@ -78,7 +79,7 @@ function updateThreats2(dt) {
   G.pizzaCd = Math.max(0, G.pizzaCd - dt);
   for (const step of [updateSpringtrap, updateShadowFreddy, updatePhantomChica, updateJJ, updatePhantomFoxy,
     updateCandy, updateCindy, updateBlank, updateChester, updatePenguin,
-    updateGlamFreddy, updateMonty, updateGlamChica, updateRoxy, updateSunMoon, updateSecurity]) {
+    updateGlamFreddy, updateMonty, updateGlamChica, updateRoxy, updateSunMoon, updateSecurity, updateThreats3]) {
     if (G.over || G.powerOut) return;
     step(dt);
   }
@@ -509,6 +510,7 @@ function updateSecurity(dt) {
 // The controlled shock hit camera `room` (tools.js): Springtrap goes back a room, the Rat runs off,
 // Glamrock Freddy gets unplugged.
 function shockThreats2(room) {
+  shockThreats3(room);   // Toy Foxy and the Angel's timeline cracks (threats3.js)
   const S = G.spr;
   if (S.level > 0 && S.step > 0 && sprRoom(S) === room) { S.step--; S.timer = SPR_INTERVAL * rand(0.7, 1.3); sfx.clank(0); earn(); }
   if (G.gfd.room === room) { sendAway('gfd'); earn(); }
@@ -558,11 +560,13 @@ function sendAway2(id) {
     case 'rxy': Object.assign(S, { room: 'party', prev: null, shuffled: false, prog: 0 }); break;
     case 'snm': S.stage = 0; S.flashT = 0; S.timer = SNM_INTERVAL; break;
     case 'sec': S.timer = secWait(S.level); break;
+    default: sendAway3(id);   // Flipside, the secret friends and the Angel (threats3.js)
   }
 }
 
 // The power ran out: the ones in your office, the window or a doorway back off (Freddy comes instead).
 function threats2PowerOut() {
   for (const id of ['sfr', 'pch', 'jj', 'pfx', 'mty', 'gfd']) sendAway(id);
+  threats3PowerOut();   // threats3.js
   G.jolt = null;
 }

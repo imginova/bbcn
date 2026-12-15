@@ -29,13 +29,15 @@ The game is split into files by job. Every file starts with a comment that expla
 | `js/art.js` | The ASCII pictures: rooms, the office and the band's drawings |
 | `js/art-salvage.js` | The first three salvage locations' 18 animatronics, and the furniture in the walk screen's rooms |
 | `js/art-salvage2.js` | The second three locations' 18 animatronics (Fazbear's Fright, Candy's, the Pizzaplex), and their rooms |
+| `js/art-salvage3.js` | Flipside's six, the four secret friends and the Angel, and Flipside's rooms and glitches |
 | `js/art-places.js` | Pictures drawn by code: the vent map, the walk screen's rooms and map, spots in the office |
 | `js/game.js` | The rules: what the band does, doors, power, winning and losing |
 | `js/tools.js` | Tokens, the SHOP tab, the beartrap, the vents and audio lure, the heater, fan and temperature, the shock |
 | `js/threats.js` | The rules for the first three salvage locations' 18 animatronics |
 | `js/threats2.js` | The rules for the second three locations' 18, plus "jolts" (short jumpscares) and things getting jammed |
+| `js/threats3.js` | The rules for Flipside's six, the secret friends on your nights, and Night 6 with the Angel and the secret ending |
 | `js/arcade.js` | Toy Freddy's four arcade games on CAM 6 |
-| `js/salvage.js` | The run between the nights: the difficulty, walking a location in first person and salvaging, money, Mendo and his shop, the ending |
+| `js/salvage.js` | The run between the nights: the difficulty, walking a location in first person and salvaging, money, Mendo and his shop and quiz, the secret route, the ending |
 | `js/render.js` | Draws the night onto the screen (never changes the rules) |
 | `js/screens.js` | Switching screens, the title with its story nights, the custom night grid, the pause panel, the win and game over screens |
 | `js/input.js` | Mouse and keyboard controls, including aiming the flashlight |

@@ -96,6 +96,10 @@ holdButton('btnSalvageHold', setSalvageHeld);
 // Blank's Wash button (held) and Glamrock Chica's Pizza button, on the monitor (threats2.js).
 holdButton('btnWash', on => { washHeld = on; });
 onClick('btnPizza', placePizza);
+// The 2026-12-15 update (threats3.js): the White Rabbit's timer, the Angel's halo, Old Man Consequences' reel.
+onClick('rabbit', feedRabbit);
+onClick('btnReel', reelFish);
+$('halo').addEventListener('pointerdown', e => { e.stopPropagation(); clickHalo(); });
 // Forward, back and turning, while held.
 holdButton('go-up', on => setWalkHeld('fwd', on));
 holdButton('go-down', on => setWalkHeld('back', on));
@@ -109,6 +113,9 @@ $('mendoList').addEventListener('click', e => {
   if (b) buyUpgrade(b.dataset.up);
 });
 onClick('btnMendoNext', leaveMendo);
+// Mendo's quiz (the secret route, salvage.js).
+onClick('btnQuiz', startQuiz);
+$('quizA').addEventListener('click', e => { const b = e.target.closest('button[data-answer]'); if (b) answerQuiz(Number(b.dataset.answer)); });
 onClick('btnMendoTitle', () => show('title'));
 
 // Clicking the doors themselves works too.
@@ -311,6 +318,8 @@ document.addEventListener('keydown', e => {
     if (G.paused) return;
     // Playing one of Toy Freddy's games (arcade.js): the arrows, Enter and Backspace go to the game.
     if (arcadeKey(k)) { e.preventDefault(); return; }
+    // Old Man Consequences' fishing game: Enter reels (threats3.js).
+    if (k === 'Enter' && reelFish()) { e.preventDefault(); return; }
     // Lolbit's box is up: L and O are for typing LOL (threats.js).
     if ((k === 'l' || k === 'o') && G.lol.up) { if (!e.repeat) typeLol(k); return; }
     // e.repeat is true for the extra presses a held-down key sends; most keys ignore those, so
