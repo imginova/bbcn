@@ -145,6 +145,8 @@ const VENT_CRAWLERS = {
   tbo: { every: [7, 4], heat: 0.6, lure: 0.5 },
   bb: { every: [10, 6], heat: 0.15, lure: 0.4 },
   wfx: { every: [4, 2], heat: 0.5, lure: 0.95 },
+  // Nedd Bear (2026-12-14): fast, and the mask does nothing (`noMask`), but lures almost always work.
+  ned: { every: [3.5, 1.8], heat: 0.3, lure: 0.98, noMask: true },
 };
 const BB_STEAL = 0.5;         // chance BB runs off with your flashlight instead of getting you
 const BB_STEAL_TIME = 2 * HOUR_SECONDS;   // "a few hours": 2 in-game hours without a flashlight
@@ -197,6 +199,87 @@ const END_WATCHED = 2.5;      // his steps come 2.5 times as fast while you watc
 const gfrChance = level => byLevel(level, 0.03, 0.15);
 const gfrWindow = level => byLevel(level, 1.8, 1.1);
 const GFR_MASK_HOLD = 1;
+
+// ======================================================================
+// The second three locations (2026-12-14, threats2.js). Every number is Claude's first guess; the
+// mechanics are the owner's.
+// ======================================================================
+
+// ---------- things that switch something off for a while (threats2.js) ----------
+// Some of the new ones don't end the night: they jump at you (a short jumpscare) and then break or jam
+// something for a few seconds. These are how long.
+const JOLT_TIME = 0.9;        // seconds the short jumpscare stays on the screen
+const PCH_FAN_LOCK = 20;      // Phantom Chica: seconds the fan is broken
+const PCH_POWER = 10;         // ...and the % power she takes
+const JJ_LOCK = 10;           // JJ: seconds both doors are jammed open
+const PFX_CAM_LOCK = 15;      // Phantom Foxy: seconds the cameras are down
+const PFX_POWER = 7;          // ...and the % power he takes
+const PEN_LOCK = 8;           // the Penguin: seconds the thing you overused is switched off
+
+// ---------- Fazbear's Fright ----------
+// Springtrap: seconds between his chances to move a room closer (stage, dining, a hall, your office).
+const SPR_INTERVAL = 7;
+// Shadow Freddy: seconds until he turns up, how fast the darkness covers the view (a share of the view
+// per second), and how fast the flashlight on him pushes it back.
+const sfrWait = level => byLevel(level, 50, 20) * rand(0.8, 1.2);
+const sfrDark = level => byLevel(level, 0.05, 0.1);   // 20 s to cover everything at level 1, 10 s at 20
+const SFR_PUSH = 0.35;
+// Phantom Chica: the chance she's there each time you put the monitor down, how many shadow cupcakes
+// (1 to 3, more at higher levels) and how long you get to click them.
+const pchChance = level => byLevel(level, 0.08, 0.3);
+const pchCount = level => level >= 14 ? 3 : level >= 7 ? 2 : 1;
+const pchTime = (level, cups) => 2 + cups * byLevel(level, 2.2, 1.4);
+// JJ: seconds between her hiding under the desk, and how long until she gets bored.
+const jjWait = level => byLevel(level, 45, 18) * rand(0.8, 1.2);
+const jjTime = level => byLevel(level, 6, 3.5);
+// Phantom Foxy: seconds between his runs, how long the run takes, how long he rushes in the doorway
+// (with the running still going), and the steady light that sends him off.
+const pfxWait = level => byLevel(level, 45, 18) * rand(0.8, 1.2);
+const PFX_RUN = 2.5;
+const pfxWindow = level => byLevel(level, 3.2, 2.2);
+const PFX_FLASH = 0.6;
+
+// ---------- Candy's Burgers and Fries ----------
+// Candy: the countdown on your desk, in seconds.
+const cdyWait = level => byLevel(level, 45, 20) * rand(0.85, 1.15);
+// Cindy: seconds between her trips, and between her steps once she's coming (3 steps to your door).
+const cndWait = level => byLevel(level, 35, 14) * rand(0.8, 1.2);
+const cndStep = level => byLevel(level, 3, 2);
+// Blank: how fast he scribbles on himself (% per second), and how fast Wash cleans him (% per second).
+const blkInk = level => byLevel(level, 1.2, 3.2);
+const BLK_WASH = 30;
+const BLK_WARN = 60;          // from here his map button warns you
+// The Rat: seconds until he turns up, then seconds between his moves (faster than Mangle).
+const ratWait = level => byLevel(level, 45, 16) * rand(0.8, 1.2);
+const ratStep = level => byLevel(level, 4.5, 2.3);
+// Chester: seconds between his chances to move a room closer (he hurries: shorter than Chica's).
+const CHS_INTERVAL = 4.5;
+// The Penguin: how long you can use one thing before it minds (shorter at higher levels), and when it
+// squeaks to warn you (a share of that time).
+const penLimit = level => byLevel(level, 30, 12);
+const PEN_WARN = 0.7;
+
+// ---------- the Mega Pizzaplex ----------
+// Glamrock Freddy: seconds between his charges, how long a charge lasts if nobody unplugs him, and how
+// many "things in use" his charging counts as (each one costs UNIT_DRAIN a second).
+const gfdWait = level => byLevel(level, 50, 20) * rand(0.8, 1.2);
+const GFD_CHARGE = 30;
+const GFD_UNITS = 3;
+// Monty: seconds between his visits to the window, and how long the mask must stay on.
+const mtyWait = level => byLevel(level, 45, 18) * rand(0.8, 1.2);
+const MTY_HOLD = 1.5;
+// Glamrock Chica: seconds between her steps toward you, and how long the pizza lure takes to recharge.
+const gchStep = level => byLevel(level, 12, 6) * rand(0.8, 1.2);
+const PIZZA_COOLDOWN = 4;
+// Roxy: seconds of not being watched for her to move a room closer.
+const rxyStep = level => byLevel(level, 20, 9);
+// Sun & Moon: seconds between Moon's chances to come a step closer down a hall, and the steady light
+// that sends him back to the daycare.
+const SNM_INTERVAL = 6;
+const SNM_STAGES = 3;
+const SNM_FLASH = 1.0;
+// Security: seconds between it switching your camera.
+const secWait = level => byLevel(level, 40, 12) * rand(0.8, 1.2);
 
 // ---------- the run's nights (salvage.js) ----------
 // Levels on the run's nights: the band at that story night's own levels, and everyone you've

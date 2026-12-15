@@ -18,6 +18,17 @@ const GFR_SPOT = [5, 9];            // Golden Freddy, slumped in front of the de
 const WBO_SPOT = [3, 1];            // Withered Bonnie, standing on the left
 const CPT_SPOT = [8, 28];           // Cupcake.toy, sitting on the right of the desk
 const TIMER_SPOT = [11, 3];         // Funtime Foxy's SHOWTIME countdown, on the front of the desk
+// The second three locations (2026-12-14, threats2.js):
+const SFR_SPOT = [3, 22];           // Shadow Freddy, slumped on the right (14 wide, 9 tall)
+const PCH_SPOT = [2, 10];           // Phantom Chica, standing behind the desk (16 wide, 10 tall)
+const SHADOW_CUP = '{@}';           // her shadow cupcakes (they use CUPCAKE_SPOTS too)
+const JJ_SPOT = [13, 13];           // JJ's eyes, peeking out from under the desk (10 wide, 2 tall)
+const PEN_SPOT = [7, 3];            // the Penguin, sitting on the left corner of the desk (6 wide, 3 tall)
+const CANDY_SPOT = [11, 21];        // Candy's countdown, on the front of the desk next to Funtime Foxy's
+// The window, on nights with Monty: it covers the left poster. Monty's face fits inside (8 wide, 2 tall).
+const WINDOW_SPOT = [1, 1];
+const WINDOW_ART = [".--------.", "|   ||   |", "|   ||   |", "'--------'"];
+const MONTY_SPOT = [2, 2];
 
 // ---------- coins on the cameras ----------
 // Where a coin "($)" shows up on each camera, as [row, column] in the 60 x 16 picture.
@@ -27,7 +38,7 @@ const COIN_SPOTS = { stage: [12, 52], dining: [11, 50], cove: [12, 6], whall: [1
 // Nine boxes in 3 rows of 3, each 15 wide and 4 tall, joined by ducts. Box n is at VENT_BOX(n).
 const VENT_BOX = n => { const [r, c] = ventPos(n); return [1 + r * 5, 3 + c * 19]; };
 // Short names for the crawlers on the map, and their colors.
-const VENT_TAGS = { tbo: 'TB', bb: 'BB', wfx: 'WF' };
+const VENT_TAGS = { tbo: 'TB', bb: 'BB', wfx: 'WF', ned: 'NB' };
 // The vent map as a grid. `G` says who is where (G.tbo.room...), where Withered Chica is stuck
 // (G.wch.stuck) and where the last lure played (G.lureAt).
 function ventGrid() {

@@ -91,6 +91,15 @@ function renderGame(now) {
   $('stHeater').textContent = off ? 'NO POWER' : G.heater ? 'ON' : 'OFF';
   $('btnFan').classList.toggle('on', G.fan);
   $('stFan').textContent = off ? 'NO POWER' : fanJammed() ? 'VENT JAMMED' : G.fan ? 'ON' : 'OFF';
+  // Anything switched off for a while by JJ, Phantom Chica, Phantom Foxy or the Penguin (threats2.js)
+  // says so, with the seconds left.
+  for (const [thing, label] of [['L', 'stL'], ['R', 'stR'], ['cam', 'stCam'], ['flash', 'stFlash'], ['fan', 'stFan'], ['mask', 'stMask']]) {
+    if (!off && locked(thing)) $(label).textContent = `JAMMED ${Math.ceil(G.locks[thing] - G.t)}s`;
+  }
+  // A short jumpscare that doesn't end the night (jolt in threats2.js).
+  const J = G.jolt && G.t < G.jolt.until ? G.jolt : null;
+  $('jolt').hidden = !J;
+  if (J) setHtml($('joltArt'), toHtml(spriteGrid(SPRITES[J.id].scare, 'c-' + J.id)));
 }
 
 // A drawing on its own, as a grid just big enough for it (for Lolbit's box and the jumpscares).
@@ -112,7 +121,46 @@ function renderOffice() {
   }
   const g = officeGrid();
   if (!G.powerOut) drawVisitors(g);
+  if (!G.powerOut) drawSalvageOffice2(g);   // the second three locations (below)
   setHtml($('officeArt'), toHtml(g));
+}
+
+// The second three locations' animatronics in the office (threats2.js has their rules).
+function drawSalvageOffice2(g) {
+  // Monty's window, on the left wall (over the left poster), with Monty pressed against it.
+  if (G.mty.level > 0) {
+    WINDOW_ART.forEach((text, i) => write(g, WINDOW_SPOT[0] + i, WINDOW_SPOT[1], text, 'dim'));
+    if (G.mty.at) sprite(g, ...MONTY_SPOT, SPRITES.mty.window, 'c-mty');
+  }
+  // The Penguin on the corner of the desk.
+  if (G.pen.level > 0) sprite(g, ...PEN_SPOT, SPRITES.pen.office, 'c-pen');
+  // Phantom Chica and her shadow cupcakes; JJ peeking out from under the desk.
+  if (G.pch.here) {
+    sprite(g, ...PCH_SPOT, SPRITES.pch.office, 'c-pch ghost');
+    for (const [r, c] of G.pch.cups) write(g, r, c, SHADOW_CUP, 'c-pch blink');
+  }
+  if (G.jj.here) sprite(g, ...JJ_SPOT, SPRITES.jj.office, 'c-jj');
+  // Candy's countdown on the front of the desk, drawn after them so nobody hides it.
+  if (G.cdy.level > 0) {
+    const s = Math.max(0, Math.ceil(G.cdy.timer));
+    write(g, ...CANDY_SPOT, `CANDY ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, s <= 5 ? 'c-cdy blink' : 'c-cdy');
+  }
+  // Shadow Freddy: the darkness eats the view from the edges in (S.dark is how much), and he sits on the
+  // right, drawn on top of it so you can always find him with the light.
+  const S = G.sfr;
+  if (S.here) {
+    const h = g.length, w = g[0].length;
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+      // How far this cell is from the middle: 0 in the middle, 1 at the corners.
+      const dx = (c - w / 2) / (w / 2), dy = (r - h / 2) / (h / 2);
+      if (Math.sqrt(dx * dx + dy * dy) / Math.SQRT2 > 1 - S.dark) g[r][c] = { ch: ' ', cls: '' };
+    }
+    if (sfrLit()) sprite(g, ...SFR_SPOT, SPRITES.sfr.office, 'c-sfr lit-up');
+    else {
+      sprite(g, ...SFR_SPOT, [...SPRITES.sfr.office], 'c-sfr');
+      for (const [er, ec] of SPRITES.sfr.office.eyes.at) write(g, SFR_SPOT[0] + er, SFR_SPOT[1] + ec, 'O', 'acc-white door-eyes');
+    }
+  }
 }
 
 // Is the flashlight on Freddy while he's in your office? Anywhere down the middle of him counts.
@@ -178,7 +226,16 @@ function doorGrid(side) {
   lines.push('+' + '='.repeat(W) + '+');
   const g = grid(lines, W + 2);
   for (let r = 1; r <= H; r++) for (let c = 1; c <= W; c++) g[r][c].cls = shut ? 'door' : 'dim';
-  if (shut || G.powerOut) return g;
+  if (G.powerOut) return g;
+  // Phantom Foxy rushing in this doorway: a shut door doesn't stop him, so he shows even over the shutter.
+  const P = G.pfx;
+  if (P.level > 0 && P.phase === 'door' && P.side === side) inDoorway(g, side, 1, 1, SPRITES.pfx.door, 'c-pfx ghost');
+  if (shut) return g;
+  // Foxy rushing in the left doorway for the last part of his run (game.js).
+  if (side === 'L' && foxyRushing()) inDoorway(g, side, 1, 1, SPRITES.fox.door, 'c-fox');
+  // Cindy and Chester, standing in the doorway (threats2.js).
+  if (G.cnd.step === 4 && G.cnd.side === side) inDoorway(g, side, 1, 1, SPRITES.cnd.door, 'c-cnd');
+  if (side === 'R' && G.chs.step === 3) inDoorway(g, side, 1, 1, SPRITES.chs.door, 'c-chs');
   // Whoever is in this doorway. Chica can be at either door (her fake-out); Bonnie is always on the
   // left; Freddy is at the door he laughed from, until he pushes his way in. Later ones are drawn on top.
   const C = G.chi, B = G.bon;
@@ -267,10 +324,48 @@ function drawSalvageCams(g, room, now) {
   }
   // Mangle: hanging from the ceiling of whichever room she's crossing.
   if (G.mng.room === room) sprite(g, 1, room === 'arcade' ? 30 : 22, SPRITES.mng.cam, 'c-mng');
+  drawSalvageCams2(g, room);   // the second three locations (below)
   // A coin to pick up (tools.js).
   if (G.coin && G.coin.room === room) write(g, ...COIN_SPOTS[room], '($)', 'acc-gold blink');
   // The shock: a crackle of sparks across the picture.
   if (now < G.zapUntil) for (let i = 0; i < 40; i++) write(g, 1 + Math.floor(Math.random() * 14), 1 + Math.floor(Math.random() * 58), pick(['*', '~', '+']), 'acc-sky');
+}
+
+// The second three locations' animatronics on the cameras (threats2.js has their rules). In a hall they
+// stand at its near end (inHall, nudged sideways so they don't hide each other); elsewhere each has its
+// own spot in the picture.
+function drawSalvageCams2(g, room) {
+  const halls = { whall: 'L', ehall: 'R' };
+  const place = (look, cls, col, nudge) => halls[room] ? inHall(g, room, 1, look, cls, nudge) : sprite(g, 3, col, look, cls);
+  // Blank in the dining area, with his scribbles: the more ink, the more of him is scribbled over. Each
+  // cell gets a fixed "dirt" number, so the same cells stay scribbled instead of flickering.
+  const B = G.blk;
+  if (room === 'dining' && B.level > 0) {
+    const look = SPRITES.blk.cam, [r0, c0] = [4, 1];
+    sprite(g, r0, c0, look, 'c-blk');
+    look.forEach((text, r) => Array.from(text).forEach((ch, c) => {
+      if (ch !== ' ' && ((r * 37 + c * 61) % 100) < B.ink) g[r0 + r][c0 + c] = { ch: '~%@&'[(r + c) % 4], cls: ['acc-red', 'acc-blue', 'acc-green', 'acc-violet'][(r * 3 + c) % 4] };
+    }));
+    write(g, 15, 2, `INK ${Math.round(B.ink)}%`, B.ink >= BLK_WARN ? 'c-blk blink' : 'dim');
+  }
+  // Glamrock Freddy, charging in the room he picked.
+  const F = G.gfd;
+  if (F.room === room) { sprite(g, 2, 34, SPRITES.gfd.cam, 'c-gfd'); write(g, 14, 36, 'CHARGING...', 'c-gfd blink'); }
+  // Springtrap, Chester, Glamrock Chica and Roxy on their way.
+  const S = G.spr;
+  if (S.level > 0 && sprRoom(S) === room) place(SPRITES.spr.cam, 'c-spr', 16, 0);
+  const C = G.chs;
+  if (C.level > 0 && C.step < 3 && CHS_ROUTE[C.step] === room) place(SPRITES.chs.cam, 'c-chs', 30, -12);
+  if (G.gch.level > 0 && G.gch.room === room) place(SPRITES.gch.cam, 'c-gch', 44, 12);
+  const R = G.rxy;
+  if (R.level > 0 && rxyRoom(R) === room) place(SPRITES.rxy.cam, 'c-rxy', 23, -6);
+  // Moon down a hall: far, halfway, then close.
+  const M = G.snm;
+  if (M.stage > 0 && M.side === room) inHall(g, room, 4 - M.stage, SPRITES.snm[['', 'far', 'mid', 'near'][M.stage]], 'c-snm' + (snmLit() ? ' shone' : ''), 6);
+  // The Rat, low down near the floor.
+  if (G.rat.room === room) sprite(g, 9, 20, SPRITES.rat.cam, 'c-rat');
+  // A slice of pizza someone just put here.
+  if (G.pizza && G.pizza.room === room && G.t < G.pizza.until) write(g, 12, 28, '<|PIZZA|>', 'acc-orange blink');
 }
 
 // The camera screen: the room picture (or static), whoever is in it, the music box and its wind
@@ -332,19 +427,27 @@ function renderFeed(now) {
   // with someone it works on.
   const onBox = room === 'prize' && G.pup.level > 0;
   $('wind').hidden = !onBox;
-  $('shockRow').hidden = !(G.mng.level > 0 || G.bab.level > 0);
+  $('shockRow').hidden = !['mng', 'bab', 'spr', 'rat', 'gfd'].some(id => G[id].level > 0);
   $('btnShock').disabled = !powered() || G.shockCd > 0;
+  // Blank's Wash (on CAM 2) and Glamrock Chica's Pizza (threats2.js).
+  $('washRow').hidden = !(room === 'dining' && G.blk.level > 0);
+  $('btnWash').classList.toggle('on', washing());
+  $('pizzaRow').hidden = !(G.gch.level > 0);
+  $('btnPizza').disabled = G.pizzaCd > 0;
   if (onBox) {
     const w = Math.round(G.pup.wind);
     $('windBar').textContent = bar(Math.round(w / 5), 20) + ' ' + String(w).padStart(3) + '%';
     $('windBar').classList.toggle('low', w < BOX_LOW);
   }
   // The map: highlight the camera you're on, and show ♪! on CAM 7 when the music box is low.
+  // Also a ! where the Rat is, and on CAM 2 when Blank is getting too scribbled (threats2.js).
   for (const b of document.querySelectorAll('#map button')) {
     b.setAttribute('aria-current', String(b.dataset.room === room));
-    const box = b.dataset.room === 'prize' && boxLow();
+    const here = b.dataset.room;
+    const box = here === 'prize' && boxLow();
+    const alert = G.rat.room === here || (here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN);
     const warn = b.querySelector('.mw');
-    warn.textContent = box ? ' ♪!' : '';
-    warn.className = 'mw' + (box ? ' warn' : '');
+    warn.textContent = (box ? ' ♪!' : '') + (alert ? ' !' : '');
+    warn.className = 'mw' + (box || alert ? ' warn' : '');
   }
 }

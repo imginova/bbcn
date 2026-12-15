@@ -22,6 +22,7 @@ const onClick = (id, fn) => $(id).addEventListener('click', e => {
 onClick('btnMute', toggleMute);
 onClick('btnVoices', toggleVoices);
 onClick('btnReset', resetProgress);
+onClick('btnNewRun', newRunClick);   // start the run over (screens.js)
 onClick('btnContinue', titleContinue);
 onClick('btnPlay', () => { mode = 'custom'; show('setup'); });
 onClick('btnHowTitle', openHowto);
@@ -92,6 +93,9 @@ function holdButton(id, set) {
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 holdButton('btnSalvageHold', setSalvageHeld);
+// Blank's Wash button (held) and Glamrock Chica's Pizza button, on the monitor (threats2.js).
+holdButton('btnWash', on => { washHeld = on; });
+onClick('btnPizza', placePizza);
 // Forward, back and turning, while held.
 holdButton('go-up', on => setWalkHeld('fwd', on));
 holdButton('go-down', on => setWalkHeld('back', on));
@@ -309,6 +313,8 @@ document.addEventListener('keydown', e => {
     // e.repeat is true for the extra presses a held-down key sends; most keys ignore those, so
     // holding A doesn't slam the door open and shut over and over.
     if (k === 'f') { flashKey = true; return; }          // held: released in keyup below
+    // On CAM 2 with Blank around, W is held to wash him (threats2.js); released in keyup below.
+    if (k === 'w' && G.cam && G.camRoom === 'dining' && G.blk.level > 0) { washHeld = true; return; }
     if (e.repeat) { if (k === ' ') e.preventDefault(); return; }
     if (k === 'a') toggleDoor('L');
     else if (k === 'd') toggleDoor('R');
@@ -323,6 +329,7 @@ document.addEventListener('keydown', e => {
     else if (k === 'v') setTab('vents');
     else if (k === 'b') setTab('shop');
     else if (k === 'x') shockCamera();
+    else if (k === 'z') placePizza();   // Glamrock Chica's pizza lure (threats2.js)
     else if (k === 'r') toggleHeater();
     else if (k === 'e') toggleFan();
     else if (k === 'h') openHowto();
@@ -338,6 +345,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'f') flashKey = false;
+  if (k === 'w') washHeld = false;
   if (k === 'g') setSalvageHeld(false);
   if (WALK_KEYS[k]) setWalkHeld(WALK_KEYS[k], false);
 });
@@ -347,6 +355,7 @@ document.addEventListener('keyup', e => {
 // seen being released, so let go of the flashlight.
 window.addEventListener('blur', () => {
   flashKey = flashMouse = flashButton = false;
+  washHeld = false;
   stopWalking();   // keys held on the walk screen would never be seen being released
   if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);
 });

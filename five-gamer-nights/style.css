@@ -51,6 +51,25 @@
   --c-end: #a7b0bb;   /* Endo-01: bare metal */
   --c-gfr: #f0c94a;   /* Golden Freddy: gold */
   --c-heat: #ff6a1a;  /* the heat */
+  /* The second three locations (2026-12-14). */
+  --c-spr: #a9b34a;   /* Springtrap: rotten green-yellow */
+  --c-sfr: #7a4fc2;   /* Shadow Freddy: dark purple */
+  --c-pch: #c9b46a;   /* Phantom Chica: burnt yellow */
+  --c-jj: #c78bff;    /* JJ: violet */
+  --c-pfx: #c07a5a;   /* Phantom Foxy: burnt red */
+  --c-ned: #e39aa8;   /* Nedd Bear: rosy pink */
+  --c-cdy: #5aa2ff;   /* Candy: blue */
+  --c-cnd: #ff8ad0;   /* Cindy: pink */
+  --c-blk: #eeeeee;   /* Blank: plain white */
+  --c-rat: #9aa0a8;   /* the Rat: grey */
+  --c-chs: #b07a40;   /* Chester: chimp brown */
+  --c-pen: #6fc4ff;   /* the Penguin: light blue */
+  --c-gfd: #ff9a3c;   /* Glamrock Freddy: orange */
+  --c-mty: #4ed36b;   /* Monty: gator green */
+  --c-gch: #ffb0d8;   /* Glamrock Chica: pink */
+  --c-rxy: #a98aff;   /* Roxy: purple */
+  --c-snm: #ffd23a;   /* Sun & Moon: sunny yellow */
+  --c-sec: #8fe0d0;   /* Security: screen teal */
   --gold: #ffd84a;    /* the ✓ on a beaten challenge */
   --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -146,6 +165,15 @@ pre.art, .viewport, .hud, .controls, .map, .feed-head, .wind, .icon, .trio, .lvr
 .c-wfr { color: var(--c-wfr); } .c-wbo { color: var(--c-wbo); } .c-wch { color: var(--c-wch); }
 .c-wfx { color: var(--c-wfx); } .c-end { color: var(--c-end); } .c-gfr { color: var(--c-gfr); }
 .c-heat { color: var(--c-heat); }
+/* The second three locations (2026-12-14). */
+.c-spr { color: var(--c-spr); } .c-sfr { color: var(--c-sfr); } .c-pch { color: var(--c-pch); }
+.c-jj { color: var(--c-jj); } .c-pfx { color: var(--c-pfx); } .c-ned { color: var(--c-ned); }
+.c-cdy { color: var(--c-cdy); } .c-cnd { color: var(--c-cnd); } .c-blk { color: var(--c-blk); }
+.c-rat { color: var(--c-rat); } .c-chs { color: var(--c-chs); } .c-pen { color: var(--c-pen); }
+.c-gfd { color: var(--c-gfd); } .c-mty { color: var(--c-mty); } .c-gch { color: var(--c-gch); }
+.c-rxy { color: var(--c-rxy); } .c-snm { color: var(--c-snm); } .c-sec { color: var(--c-sec); }
+/* The phantoms are see-through: a little faded, with a ghostly glow. */
+.ghost { opacity: .75; text-shadow: 0 0 6px currentColor; }
 /* [class*="c-"] means "any element whose class contains c-": every character's drawing is bold. */
 pre [class*="c-"] { font-weight: 600; }
 /* Freddy in your office. In the dark he's a dark shape ("sil", short for silhouette) with glowing eyes;
@@ -290,6 +318,11 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 /* Lolbit over part of the view: it catches clicks (pointer-events: auto) so nothing under it works. */
 .lolbit { position: absolute; z-index: 4; pointer-events: auto; background: rgba(20, 10, 4, .92); border: 1px solid var(--c-lol);
   padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--c-lol); font-size: 12px; }
+/* A short jumpscare that doesn't end the night (threats2.js): the big drawing over the view, shaking,
+   for under a second. It doesn't catch clicks. */
+.jolt { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .85); pointer-events: none; animation: shake .07s linear infinite; }
+.jolt pre { font-size: min(2.6vw, 2.1vh); line-height: 1.1; text-shadow: 0 0 10px currentColor; }
 /* SNAP! after a beartrap catches someone. */
 .snap { position: absolute; z-index: 5; top: 40%; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none;
   font-family: var(--font-display); font-size: 34px; color: var(--gold); text-shadow: 0 0 12px var(--gold); }
@@ -421,5 +454,5 @@ button.reset.danger { color: var(--danger); border-color: var(--danger); }
 }
 /* Some players turn on "reduce motion" in their system settings; respect it by switching off shaking and blinking. */
 @media (prefers-reduced-motion: reduce) {
-  .shake, .rec::before, .blink, .warn, .flicker { animation: none; }
+  .shake, .jolt, .rec::before, .blink, .warn, .flicker { animation: none; }
 }

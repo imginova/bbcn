@@ -1,6 +1,6 @@
 /* =====================================================================
-   threats.js: the RULES for the salvage locations' 18 animatronics
-   (2026-12-02). Each one's mechanic is the owner's design; the numbers
+   threats.js: the RULES for the first three salvage locations' 18
+   animatronics (2026-12-02). The second three are in threats2.js. Each one's mechanic is the owner's design; the numbers
    are in config.js.
 
    The pattern is the same as the band's in game.js: each has its own
@@ -39,6 +39,8 @@ function newThreats() {
     wfx: crawler(WITHERED_FOXY),
     end: { level: L(ENDO), step: 0, side: 'L', timer: 0 },
     gfr: { level: L(GOLDEN_FREDDY), inside: false, deadline: 0, maskT: 0 },
+    // Nedd Bear (Fazbear's Fright) crawls the vents too, so he's set up here with the other crawlers.
+    ned: crawler(NEDD_BEAR),
   });
   // Start everyone's countdowns.
   for (const id of Object.keys(VENT_CRAWLERS)) G[id].timer = crawlWait(id);
@@ -54,13 +56,14 @@ function newThreats() {
   G.wbo.timer = rand(...wboWait(G.wbo.level));
   G.wch.timer = wchWait(G.wch.level);
   G.end.timer = endStep(G.end.level);
+  newThreats2();   // the second three locations (threats2.js)
 }
 
 // ---------- each moment ----------
 function updateThreats(dt) {
   for (const step of [updateToyFreddy, updateCrawlers, updateToyChica, updateCupcakeToy, updateMangle,
     updateBaby, updateFunFreddy, updateBallora, updateFunFoxy, updateLolbit, updateBonnet,
-    updateWFreddy, updateWBonnie, updateWChica, updateEndo, updateGolden]) {
+    updateWFreddy, updateWBonnie, updateWChica, updateEndo, updateGolden, updateThreats2]) {
     if (G.over || G.powerOut) return;
     step(dt);
   }
@@ -136,7 +139,8 @@ function updateCrawlers(dt) {
     V.timer = crawlWait(id);
     if (Math.random() >= moveChance(V.level)) continue;
     if (V.room === VENT_END) {
-      // Out of the vent and into your office.
+      // Out of the vent and into your office. The mask does nothing against Nedd Bear (`noMask`).
+      if (VENT_CRAWLERS[id].noMask) { lose(byId[id]); return; }
       V.out = true;
       V.maskT = 0;
       V.deadline = G.t + ventWindow(V.level) + (G.cam ? 1 : 0);
@@ -468,6 +472,7 @@ function updateEndo(dt) {
 // The owner: "can appear on camera flip down, put on mask quickly". onCamDown is called by toggleCam
 // (game.js) each time you put the monitor down.
 function onCamDown() {
+  onCamDown2();   // Phantom Chica (threats2.js)
   const Gf = G.gfr;
   if (!Gf || Gf.level === 0 || Gf.inside || G.powerOut) return;
   if (Math.random() >= gfrChance(Gf.level)) return;
@@ -496,10 +501,12 @@ function shockThreats(room) {
   if (M.room === room) { sendAway('mng'); earn(); }
   const B = G.bab;
   if (room === 'whall' && B.stage > 0) { B.stage--; B.timer = BABY_INTERVAL * rand(0.7, 1.3); sfx.babyBeep(0); earn(); }
+  shockThreats2(room);   // Springtrap, the Rat, Glamrock Freddy (threats2.js)
 }
 
 // A click on the office picture (tools.js): Toy Chica's cupcakes and Bonnet's nose.
 function clickOfficeThreats(r, c) {
+  if (clickOfficeThreats2(r, c)) return;   // Phantom Chica's shadow cupcakes and JJ (threats2.js)
   const T = G.tch;
   const cup = T.cups.findIndex(([cr, cc]) => Math.abs(r - cr) <= 1 && c >= cc - 1 && c <= cc + 3);
   if (cup >= 0) {
@@ -534,7 +541,7 @@ function sendAway(id) {
     case 'fox': Object.assign(S, { phase: 'cove', stage: 0, timer: FOXY_INTERVAL }); break;
     case 'pup': Object.assign(S, { wind: 100, out: false, warnT: 0 }); break;
     case 'tfr': S.beaten = true; break;   // caught in the trap: he'll let you off tonight
-    case 'tbo': case 'bb': case 'wfx': backToStart(id); break;
+    case 'tbo': case 'bb': case 'wfx': case 'ned': backToStart(id); break;
     case 'tch': S.cups = []; S.timer = tchWait(S.level); break;
     case 'mng': S.room = null; S.path = []; S.timer = mngWait(S.level); break;
     case 'bab': S.stage = 0; S.timer = BABY_INTERVAL; break;
@@ -546,6 +553,7 @@ function sendAway(id) {
     case 'wbo': S.inside = false; S.timer = rand(...wboWait(S.level)); break;
     case 'end': S.step = 0; S.timer = endStep(S.level); break;
     case 'gfr': S.inside = false; break;
+    default: sendAway2(id);   // the second three locations (threats2.js)
   }
   dirty = true;
 }
@@ -556,6 +564,7 @@ function threatsPowerOut() {
     if (id === 'lol') { G.lol.up = false; continue; }
     sendAway(id);
   }
+  threats2PowerOut();   // and the second three locations' (threats2.js)
 }
 
 // ---------- captions ----------

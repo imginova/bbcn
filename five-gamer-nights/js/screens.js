@@ -27,7 +27,6 @@ function show(name) {
 // it, one button per night to replay the ones you've beaten, with just the band. Nothing is reset here
 // (only the Reset progress button does that).
 function renderTitle() {
-  const done = storyNight > NIGHTS.length;
   $('btnContinue').innerHTML = (!run ? 'Start: Night 1'
     : run.phase === 'done' ? 'New run: Night 1'
     : `Continue: ${nextStepName()}`) + ' <kbd>Enter</kbd>';
@@ -38,14 +37,44 @@ function renderTitle() {
   // The difficulty (salvage.js): changes the levels on the story's nights, and the salvage quota.
   $('diffPicker').innerHTML = '<span class="lab dim">Difficulty</span>' + DIFFICULTIES.map(d =>
     `<button type="button" data-diff="${d.id}"${d === difficulty ? ' class="picked" aria-pressed="true"' : ''}>${d.name} · quota ${d.quota}</button>`).join('');
-  // After Night 5 the custom night opens (on request: it's "for after you beat the game").
-  $('btnPlay').disabled = !done;
-  $('btnPlay').textContent = done ? 'Custom night' : 'Custom night · beat Night 5';
-  // How the run is going.
+  // Once a whole run is finished, the custom night opens (on request: it's "for after you beat the game";
+  // 2026-12-14, "open it after one full run"). Finishing a run is what beats Night 5, so anyone who had it
+  // open before still has it.
+  const open = customOpen();
+  $('btnPlay').disabled = !open;
+  $('btnPlay').textContent = open ? 'Custom night' : 'Custom night · finish a run';
+  // How the run is going, and the New run button (only while a run is under way).
   $('salvageNote').hidden = !run;
   if (run) $('salvageNote').textContent = run.phase === 'done'
     ? `Weeks survived: ${runsDone}. Start another run any time.`
-    : `This run: Night ${Math.min(run.night, NIGHTS.length)}, ${run.at} of ${LOCATIONS.length} locations salvaged, ${run.salvaged.length} animatronics, $${run.money}.`;
+    : `This run: Night ${Math.min(run.night, NIGHTS.length)}, ${run.at} of ${RUN_LOCATIONS} locations salvaged, ${run.salvaged.length} animatronics, $${run.money}.`;
+  $('btnNewRun').hidden = !run || run.phase === 'done' || (run.night === 1 && run.at === 0);
+}
+// Is the custom night open? After a whole run (runsDone, salvage.js), or Night 5 beaten (the same thing,
+// for saves from before runs were counted).
+const customOpen = () => runsDone > 0 || storyNight > NIGHTS.length;
+
+// ---------- New run ----------
+// On request (2026-12-14, "the ability to restart a run without resetting the game"): starts the run over
+// from Night 1, with a fresh pick of locations. Only the run (its night, salvages, money and upgrades) is
+// replaced; the story progress, replays, the custom night, ✓s, unlocks and the kill tally all stay. Like
+// Reset progress, it needs a second click within a few seconds.
+let newRunArmed = 0;
+function newRunClick() {
+  const b = $('btnNewRun');
+  if (!newRunArmed || performance.now() - newRunArmed > 4000) {
+    newRunArmed = performance.now();
+    b.textContent = 'Click again to start the run over from Night 1';
+    b.classList.add('danger');
+    setTimeout(() => { if (newRunArmed && performance.now() - newRunArmed > 4000) { newRunArmed = 0; b.textContent = 'New run'; b.classList.remove('danger'); } }, 4100);
+    return;
+  }
+  newRunArmed = 0;
+  b.textContent = 'New run';
+  b.classList.remove('danger');
+  newRun();
+  sfx.click();
+  renderTitle();
 }
 // The title's big button: carry on with the run (salvage.js).
 const titleContinue = () => continueRun();

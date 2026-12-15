@@ -8,14 +8,16 @@
    at first they all came after Night 5):
 
      Night 1 -> a location -> Night 2 -> a location -> Night 3
-             -> a location -> Night 4 -> Night 5 -> the end (for now)
+             -> a location -> Night 4 -> a location -> Night 5 -> the end
+
+   There are six locations (three more on 2026-12-14); each run visits
+   RUN_LOCATIONS (4) of them, picked at random, so Night 5 gets one too.
 
    At a location you walk around in first person with a flashlight and salvage the
    difficulty's quota of animatronics, no more and no less (Easy 1,
    Normal 2, Hard 3: the owner's numbers). Everyone you salvage joins every night after.
    Each one is paid for the moment you salvage it, and the money buys
-   upgrades in the Mendo shop. The three locations come in
-   a random order.
+   upgrades in the Mendo shop.
 
    The run is saved in the browser (store key 'salvage'), so you can stop
    and carry on later. Dying on a night just means trying it again; you
@@ -38,8 +40,8 @@ const scaleLevel = level => level ? clampLevel(Math.max(1, Math.round(level * di
 // ---------- the run ----------
 // run = {
 //   night     the next story night to play on this run (1 to 5; 6 once Night 5 is beaten)
-//   order     the three location ids, shuffled when the run starts
-//   at        how many locations are done (0 to 3); the next one is order[at]
+//   order     every location id, shuffled when the run starts (the run visits the first RUN_LOCATIONS)
+//   at        how many locations are done (0 to 4); the next one is order[at]
 //   phase     'night' (play `night` next), 'walk' (at the location) or 'done'
 //   salvaged  ids of everyone salvaged on this run, in order
 //   fresh     the ones from the last location (they count toward the quota there)
@@ -51,9 +53,11 @@ const scaleLevel = level => level ? clampLevel(Math.max(1, Math.round(level * di
 // A brand-new run: Night 1 next, a fresh shuffle of the locations.
 const newRunState = () => ({ night: 1, order: LOCATIONS.map(l => l.id).sort(() => Math.random() - 0.5), at: 0,
   phase: 'night', salvaged: [], fresh: [], owed: [], money: 0, upgrades: [], walk: null });
-// Does run r visit a location before its next night? Before Nights 2, 3 and 4, while there are
-// locations left (Night 1 comes first, and there's none between Night 4 and Night 5).
-const locationBefore = r => r.at < LOCATIONS.length && r.night >= 2 && r.night <= 4;
+// Does run r visit a location before its next night? Before Nights 2, 3, 4 and 5, while it has
+// locations left (Night 1 comes first). Until 2026-12-14 there were only three locations, so there was
+// none between Night 4 and Night 5.
+const locationBefore = r => r.at < RUN_LOCATIONS && r.night >= 2 && r.night <= 5;
+const OLD_LOCATION_COUNT = 3;   // how many locations there were before 2026-12-14 (for converting old saves)
 // (These two come first because loadRun, just below, uses them straight away.)
 let run = loadRun();
 function loadRun() {
@@ -74,7 +78,7 @@ function loadRun() {
     // A run saved before the locations moved between the nights (they all came after Night 5): it
     // keeps everything it salvaged, its money and upgrades, and carries on in the new order. Location
     // k now comes before Night k + 2, so a run at location k goes on from there.
-    if (loaded.phase === 'done' || loaded.at >= LOCATIONS.length) { loaded.night = NIGHTS.length + 1; loaded.phase = 'done'; }
+    if (loaded.phase === 'done' || loaded.at >= OLD_LOCATION_COUNT) { loaded.night = NIGHTS.length + 1; loaded.phase = 'done'; }
     else {
       loaded.night = loaded.at + 2;
       // Back then `at` only moved on after the night; now it moves on when you leave the location.
@@ -88,6 +92,14 @@ function loadRun() {
   // 2026-12-03). A run saved before that hasn't been paid for its last location yet, so it's owed
   // that money, and the next night it wins pays it, as promised back then.
   if (!Array.isArray(r.owed)) loaded.owed = [...loaded.fresh];
+  // A run from before the second three locations (2026-12-14) only has the first three in its order:
+  // the new ones are added after them, shuffled. Such a run waiting to play Night 5 had no location left
+  // before it back then; now there's one, so it goes there first (and keeps everything else).
+  const missing = LOCATIONS.map(l => l.id).filter(id => !loaded.order.includes(id)).sort(() => Math.random() - 0.5);
+  if (missing.length) {
+    loaded.order = [...loaded.order, ...missing];
+    if (loaded.phase === 'night' && loaded.night === 5 && loaded.at === OLD_LOCATION_COUNT) loaded.phase = 'walk';
+  }
   return loaded;
 }
 const saveRun = () => store.set('salvage', run);

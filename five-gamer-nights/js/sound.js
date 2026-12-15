@@ -216,6 +216,20 @@ const sfx = (() => {
     };
     return lastVoice;
   }
+  // Read `text` out loud with the computer's built-in text-to-speech (speechSynthesis, part of the
+  // browser, no files needed). It doesn't go through the volume knob above, so it checks the mute itself
+  // and stays quiet. Returns a handle like voice()'s (its length is a guess: about 0.4 s a word), or null
+  // if the browser can't speak or the sound is off.
+  function speak(text) {
+    if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
+    const line = new SpeechSynthesisUtterance(text);
+    line.volume = 0.5;   // voices on the quiet side, like the recordings
+    speechSynthesis.cancel();   // never two lines at once
+    speechSynthesis.speak(line);
+    return { length: 1 + text.split(' ').length * 0.4, stop() { speechSynthesis.cancel(); } };
+  }
+  // Stop any text-to-speech line that's being read out.
+  const hushSpeech = () => { if (window.speechSynthesis) speechSynthesis.cancel(); };
   // How long recording `name` plays for, in seconds, in a given style (0 if it isn't unpacked yet).
   const voiceLength = (name, style = {}) => voices[name] ? voices[name].duration / ({ ...VOICE_FX, ...style }).pitch : 0;
 
@@ -231,15 +245,17 @@ const sfx = (() => {
       voicesOn = !voicesOn;
       store.set('voices', voicesOn);
       if (!voicesOn && lastVoice) { lastVoice.stop(); lastVoice = null; }   // hush one that's talking now
+      if (voicesOn) hushSpeech();   // and the text-to-speech Cupcake.toy uses while voices are off
     },
     // Put the audio engine to sleep while the page is hidden (another tab or window is in front),
     // and wake it when you come back. A sleeping engine uses no computer power.
-    sleep() { if (ctx && ctx.state === 'running') ctx.suspend(); },
+    sleep() { if (ctx && ctx.state === 'running') ctx.suspend(); hushSpeech(); },
     wake() { if (ctx && ctx.state === 'suspended') ctx.resume(); },
     toggleMute() {
       muted = !muted;
       store.set('muted', muted);
       if (master) master.gain.value = muted ? 0 : VOL;
+      if (muted) hushSpeech();
     },
 
     // One of character `id`'s death lines (recordings named like fre_kill1, fre_kill2...), picked at
@@ -451,11 +467,47 @@ const sfx = (() => {
 
     // ----- Cupcake.toy -----
     // One of Cupcake.toy's voice clips (the owner's recordings cpt_1, cpt_2...), picked at random.
-    // Returns its handle (with .length in seconds) or null if none are ready.
+    // With voices switched off he talks with the computer's own text-to-speech voice instead (TTS: the
+    // browser reads a line from CUPCAKE_LINES in data.js out loud). Returns a handle with .length in
+    // seconds, or null if he can't talk right now.
     cupcakeTalk() {
       const clips = voiceNames().filter(n => n.startsWith('cpt_'));
-      return clips.length ? voice(pick(clips), { style: VOICE_STYLE.cpt }) : null;
+      if (voicesOn) return clips.length ? voice(pick(clips), { style: VOICE_STYLE.cpt }) : null;
+      return speak(pick(CUPCAKE_LINES));
     },
+
+    // ----- the second three locations (2026-12-14, threats2.js) -----
+    // A short jumpscare that doesn't end the night: a sharp sting, quieter and shorter than scream().
+    jolt() { noise(0.35, { vol: 0.55, freq: 2500, type: 'highpass' }); tone(220, 0.35, { type: 'sawtooth', vol: 0.25, slide: 300 }); },
+    // One running footstep (Foxy and Phantom Foxy), from `side`; `vol` from 0 to 1 gets louder as they near.
+    runStep(side, vol = 1) { noise(0.06, { vol: 0.1 + vol * 0.3, freq: 700, pan: panOf(side) * (0.4 + vol * 0.6) }); },
+    // Candy's countdown hit 0 and you were ready: a little robot meow.
+    meow() { tone(700, 0.12, { type: 'triangle', vol: 0.12, slide: 300 }); tone(1000, 0.2, { type: 'triangle', vol: 0.1, slide: -400, delay: 0.12 }); },
+    // Cindy's footsteps: "decently loud", heavier and louder each step, from her side.
+    stomp(side, step = 1) { const pan = panOf(side) * (0.5 + step * 0.15); tone(60, 0.3, { type: 'sine', vol: 0.25 + step * 0.1, pan }); noise(0.15, { vol: 0.2 + step * 0.08, freq: 400, pan }); },
+    // Washing Blank: a quick scrub.
+    scrub() { noise(0.15, { vol: 0.08, freq: 3000, type: 'highpass' }); },
+    // The Rat: a sharp squeak.
+    squeak() { tone(2400, 0.08, { type: 'square', vol: 0.06, slide: 600 }); tone(2600, 0.06, { type: 'square', vol: 0.05, delay: 0.1 }); },
+    // Chester: a banjo twang, louder the closer he is (`near` from 0 to 1).
+    banjo(near = 0.5) { for (const [f, d] of [[392, 0], [494, 0.08], [587, 0.16]]) tone(f, 0.25, { type: 'triangle', vol: 0.05 + near * 0.1, delay: d, pan: 0.3 + near * 0.5 }); },
+    // The Penguin's warning: a little "squawk" that you're about to overdo it.
+    penguin() { tone(900, 0.08, { type: 'square', vol: 0.08, slide: -300 }); tone(900, 0.08, { type: 'square', vol: 0.08, slide: -300, delay: 0.14 }); },
+    // Glamrock Freddy plugging in to charge, then the hum while he charges.
+    charge() { tone(80, 0.6, { type: 'sawtooth', vol: 0.12, slide: 200 }); tone(1200, 0.2, { type: 'square', vol: 0.04, delay: 0.5 }); },
+    chargeHum() { tone(120, 0.8, { type: 'sawtooth', vol: 0.05 }); },
+    // Monty tapping on the window glass.
+    glassTap() { for (let i = 0; i < 3; i++) tone(2000 + i * 100, 0.05, { type: 'sine', vol: 0.15, delay: i * 0.18, pan: -0.6 }); },
+    // Glamrock Chica on the move, and a pizza being put down.
+    cluck() { tone(600, 0.07, { type: 'square', vol: 0.06, slide: 200 }); tone(500, 0.07, { type: 'square', vol: 0.05, delay: 0.1 }); },
+    pizza() { tone(660, 0.1, { type: 'triangle', vol: 0.1 }); tone(880, 0.15, { type: 'triangle', vol: 0.1, delay: 0.1 }); },
+    // Roxy moving closer: a guitar power chord, louder the closer she is.
+    riff(near = 0.5) { for (const f of [110, 165, 220]) tone(f, 0.5, { type: 'sawtooth', vol: 0.04 + near * 0.06 }); },
+    // Moon coming a step closer (a few notes of a lullaby, lower each step), and being sent back.
+    lullaby(stage = 1) { [523, 440, 392].forEach((f, i) => tone(f / (1 + stage * 0.12), 0.3, { type: 'sine', vol: 0.06 + stage * 0.03, delay: i * 0.3 })); },
+    sunBack() { tone(523, 0.12, { type: 'triangle', vol: 0.1 }); tone(784, 0.2, { type: 'triangle', vol: 0.1, delay: 0.12 }); },
+    // Security switching your camera: a digital glitch.
+    glitch() { for (let i = 0; i < 4; i++) tone(200 + Math.random() * 1800, 0.04, { type: 'square', vol: 0.05, delay: i * 0.05 }); },
 
     // ----- big moments -----
     powerDown() { tone(440, 1.8, { type: 'sawtooth', vol: 0.14, slide: -400 }); },

@@ -111,9 +111,9 @@ const aim = { where: null, r: 0, c: 0, x: 0, y: 0 };
 
 // Is there power to use things right now? Not after a power-out.
 const powered = () => !G.powerOut;
-// Is the flashlight on? It needs power, and BB may have run off with it (G.flashGoneUntil, threats.js).
-// It works on the office AND the cameras.
-const flashOn = () => (flashKey || flashMouse || flashButton) && powered() && G.t >= G.flashGoneUntil;
+// Is the flashlight on? It needs power, BB may have run off with it (G.flashGoneUntil, threats.js), and
+// the Penguin may have switched it off for a bit (locked, threats2.js). It works on the office AND the cameras.
+const flashOn = () => (flashKey || flashMouse || flashButton) && powered() && G.t >= G.flashGoneUntil && !locked('flash');
 // Is the light's oval around the pointer on row r, column c? (dx / BEAM_COLS)² + (dy / BEAM_ROWS)² <= 1
 // is the maths for "inside that oval".
 const inBeam = (r, c) => {
@@ -167,7 +167,7 @@ function newGame() {
       deadline: 0, holdT: 0, knockT: 0 },
     chi: { level: levelOf(CHICA), route: chicaRoute(), step: 0, timer: CHICA_INTERVAL * rand(0.7, 1.3), deadline: 0 },
     // Foxy: 'cove' (stage 0 curtain shut, 1 peeking, 2 half out) or 'run' (on his way to the left door).
-    fox: { level: levelOf(FOXY), phase: 'cove', stage: 0, timer: FOXY_INTERVAL * rand(0.7, 1.3), runT: 0, flashT: 0 },
+    fox: { level: levelOf(FOXY), phase: 'cove', stage: 0, timer: FOXY_INTERVAL * rand(0.7, 1.3), runT: 0, flashT: 0, stepT: 0 },
     // The Puppet's music box: how wound it is (percent), and the countdown once it's empty.
     pup: { level: levelOf(PUPPET), wind: 100, out: false, outTimer: 0, warnT: 0 },
     // How Freddy, Bonnie and Chica are posed on camera: { bon: { room: 'stage', i: 1 }, ... }.
@@ -244,9 +244,10 @@ function wakeUp(hour) {
   dirty = true;
 }
 
-// How many things are using power right now (0 to 6): the monitor, each closed door, the flashlight,
-// and the heater and the fan (tools.js). true counts as 1 and false as 0 when you add them up.
-const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn() + G.heater + G.fan;
+// How many things are using power right now: the monitor, each closed door, the flashlight, and the
+// heater and the fan (tools.js), plus GFD_UNITS more while Glamrock Freddy is charging (threats2.js).
+// true counts as 1 and false as 0 when you add them up.
+const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn() + G.heater + G.fan + (G.gfd && G.gfd.room ? GFD_UNITS : 0);
 
 function updatePower(dt) {
   // The Night mode upgrade (salvage.js) makes the monitor cheaper to run.
@@ -397,12 +398,19 @@ const updateChica = dt => updateWalker(G.chi, CHICA, CHICA_INTERVAL, 160, dt);
 // steady light, so from half out it takes two pushes to get him behind the curtain. He can't step
 // forward while the light is on him. After his last stage he runs to the left door: if it's shut, he
 // bangs on it and that costs power; if not, he gets you.
+// On request (2026-12-14), he's seen RUSHING in the left doorway for the last part of his run, and the
+// running sound lasts the whole run: when it stops, he's there. (It used to be one burst of steps.)
 const foxyLit = () => onCam('cove') && flashOn() && aim.where === 'feed';
+const foxyRushing = () => G.fox.level > 0 && G.fox.phase === 'run' && G.fox.runT < FOXY_RUN / 3;
 function updateFoxy(dt) {
   const X = G.fox;
   if (X.level === 0) return;
   if (X.phase === 'run') {
     X.runT -= dt;
+    // His footsteps, a step every 0.28 s, louder as he gets closer.
+    X.stepT -= dt;
+    if (X.runT > 0 && X.stepT <= 0) { sfx.runStep('L', 0.4 + 0.6 * (1 - X.runT / FOXY_RUN)); X.stepT = 0.28; }
+    if (foxyRushing()) dirty = true;
     if (X.runT > 0) return;
     if (!G.doors.L) { lose(FOXY, 'L'); return; }
     sfx.bang();
@@ -438,7 +446,7 @@ function updateFoxy(dt) {
   if (X.stage >= FOXY_STAGES) {
     X.phase = 'run';
     X.runT = FOXY_RUN;
-    sfx.run();
+    X.stepT = 0;   // the running starts right away
   }
   dirty = true;
 }
@@ -509,7 +517,7 @@ const ready = () => G && !G.over && !G.paused;
 
 function toggleDoor(side) {
   if (!ready()) return;
-  if (!powered()) { sfx.deny(); return; }
+  if (!powered() || locked(side)) { sfx.deny(); return; }   // locked: jammed by JJ or the Penguin (threats2.js)
   G.doors[side] = !G.doors[side];   // flip: open becomes closed, closed becomes open
   sfx.door(side);
   dirty = true;
@@ -518,7 +526,8 @@ function toggleDoor(side) {
 // Raise or lower the monitor.
 function toggleCam() {
   if (!ready()) return;
-  if (!powered() || G.mask) { sfx.deny(); return; }   // no monitor without power, or with the mask on
+  // No monitor without power, or with the mask on, or while it's knocked out (locked, threats2.js).
+  if (!powered() || G.mask || (!G.cam && locked('cam'))) { sfx.deny(); return; }
   G.cam = !G.cam;
   sfx.cam();
   if (G.cam) camStatic(0.2);
@@ -529,7 +538,7 @@ function toggleCam() {
 // Jump to a camera (raising the monitor first if needed).
 function setCam(room) {
   if (!ready()) return;
-  if (!powered() || G.mask) { sfx.deny(); return; }
+  if (!powered() || G.mask || locked('cam')) { sfx.deny(); return; }
   G.cam = true;
   G.camRoom = room;
   G.tab = 'cams';   // picking a camera always shows the CAMS tab (tools.js)
@@ -542,7 +551,7 @@ function setCam(room) {
 // monitor can't be raised. It needs no power.
 function toggleMask() {
   if (!ready()) return;
-  if (G.cam) { sfx.deny(); return; }
+  if (G.cam || (!G.mask && locked('mask'))) { sfx.deny(); return; }
   G.mask = !G.mask;
   sfx.mask(G.mask);
   dirty = true;
