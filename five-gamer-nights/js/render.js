@@ -41,12 +41,10 @@ function renderGame(now) {
   setHtml($('caption'), cap ? `<b class="c-${cap.id}">${cap.name}:</b> "${Array.from(cap.text).map(esc).join('')}"` : '');
   $('snap').hidden = G.t >= G.snapUntil;
   $('snap').textContent = `SNAP! The beartrap caught ${G.snapWho}!`;
-  // Lolbit over part of the view (threats.js): it blocks clicks under it.
+  // Lolbit over the whole view (threats.js, style.css): it hides everything and blocks clicks under it.
   const L = G.lol;
   $('lolbit').hidden = !L.up || G.powerOut;
   if (L.up) {
-    $('lolbit').style.left = L.x + '%';
-    $('lolbit').style.top = L.y + '%';
     setHtml($('lolArt'), toHtml(spriteGrid(SPRITES.lol.box, 'c-lol')));
     $('lolTyped').textContent = 'typed: ' + (L.typed || '_').toUpperCase();
   }
