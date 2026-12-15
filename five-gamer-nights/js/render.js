@@ -361,7 +361,7 @@ function drawSalvageCams2(g, room) {
   if (R.level > 0 && rxyRoom(R) === room) place(SPRITES.rxy.cam, 'c-rxy', 23, -6);
   // Moon down a hall: far, halfway, then close.
   const M = G.snm;
-  if (M.stage > 0 && M.side === room) inHall(g, room, 4 - M.stage, SPRITES.snm[['', 'far', 'mid', 'near'][M.stage]], 'c-snm' + (snmLit() ? ' shone' : ''), 6);
+  if (M.stage > 0 && M.stage <= SNM_STAGES && M.side === room) inHall(g, room, 4 - M.stage, SPRITES.snm[['', 'far', 'mid', 'near'][M.stage]], 'c-snm' + (snmLit() ? ' shone' : ''), 6);
   // The Rat, low down near the floor.
   if (G.rat.room === room) sprite(g, 9, 20, SPRITES.rat.cam, 'c-rat');
   // A slice of pizza someone just put here.

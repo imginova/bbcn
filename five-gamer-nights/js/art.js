@@ -144,19 +144,19 @@ const findAll = (lines, ch) => lines.flatMap((line, r) => Array.from(line).map((
 // screens. Written as normal strings, so a backslash is typed \\ (two of them make one).
 // An eyepatch or hook on a character's RIGHT side is on the LEFT as you look at them.
 const ICONS = {
-  fre: [' [_] ', '[o^o]', '|>=<|'],          // Freddy: a boxy head, black top hat and bow tie
-  bon: ['|\\ /|', '(o o)', '~>=<~'],         // Bonnie: long ears, a bow tie, and zany movement lines
-  chi: [' \\|/ ', '(o>o)', '|EAT|'],         // Chica: orange beak, her LET'S EAT bib
-  fox: ['/\\_/\\', '(# o)', 'J\\vv/'],       // Foxy: eyepatch, gold teeth, hook
-  pup: ['.---.', '(o o)', '(@v@)'],          // the Puppet: white mask, red cheeks and lips
+  fre: ['n[_]n', '[o^o]', '[>o<]'],          // Freddy: ears and a little top hat, nose, black bow tie
+  bon: ['|| ||', '(o o)', '~>=<~'],          // Bonnie: long upright ears, red bow tie, zany movement lines
+  chi: [' \\|/ ', '(o>o)', '|EAT|'],         // Chica: head tuft, orange beak, her LET'S EAT bib
+  fox: ['/\\_/\\', '(# o)', 'J\\vv/'],       // Foxy: pointed ears, eyepatch, sharp teeth, hook
+  pup: ['.---.', '(o o)', '@\\_/@'],         // the Puppet: white mask, black eyes, red cheeks and lips
 };
 // Accent masks for the icons (see "accent colors" above).
 const ICON_ACCENTS = {
-  fre: [' xxx', ' b b', ' xxx'],          // Freddy: black hat and bow tie, blue eyes
-  bon: ['', ' r r', ' xxx'],              // Bonnie: red eyes, black bow tie
-  chi: ['', ' vov'],                      // Chica: violet eyes, orange beak
-  fox: ['', ' x y', '  kk'],              // Foxy: black eyepatch, yellow eye, gold teeth
-  pup: ['', '', ' rrr'],                  // the Puppet: red cheeks and lips
+  fre: [' xxx', ' bxb', ' xxx'],          // Freddy: black hat, nose and bow tie, blue eyes
+  bon: ['', ' r r', ' rrr'],              // Bonnie: red eyes, red bow tie
+  chi: ['', ' vov', ' www'],              // Chica: violet eyes, orange beak, white bib
+  fox: ['', ' x y', 'G ww'],              // Foxy: black eyepatch, yellow eye, grey hook, white teeth
+  pup: ['', ' x x', 'rrrrr'],             // the Puppet: black eyes, red cheeks and lips
 };
 // One line of text as HTML, with the characters its accent mask marks wrapped in their color.
 const accentText = (line, mask = '') => Array.from(line).map((ch, k) =>
@@ -328,76 +328,81 @@ const PUPPET_SPOT = [1, 22];
 // The accent colors are added after each drawing with tint() and region().
 const SPRITES = {
   fre: {
-    // Boxy and tall, built out of [ ] blocks: top hat, round ears, muzzle, bow tie, microphone.
+    // Freddy Fazbear as he looks in FNAF 1: boxy and tall, built out of [ ] blocks. A small black top
+    // hat, round ears on the corners of his head, black eyebrows (the - marks), blue eyes, a black nose,
+    // a muzzle full of teeth, a black bow tie, a lighter belly patch and his microphone (Q).
     cam: art(String.raw`
       ___
     _|___|_
-  n[_______]n
+  n[_-___-_]n
    [ O   O ]
    [  (_)  ]
    [ |vvv| ]
    '-.>o<.-'
-   /[  o  ]\
-  Q [  o  ] |
-    [_____]
+   /[ .-. ]\
+  Q [ | | ] |
+    [_'-'_]
     [_] [_]`),
     door: art(String.raw`
     ___
   _|___|_
- n[     ]n
+ n[-___-]n
   [O   O]
   [ (_) ]
   [|vvv|]
-  '>-o-<'
- /[  o  ]\
- |[  o  ]|
- Q[_____]|
-  [  |  ]
+  '->o<-'
+ /[ .-. ]\
+ |[ | | ]|
+ Q[ '-' ]|
   [__|__]
+  [  |  ]
   [_] [_]`),
     // In your office, looming over the desk. Unlit he's only a dark shape with glowing eyes;
-    // the flashlight shows all of him (render.js).
+    // the flashlight shows all of him (render.js): ears up on his head, the hat, brows, muzzle and teeth.
     office: art(String.raw`
-        _____
-       |     |
-     __|_____|__
- .-.[           ].-.
-( ()[   O   O   ]() )
- '-'[    (_)    ]'-'
+         ___
+  .-.   |   |   .-.
+ ( o )__|___|__( o )
+  '-[  --   --  ]-'
+    [   O   O   ]
+    [   .(_).   ]
     [  .-----.  ]
     [  |vvvvv|  ]
-    [  '-----'  ]
+    [  '^^^^^'  ]
    /[____>o<____]\
-  / |     o     | \
- Q  |_____o_____|  \ `),
+  / |   (   )   | \
+ Q  |___(___)___|  \ `),
+    // His jumpscare: the head right in your face, jaw dropped open, top and bottom teeth showing.
     scare: art(String.raw`
-              _________
-             |         |
-             |         |
-          ___|_________|___
-   .--.  [                 ]  .--.
-  ( () )_[                 ]_( () )
-   '--'  [   .--.   .--.   ]  '--'
-         [   ( O)   (O )   ]
-         [   '--'   '--'   ]
-         [      (___)      ]
+                _____
+   .--.        |     |        .--.
+  ( () )_[_____|_____|_____]_( () )
+   '--'  [                 ]  '--'
+         [  ____     ____  ]
+         [  .--.     .--.  ]
+         [  ( O)     (O )  ]
+         [  '--'     '--'  ]
+         [      .(_).      ]
          [ .-------------. ]
          [ |V V V V V V V| ]
+         [ |             | ]
          [ |             | ]
          [ |^ ^ ^ ^ ^ ^ ^| ]
          [ '-------------' ]
          [______>=o=<______]`),
   },
   bon: {
-    // A little lanky, tall ears, his guitar, and ~ movement lines to make him zany.
+    // Bonnie, FNAF 1's purple rabbit: a little lanky, long ears standing straight up, red eyes, a
+    // muzzle with two buck teeth (ww) over a grin full of teeth, a red bow tie and his red guitar.
+    // The ~ movement lines make him look zany.
     cam: art(String.raw`
     .-.  .-.
     | |  | |
     | |  | |
    .' '--' '.
  ~ | O    O | ~
-   |  .ww.  |
-   '.______.'
+   | .-ww-. |
+   '.\vvvv/.'
   ~  _>=<_   ~
     /|    |\
    ' [#]=====>
@@ -408,14 +413,15 @@ const SPRITES = {
  | |  | |
 .' '--' '.
 | O    O |
-|  .ww.  |
-'.______.'
+| .-ww-. |
+'.\vvvv/.'
 ~ _>=<_ ~
  /|    |\
 / [#]===>
   |    |
  ~|    |~
  _|    |_`),
+    // His jumpscare: the buck teeth ([_|_]) and his jaw hanging open.
     scare: art(String.raw`
   ~     .-.       .-.     ~
        |   |     |   |
@@ -426,8 +432,8 @@ const SPRITES = {
   ~  /                 \  ~
     |    (O)     (O)    |
     |                   |
- ~  |      .-----.      |  ~
-    |     |VVVVVVV|     |
+ ~  |    .--[_|_]--.    |  ~
+    |    \VVVVVVVVV/    |
      \    |       |    /
       \   |^^^^^^^|   /
   ~    '. '-------' .'    ~
@@ -435,38 +441,40 @@ const SPRITES = {
            >==o==<    [#]=====>`),
   },
   chi: {
-    // Big and round, her bib running down into an apron, and her cupcake staring at nothing.
+    // Chica, FNAF 1's yellow chicken: big and round, a little tuft on her head (\|/), purple eyes, an
+    // open orange beak with teeth in it, and her LET'S EAT!!! bib running down into an apron. She holds
+    // Mr. Cupcake: pink, with a candle on top (i) and a face staring at nothing (._.).
     cam: art(String.raw`
-      \ | /
-    .-------.
-   /  O   O  \
-  |   /vvv\   |
-  |   \^^^/   |
-   \_________/
-  .-'-------'-.
- /  |LET'S|   \  ,^,
- |  | EAT |   | (._.)
-  \_|_____|___/ \===/
-    |__|  |__|`),
+      \|/
+   .-------.
+  /  O   O  \
+ |   /vvv\   |
+ |   \^^^/   |
+  \_________/
+ .-'-------'-.
+/  | LET'S |  \  _i_
+|  | EAT!! |  | (._.)
+ \_|_______|_/  \===/
+   |__|  |__|`),
     // In a doorway (either one: she sometimes fakes you out), cupcake held out in front.
     door: art(String.raw`
-  \ | /
+   \|/
  .-----.
 / O   O \
-|  /vv\ |
-|  \^^/ |
+| /vvv\ |
+| \^^^/ |
  \_____/
 .-------.
 ||LET'S||
-|| EAT ||
+||EAT!!||
 ||_____||
-'-.,^,.-'
+'-._i_.-'
   (._.)
   \===/`),
     scare: art(String.raw`
             \  |  /
            .-------.
-       .--'         '--.
+       .--' __   __ '--.
       /   (O)     (O)   \
      |                   |
      |     .-------.     |
@@ -476,106 +484,111 @@ const SPRITES = {
       \    '-------'    /
        '-.___________.-'
      .-------------------.
-     |   LET'S  EAT!!!   |      ,^,
+     |   LET'S  EAT!!!   |      _i_
      |                   |     (._.)
      '-------------------'     \===/`),
   },
-  // Foxy: eyepatch over his right eye, a hook on his right hand, a long jaw full of teeth.
+  // Foxy, FNAF 1's pirate fox: tall pointed ears, an eyepatch (#) over his right eye, a yellow eye, a
+  // long jaw full of sharp teeth, a hook (J) on his right hand. His suit is torn (\/ marks), showing
+  // the metal skeleton underneath on his chest, his left hand (E) and his legs, under brown shorts.
   // His Pirate Cove and running poses are further down.
   fox: {
     scare: art(String.raw`
-     /\                     /\
-    /  \                   /  \
-   /    \_________________/    \
-   |                            |
-   |  (#####)        ( o )      |
-   |     \                      |
-   |      '.________________    |
-   |      |V V V V V V V V V\   |
-   |      |                  >  |
-   |      |^ ^ ^ ^ ^ ^ ^ ^ ^/   |
-    \     '-----------------'  /
-     '-.____________________.-'
+    /\                       /\
+   /  \                     /  \
+  / /\ \___________________/ /\ \
+  |    \___             ___/    |
+  |   (#####)          ( o )    |
+  |       \     (_)     /       |
+  |      .-'-----------'-.      |
+  |      |VVVVVVVVVVVVVVV|      |
+  |      |               |      |
+  |      |^^^^^^^^^^^^^^^|      |
+   \      '-._________.-'      /
+    '-._____________________.-'
  J___/`),
   },
-  // The Puppet: a white mask with black eyes, purple tear lines, red cheeks and lips, and a long thin body.
+  // The Puppet: a white mask with black eye holes (tiny white pupils), purple tear lines running down
+  // from them, red circle cheeks and red lips, on a thin black body with white stripes on its arms
+  // and long fingers.
   pup: {
+    // Its face on your office monitor, in one line: red cheeks, black eyes, a red smile.
     peek: art(String.raw`
-( @  @ )`),
+(@o__o@)`),
     // Rising out of the music box on CAM 7.
     rise: art(String.raw`
     .-------.
-   /  O   O  \
+   / (O) (O) \
   |   |   |   |
   | (@)   (@) |
-   \   (=)   /
+   \   \_/   /
     '-------'
-   _/|||||||\_
- _/  |||||||  \_`),
+   _.-'| |'-._
+ _/=/  | |  \=\_`),
     scare: art(String.raw`
           .-----------.
         .'             '.
-       /   .---.  .---.  \
-      |   (  O  )(  O  )  |
-      |    '---'  '---'   |
-      |     | |    | |    |
-      |     | |    | |    |
-      |  (@@@)      (@@@) |
-      |       .----.      |
-      |      ( oooo )     |
-       \      '----'     /
+       /  .---.   .---.  \
+      |   ( O )   ( O )   |
+      |   '---'   '---'   |
+      |    | |     | |    |
+      |(@) | |     | | (@)|
+      |     v       v     |
+      |      .-~~~-.      |
+      |      '-___-'      |
+       \                 /
         '.             .'
           '-----------'
-         /|||  ||||  |||\ `),
+       //=/=/  | |  \=\=\\ `),
   },
 };
-// Foxy in Pirate Cove: peeking through the curtain (his good eye), then half out.
+// Foxy in Pirate Cove: peeking through the curtain (his good eye and the end of his jaw), then half out.
 SPRITES.fox.peek = art(String.raw`
   /\
- /  \_
+ /  \__
 | (o) \__
-|   ,VVV/
- \_____/
+|  \VVVV>
+ \__\^^^/
   J`);
 SPRITES.fox.half = art(String.raw`
   /\        /\
  /  \______/  \
 | (##)    ( o) |
-|      \       |
-|   .--------. |
- \  |VVVVVVVV> |
-  \ '--------'/
- .-'--------'-.
-J  | |    | |  \
-   |_|    |_|`);
+|     \(_)/    |
+|  .---------. |
+|  |VVVVVVVVV> |
+ \ |^^^^^^^^^/ /
+ .-'---------'-.
+J  |  \/  \/ | \
+   |__/\/\___|`);
 // Foxy running down the West Hall: far away (just his head), halfway, and right outside your door.
 SPRITES.fox.far = art(String.raw`
 /\_/\
 (# o)`);
 SPRITES.fox.run = art(String.raw`
-  /\_/\
- (#  o )__
-  \ VVVV  >
-   '-----'
-  /|    |\
- J |    | \
-   |____|
-   /    \
-  /      \ `);
+  /\___/\
+ (#   o )_
+  \ VVVVV>
+   \^^^^/
+  /|\/\/|\
+ J |    | E
+   [_/\_]
+   //  \\
+  //    \\ `);
 SPRITES.fox.near = art(String.raw`
      /\       /\
     /  \_____/  \
    | (##)   ( o) |
-   |     \       |
-   |  .--------. |
-   |  |VVVVVVVV> |
-   |  |^^^^^^^^> |
-    \ '--------' /
-  .--\__________/--.
- J   |          |   \
-     |   |  |   |
-     |___|  |___|
-     /_/      \_\ `);
+   |    \(_)/    |
+   |  .-------.  |
+   |  |VVVVVVV>  |
+   |  |       |  |
+    \ |^^^^^^^/ /
+  .--\'-------'/--.
+ J   | \/   \/ |  \
+     |_/\___/\_|   \
+     [__]   [__]    E
+      ||     ||`);
 
 // ---------- camera poses ----------
 // The extra ways Freddy, Bonnie and Chica can show up on the cameras (on request, 2026-12-02: "a little
@@ -583,23 +596,23 @@ SPRITES.fox.near = art(String.raw`
 // there"). POSES (below the colors) says which room each one belongs to.
 // Freddy, right up against the camera lens: his face fills the corner of the picture.
 SPRITES.fre.stare = art(String.raw`
-           _________
-          |         |
-       ___|_________|___
- .--. [                 ] .--.
-( () )[   .--.   .--.   ]( () )
- '--' [   ( O)   (O )   ] '--'
-      [   '--'   '--'   ]
-      [      (___)      ]
-      [  |vvvvvvvvvvv|  ]
-      [  '-----------'  ]`);
+             _____
+ .--.       |     |       .--.
+( () )[_____|_____|_____]( () )
+ '--' [  ____     ____  ] '--'
+      [  .--.     .--.  ]
+      [  ( O)     (O )  ]
+      [  '--'     '--'  ]
+      [      .(_).      ]
+      [ |vvvvvvvvvvvvv| ]
+      [ '-------------' ]`);
 // Freddy far away, standing in the dark doorway at the end of a hall: a dark shape with glowing eyes.
 SPRITES.fre.far = art(String.raw`
   ___
- _|_|_
-n[o o]n
- [ ^ ]
- [___]
+n_|_|_n
+ [o o]
+ [_^_]
+ [>-<]
  |_ _|`);
 // Bonnie mid guitar solo: ears bent, legs apart, guitar across his body.
 SPRITES.bon.solo = art(String.raw`
@@ -607,8 +620,8 @@ SPRITES.bon.solo = art(String.raw`
       \ \/ /
      .'    '.
   ~  | O  O |  ~
-     | .ww. |
-   ~ '.____.'  ~
+     |.-ww-.|
+   ~ '\vvvv/'  ~
      _/>=<\_
     / |   | \
  [#]==|===|===>
@@ -620,8 +633,8 @@ SPRITES.bon.sit = art(String.raw`
     | |  | |
    .' '--' '.
  ~ | O    O | ~
-   |  .ww.  |
-   '.______.'
+   | .-ww-. |
+   '.\vvvv/.'
   ~ _/>=<\_ ~
  [#]========>
   (__/  \__)`);
@@ -634,15 +647,15 @@ SPRITES.bon.stare = art(String.raw`
   /             \
  |   (O)   (O)   |
  |               |
- |     .---.     |
- |    ( ww  )    |
+ |   .-[_|_]-.   |
+ |    \vvvvv/    |
   \    '---'    /
    '.         .'
  ~   '-._____.-'  ~
    ~  _>===<_  ~`);
 // Chica holding her cupcake up high, like a toast.
 SPRITES.chi.cheers = art(String.raw`
-  ,^,    \ | /
+  _i_     \|/
  (._.) .-------.
  \===//  O   O  \
     ||   /vvv\   |
@@ -650,12 +663,12 @@ SPRITES.chi.cheers = art(String.raw`
      \\_________/
       .-'-------'-.
      /  |LET'S|   \
-     |  | EAT |   |
+     |  |EAT!!|   |
       \_|_____|___/
         |__|  |__|`);
 // Chica with her cupcake sitting on her head, still staring at nothing.
 SPRITES.chi.hat = art(String.raw`
-      ,^,
+      _i_
      (._.)
      \===/
    .-------.
@@ -665,7 +678,7 @@ SPRITES.chi.hat = art(String.raw`
   \_________/
  .-'-------'-.
 /  |LET'S|   \
-|  | EAT |   |
+|  |EAT!!|   |
  \_|_____|___/
    |__|  |__|`);
 // Freddy at a party table, swapping his top hat for a party hat.
@@ -673,16 +686,16 @@ SPRITES.fre.party = art(String.raw`
        *
       /*\
      /*  \
-   n[_____]n
+   n[-___-]n
     [O   O]
     [ (_) ]
     [|vvv|]
-  .-'>-o-<'-.
+  .-'->o<-'-.
  =====[=]=====
   ||       ||`);
 // Chica at a table, a slice of pizza on its way into her beak.
 SPRITES.chi.eat = art(String.raw`
-      \ | /
+       \|/
     .-------.
    /  O   O  \  .
   |   /vvv\  <|\
@@ -694,59 +707,80 @@ SPRITES.chi.eat = art(String.raw`
  ||             ||`);
 // Chica after slipping on the wet floor: flat on her back, feet in the air, seeing stars.
 SPRITES.chi.slip = art(String.raw`
-   *  \ | /  *
+   *   \|/  *
     .-------.                ___  ___
    /  @   @  \.------------.|   ||   |
-  |   /vvv\   |  LET'S EAT  |   ||   |
+  |   /vvv\   | LET'S EAT!! |   ||   |
   |   \^^^/   |_____________|___||___|
    \_________/'-------------'`);
 
 // ---------- the accent colors ----------
 // The { } around this part keep the short names F, B, C, X and P inside it, so they can't clash with
 // names in the other scripts (they all share one global scope).
+// The numbers are [first row, last row] and [first column, last column], counted from 0 at the top
+// left of each drawing.
 {
 const F = SPRITES.fre, B = SPRITES.bon, C = SPRITES.chi, X = SPRITES.fox, P = SPRITES.pup;
-// Freddy: black top hat and bow tie, blue eyes, a grey microphone.
-region(tint(F.cam, 'O', 'b'), 0, 1, 'x'); region(F.cam, 6, 6, 'x', 6, 8); tint(F.cam, 'Q', 'G');
-region(tint(F.door, 'O', 'b'), 0, 1, 'x'); region(F.door, 6, 6, 'x', 3, 7); tint(F.door, 'Q', 'G');
-region(tint(F.office, 'O', 'b'), 0, 2, 'x'); region(F.office, 9, 9, 'x', 9, 11); tint(F.office, 'Q', 'G');
-region(tint(F.scare, 'O', 'b'), 0, 3, 'x'); region(F.scare, 15, 15, 'x', 16, 20); region(F.scare, 11, 13, 'w', 12, 24);
-region(tint(F.stare, 'O', 'b'), 0, 2, 'x');
+// Freddy: black top hat, eyebrows, nose and bow tie, blue eyes, white teeth, a gold (tan) belly patch
+// and a grey microphone.
+region(tint(F.cam, 'O', 'b'), 0, 1, 'x'); region(F.cam, 2, 2, 'x', 5, 5); region(F.cam, 2, 2, 'x', 9, 9);
+region(F.cam, 4, 4, 'x', 6, 8); region(F.cam, 5, 5, 'w', 6, 8); region(F.cam, 6, 6, 'x', 6, 8);
+region(F.cam, 7, 9, 'k', 6, 8); tint(F.cam, 'Q', 'G');
+region(tint(F.door, 'O', 'b'), 0, 1, 'x'); region(F.door, 2, 2, 'x', 3, 3); region(F.door, 2, 2, 'x', 7, 7);
+region(F.door, 4, 4, 'x', 4, 6); region(F.door, 5, 5, 'w', 4, 6); region(F.door, 6, 6, 'x', 4, 6);
+region(F.door, 7, 9, 'k', 4, 6); tint(F.door, 'Q', 'G');
+region(tint(F.office, 'O', 'b'), 0, 2, 'x', 6, 14); region(F.office, 3, 3, 'x', 5, 15); region(F.office, 5, 5, 'x', 9, 11);
+region(F.office, 6, 8, 'k', 7, 13); region(F.office, 7, 8, 'w', 8, 12); region(F.office, 9, 9, 'x', 9, 11);
+region(F.office, 10, 11, 'k', 8, 12); tint(F.office, 'Q', 'G');
+region(tint(F.scare, 'O', 'b'), 0, 2, 'x', 15, 21); region(F.scare, 4, 4, 'x', 10, 26); region(F.scare, 8, 8, 'x', 17, 19);
+region(F.scare, 10, 13, 'w', 12, 24); region(F.scare, 15, 15, 'x', 16, 20);
+region(tint(F.stare, 'O', 'b'), 0, 2, 'x', 12, 18); region(F.stare, 3, 3, 'x', 7, 23); region(F.stare, 7, 7, 'x', 14, 16);
+region(F.stare, 8, 8, 'w', 9, 21);
 tint(F.far, 'o', 'E');
-// Bonnie: red eyes and bow tie, a red guitar with a grey neck, white buck teeth.
-tint(tint(tint(B.stare, 'O', 'r'), 'w', 'w'), '>=<', 'r');
+// Bonnie: red eyes and bow tie, white buck teeth and teeth, a red guitar with a grey neck.
+tint(tint(tint(tint(B.stare, 'O', 'r'), 'v', 'w'), '>=<', 'r'), '[_|]', 'w');
 for (const d of [B.cam, B.door, B.solo, B.sit]) {
-  tint(tint(tint(d, 'O', 'r'), 'w', 'w'), '>=<', 'r');
+  tint(tint(tint(tint(d, 'O', 'r'), 'w', 'w'), 'v', 'w'), '>=<', 'r');
   const neck = d.findIndex(l => l.includes('[#]'));
   region(d, neck, neck, 'r', d[neck].indexOf('[#]'), d[neck].indexOf('[#]') + 2);
   region(d, neck, neck, 'G', d[neck].indexOf('[#]') + 3);
 }
-tint(B.scare, 'O', 'r'); region(B.scare, 10, 12, 'w', 11, 17); region(B.scare, 15, 15, 'r', 11, 17);
-region(B.scare, 15, 15, 'r', 22, 24); region(B.scare, 15, 15, 'G', 25);
-// Chica: violet eyes, an orange beak and feet, a white bib, a pink cupcake with a yellow candle.
-region(tint(C.cam, 'O', 'v'), 3, 4, 'o', 6, 10); region(C.cam, 3, 4, 'w', 7, 9); region(C.cam, 7, 9, 'w', 4, 10);
-region(C.cam, 10, 10, 'o'); region(C.cam, 7, 9, 'p', 15); region(C.cam, 7, 7, 'y', 18, 18);
-region(tint(C.door, 'O', 'v'), 3, 4, 'o', 3, 6); region(C.door, 3, 4, 'w', 4, 5); region(C.door, 7, 9, 'w', 1, 7);
-region(C.door, 10, 12, 'p', 2, 6); region(C.door, 10, 10, 'y', 4, 4);
-region(tint(C.scare, 'O', 'v'), 5, 9, 'o', 9, 21); region(C.scare, 6, 8, 'w', 11, 19); region(C.scare, 11, 14, 'w', 5, 25);
-region(C.scare, 12, 14, 'p', 30); region(C.scare, 12, 12, 'y', 33, 33);
+tint(B.scare, 'O', 'r'); region(B.scare, 9, 9, 'w', 12, 16); region(B.scare, 10, 12, 'w', 10, 18);
+region(B.scare, 15, 15, 'r', 11, 17); region(B.scare, 15, 15, 'r', 22, 24); region(B.scare, 15, 15, 'G', 25);
+// Chica: violet eyes and brows, an orange beak with white teeth, orange feet, a white bib, and a pink
+// cupcake with a yellow candle.
+region(tint(C.cam, 'O', 'v'), 3, 4, 'o', 5, 9); region(C.cam, 3, 4, 'w', 6, 8); region(C.cam, 7, 9, 'w', 3, 11);
+region(C.cam, 10, 10, 'o'); region(C.cam, 7, 9, 'p', 16); region(C.cam, 7, 7, 'y', 18, 18);
+region(tint(C.door, 'O', 'v'), 3, 4, 'o', 2, 6); region(C.door, 3, 4, 'w', 3, 5); region(C.door, 7, 9, 'w', 1, 7);
+region(C.door, 10, 10, 'p', 3, 5); region(C.door, 11, 12, 'p', 2, 6); region(C.door, 10, 10, 'y', 4, 4);
+region(tint(C.scare, 'O', 'v'), 2, 2, 'v', 11, 19); region(C.scare, 5, 9, 'o', 9, 21); region(C.scare, 6, 8, 'w', 11, 19);
+region(C.scare, 11, 14, 'w', 5, 25); region(C.scare, 12, 14, 'p', 30); region(C.scare, 12, 12, 'y', 33, 33);
 region(tint(C.cheers, 'O', 'v'), 0, 2, 'p', 0, 5); region(C.cheers, 0, 0, 'y', 3, 3); region(C.cheers, 3, 4, 'o', 9, 13);
 region(C.cheers, 3, 4, 'w', 10, 12); region(C.cheers, 7, 9, 'w', 8, 14); region(C.cheers, 10, 10, 'o');
 region(tint(C.hat, 'O', 'v'), 0, 2, 'p'); region(C.hat, 0, 0, 'y', 7, 7); region(C.hat, 5, 6, 'o', 5, 9);
 region(C.hat, 5, 6, 'w', 6, 8); region(C.hat, 9, 11, 'w', 3, 9); region(C.hat, 12, 12, 'o');
 region(tint(tint(C.slip, '@', 'v'), '*', 'y'), 3, 4, 'o', 6, 10); region(C.slip, 3, 4, 'w', 7, 9);
-region(C.slip, 3, 3, 'w', 17, 25); region(C.slip, 1, 4, 'o', 28);
+region(C.slip, 3, 3, 'w', 15, 27); region(C.slip, 1, 4, 'o', 28);
 // Freddy's pink party hat with yellow dots, Chica's pizza (yellow cheese, red pepperoni, orange crust)
 // and white bib, and grey tables.
-region(tint(tint(F.party, 'O', 'b'), '*', 'y'), 0, 2, 'p'); tint(F.party, '*', 'y'); region(F.party, 7, 7, 'x', 5, 9); region(F.party, 8, 9, 'G');
+region(tint(F.party, 'O', 'b'), 0, 2, 'p'); tint(F.party, '*', 'y'); region(F.party, 3, 3, 'x', 5, 5); region(F.party, 3, 3, 'x', 9, 9);
+region(F.party, 5, 5, 'x', 6, 8); region(F.party, 6, 6, 'w', 6, 8); region(F.party, 7, 7, 'x', 6, 8); region(F.party, 8, 9, 'G');
 region(tint(C.eat, 'O', 'v'), 3, 4, 'o', 6, 10); region(C.eat, 3, 4, 'w', 7, 9); region(C.eat, 2, 5, 'y', 14); region(C.eat, 3, 3, 'y', 13, 13);
 tint(C.eat, ':', 'r'); region(C.eat, 6, 6, 'o', 14); region(C.eat, 7, 7, 'w', 4, 10); region(C.eat, 8, 9, 'G');
-// Foxy: a black eyepatch, a yellow eye, white teeth, a grey hook.
+// Foxy: a black eyepatch, a yellow eye, white teeth, a grey hook. Then the grey metal showing through
+// his torn suit (chest, left hand, legs) and his brown (orange) shorts.
 for (const d of [X.peek, X.half, X.far, X.run, X.near, X.scare]) tint(tint(tint(tint(d, '#', 'x'), 'o', 'y'), 'V^', 'w'), 'J', 'G');
-// The Puppet: white eyes, purple tear lines, red cheeks and lips.
-region(tint(P.rise, 'O', 'w'), 2, 2, 'v', 5, 11); region(P.rise, 3, 4, 'r', 4, 12);
-region(tint(P.scare, 'O', 'w'), 5, 6, 'v', 7, 25); region(P.scare, 7, 7, 'r', 7, 25); region(P.scare, 8, 10, 'r', 13, 20);
-tint(P.peek, '@', 'r');
+region(X.half, 8, 8, 'G', 4, 12); region(X.half, 9, 9, 'o', 4, 12);
+region(X.run, 4, 4, 'G', 4, 7); tint(X.run, 'E', 'G'); region(X.run, 6, 6, 'o'); region(X.run, 7, 8, 'G');
+region(X.near, 9, 9, 'G', 6, 14); tint(X.near, 'E', 'G'); region(X.near, 11, 11, 'o'); region(X.near, 12, 12, 'G');
+// The Puppet: black eye holes with white pupils, purple tear lines, red cheeks and lips, and a black
+// body with white stripes on its arms.
+region(P.rise, 1, 1, 'x', 5, 11); tint(P.rise, 'O', 'w'); region(P.rise, 2, 2, 'v', 5, 11);
+region(P.rise, 3, 3, 'r', 4, 12); region(P.rise, 4, 4, 'r', 7, 9); region(P.rise, 6, 7, 'x'); tint(P.rise, '=', 'w');
+region(P.scare, 2, 4, 'x', 10, 22); tint(P.scare, 'O', 'w'); region(P.scare, 5, 7, 'v', 11, 21);
+region(P.scare, 6, 6, 'r', 7, 9); region(P.scare, 6, 6, 'r', 23, 25); region(P.scare, 8, 9, 'r', 13, 19);
+region(P.scare, 13, 13, 'x'); tint(P.scare, '=', 'w');
+tint(tint(tint(P.peek, '@_', 'r'), 'o', 'x'), '()', 'w');
 
 // In a dark doorway only the eyes show: where the eyes are inside each door drawing, plus their color.
 // The flashlight shows the whole drawing.

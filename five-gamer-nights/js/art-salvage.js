@@ -28,7 +28,12 @@
    The owner's art direction for this batch:
      the toys     "built like the Funko Snaps but with a little bit more
                   difference in design": chunky and blocky, big heads,
-                  short arms and legs, each with its own twist
+                  short arms and legs, each with its own twist. Since
+                  2026-12-15 ("more accurate") they also carry each
+                  character's well-known details: Toy Freddy's top hat, mic
+                  and rosy cheeks, Toy Bonnie's lashes and guitar, Toy
+                  Chica's bib and cupcake, BB's beanie, balloon and sign,
+                  Mangle's second metal head
      Lolbit       "chibi"
      Ballora      "awooga": a big cartoony glamorous dancer (huge lashes,
                   big lips, a tutu)
@@ -90,71 +95,74 @@ Object.assign(ICON_ACCENTS, {
 // New Freddy Fazbear's: the toys
 // ======================================================================
 SPRITES.tfr = {
-  // Toy Freddy: a shiny round bear, black top hat and bow tie, rosy cheeks (the * marks).
+  // Toy Freddy: a shiny round toy bear, built chunky like a toy figure. Black top hat and bow tie,
+  // rosy cheeks (the * marks), a lighter belly patch, and his microphone (Q) up in his right hand.
   body: art(String.raw`
       _____
      |     |
-   __|_____|__
- n/           \n
- |   O     O   |
- |*    (_)    *|
-  \   \___/   /
-   '-.>-o-<.-'
-    /|  o  |\
-   ' |__o__| '
-     [_] [_]`),
-  // On camera he's a gamer: next to an arcade cabinet, holding a controller.
+    _|_____|_
+  n/ _     _ \n
+  | ( O   O ) |
+  |*   (_)   *|
+   \ '-----' /
+  __'->=o=<-'__
+ /  |  .-.  |  Q
+ \_ | (   ) | /|
+   (__)   (__)`),
+  // On camera he's a gamer: in front of an arcade cabinet, a controller in both hands.
   cam: art(String.raw`
    ___   .--.
+  |___|  |##|
  _|___|_ |##|
-n(_____)n|##|
- (O   O) |__|
+n( O O )n|__|
  (*(_)*) |o+|
   '>o<'  |  |
  /(   )\ |  |
- w[=+=]w |  |
-  (   )  |  |
+w[==+==]w|  |
+  ( . )  |  |
   (_|_)  |  |
-  [] []  '--'`),
-  // Rounder than Freddy's jumpscare (a toy, not a box), cheeks and all.
+ (_) (_) '--'`),
+  // A big shiny round face right in yours: friendly brows, rosy cheeks, a mouth full of teeth,
+  // and the microphone still in his hand.
   scare: art(String.raw`
-              _________
-             |         |
-             |         |
-         ____|_________|____
-   .--. .'                 '. .--.
-  ( () )/                   \( () )
-   '--' |   .--.     .--.   | '--'
-        |   ( O)     (O )   |
-        |   '--'     '--'   |
-        | **    (___)    ** |
-         \ .-------------. /
-         | |V V V V V V V| |
-         | |             | |
-         | |^ ^ ^ ^ ^ ^ ^| |
-          \'-------------'/
-           '-.__>=o=<__.-'`),
+             _________
+            |         |
+            |_________|
+        ____|_________|____
+ .--. /                     \ .--.
+( () )|   ___         ___   |( () )
+ '--' |  ( O )       ( O )  | '--'
+      |   '-'   ___   '-'   |
+      | **     (___)     ** |
+       \  .-------------.  /
+        | |V V V V V V V| |   .-.
+        | |             | |   (#)
+        | |^ ^ ^ ^ ^ ^ ^| |    |
+         \'-------------'/    {w}
+          '-._________.-'
+              >==o==<`),
 };
 
 SPRITES.tbo = {
-  // Toy Bonnie: shiny blue, tall ears, rosy cheeks, a red bow tie and his guitar across his body.
+  // Toy Bonnie: shiny blue, tall ears, green eyes with long lashes (\\ //), rosy cheeks, a big grin,
+  // a red bow tie and his red guitar slung across his body.
   body: art(String.raw`
-   .-.     .-.
-   | |     | |
-   | |     | |
-  .' '-----' '.
- /   O     O   \
- |*     v     *|
-  \   '---'   /
-   '-._>=<_.-'
+    .-.   .-.
+    |'|   |'|
+    | |   | |
+  .-' '---' '-.
+ /  \\     //  \
+ |   O     O   |
+ | *   (v)   * |
+  \  \_____/  /
+   '-.>=o=<.-'
  [#]==|=====|==>
-     |_____|
-     (_) (_)`),
-  // Peeking down out of a ceiling vent, ears flopped out to the sides.
+     (_)  (_)`),
+  // Peeking down out of a ceiling vent, lashes and all, ears flopped out to the sides.
   vent: art(String.raw`
 [=======]
- \(O O)/
-  *\_/*`),
+\\(O O)//
+ *\___/* `),
   scare: art(String.raw`
           .-.         .-.
          /   \       /   \
@@ -162,95 +170,99 @@ SPRITES.tbo = {
          |   |       |   |
          \   \       /   /
        .-'                 '-.
-      /                       \
+      /  \\\           ///    \
      |    .--.       .--.    |
      |    (O )       ( O)    |
-     |  * '--'       '--' *  |
+     |  * '--'  (v)  '--' *  |
      |       .-------.       |
       \     |VVVVVVVVV|     /
        \    |         |    /
         '.  |^^^^^^^^^|  .'
           '-'---------'-'
-               >===<`),
+               >=o=<`),
 };
 
 SPRITES.tch = {
-  // Toy Chica: a round yellow chicken, her LET'S PARTY bib, and a toy cupcake held out to the side.
+  // Toy Chica: a round yellow chicken with head feathers, rosy cheeks, an orange beak, her
+  // LET'S PARTY bib, and her pink cupcake (with its own candle and googly eyes) held out to the side.
   body: art(String.raw`
     \ | /
   .-------.
  /  O   O  \
-|    /v\    |
+| *  /v\  * |
 |    \^/    |
  \_.-----._/
- /|LET'S|\  ,^,
- ||PARTY||-(._.)
+ /|LET'S|\   i
+ ||PARTY||-(o.o)
  \|_____|/ \===/
-   |_| |_|`),
-  // Big eyelashes, beak wide open, and the cupcake still smiling at you.
+  (__| |__)`),
+  // She takes her beak OFF: dark eye sockets with little eyes deep inside, and a metal jaw where the
+  // beak was. The bib still says LET'S PARTY, and the cupcake is still smiling at you.
   scare: art(String.raw`
             \  |  /
            .-------.
        .--'         '--.
-      /   \\\     ///   \
-     |    (O)     (O)    |
-     |  *             *  |
-     |     .-------.     |
-     |    /VVVVVVVVV\    |
-     |   <           >   |
-     |    \^^^^^^^^^/    |
-      \    '-------'    /
+      /                 \
+     |   .---.   .---.   |
+     |  ( (O) ) ( (O) )  |
+     | * '---'   '---' * |
+     |    .---------.    |
+     |   / |V|V|V|V| \   |
+     |   \ |^|^|^|^| /   |
+      \   '---------'   /
        '-.___________.-'
-     .-------------------.      ,^,
-     |   LET'S PARTY!!   |     (._.)
+     .-------------------.      ,i,
+     |   LET'S PARTY!!   |     (o.o)
      '-------------------'     \===/`),
 };
 
 SPRITES.cpt = {
-  // Cupcake.toy: a little pink cupcake with eyes and a candle. A chatty desk helper, "harmless. Probably."
+  // Cupcake.toy: a toy cupcake like Toy Chica's. Swirly pink frosting (~), one striped candle, big
+  // googly eyes, a grin with buck teeth, and a pleated paper cup. A chatty desk helper, "harmless. Probably."
   body: art(String.raw`
-       *
-       |
-   .--'^'--.
-  (  O   O  )
-  (   \_/   )
-  |=========|
-   \|||||||/
-    '-----'`),
+      *
+     |=|
+ .-~~'^'~~-.
+(  O     O  )
+(   \_|_/   )
+|===========|
+ \|||||||||/
+  '-------'`),
   // Sitting on your desk, ready to give you "helpful" tips.
   desk: art(String.raw`
- .-i-.
+ .~i~.
 (O w O)
  \===/`),
 };
 
 SPRITES.bb = {
-  // BB: a little gremlin child. Propeller beanie, a too-big grin, a balloon on a string.
+  // BB: a little gremlin child. Red and blue propeller beanie, rosy cheeks, a too-big grin, a striped
+  // shirt, a balloon on a string in one hand and his little HI sign in the other.
   body: art(String.raw`
-      -+-    .-.
+     -=+=-   .-.
     .-'|'-.  (_)
    /=======\  |
   |  O   O  | |
-  | \VVVVV/ | |
+  |*\VVVVV/*| |
    \ '---' /  |
-  .-'-----'-./
-  / |=====|
- o  |_____|
-    |_| |_|`),
+  .-'-----'-.-)
+ /  |=====|
+[HI]|=====|
+   (__)(__)`),
   vent: art(String.raw`
 [=======]
-  (O O)
-  \VVV/`),
-  // "HELLO!" Then the grin.
+ *(O O)*
+  \VVV/ `),
+  // "HELLO!" Then the grin, with his balloon bobbing beside him.
   scare: art(String.raw`
   HELLO!       -=+=-
                  |
-          .-------------.
-       /===================\
-      |=====================|
-      |---------------------|
-      |    .--.     .--.    |
-      |    (O )     ( O)    |
+.-.       .-------------.
+( )    /===================\
+'-'   |=====================|
+ |    |---------------------|
+ |    |    .--.     .--.    |
+ |    |    (O )     ( O)    |
       |    '--'     '--'    |
       | *                 * |
        \ \VVVVVVVVVVVVVVV/ /
@@ -260,26 +272,28 @@ SPRITES.bb = {
 };
 
 SPRITES.mng = {
-  // Mangle: a heap of white and pink parts. Her fox head on the left, the second (metal) head on the
-  // right, loose wires (~) in between.
+  // Mangle: a heap of white and pink parts. Her fox head on the left (one yellow eye, one broken one,
+  // pink cheeks, red lipstick (=) and a pink bow tie), the second bare metal head on the right, and
+  // a tangle of loose wires (~) and too many limbs in between.
   body: art(String.raw`
-  /\_/\
- ( O  -)~~.-.
-  \vvv/  (O )
-   \_/\  /'-'
+  /\_/\      .-.
+ (*O -*)~~~~(O |
+  \=v=/  ~  \VV/
+   >o<   ~ ~'--'
   _/=[]=\/~~~\
  / \_/ \_/  _/\_
 <_/ |  |   / |
    _|_ |_ (_ |_`),
   // The same tangle, a bit smaller, for the cameras.
   cam: art(String.raw`
-  /\_/\  .-.
- ( O  -)~(O |
-  \vvv/ ~ '-'
- _/=[]=\_/~\
+  /\_/\   .-.
+ (*O -*)~(O |
+  \=v=/ ~\VV/
+ _/ >o< \/~\
 / \_/ \_/  \_
 \_/ |  |  _/ |
    _|_ |_   _|`),
+  // Her fox jaw wide open, lipstick and all, and the metal head hanging off to the side.
   scare: art(String.raw`
       /\        /\
      /  \______/  \
@@ -287,27 +301,28 @@ SPRITES.mng = {
    |   (O)    (-)   |~~~~~( O )
    | *    .--.    * |     \VVV/
    |      '--'      |  ~~~~~|
-   |  .----------.  |
+   |  .==========.  |
    |  |VVVVVVVVVV|  |
    |  |          >  |
    |  |^^^^^^^^^^|  |
-    \ '----------' /
+    \ '==========' /
      '-.________.-'~%~%~
-   ~%~/=[]==[]=\~%~`),
+   ~%~/=[]=>o<=[]=\~%~`),
 };
 
 // ======================================================================
 // Circus Baby's Entertainment and Rentals
 // ======================================================================
 SPRITES.bab = {
-  // Circus Baby: red pigtails (@), rosy cheeks, a kind smile, a red skirt. One smooth face, no plates.
+  // Circus Baby: red pigtails (@), rosy cheeks, a kind smile, a white collar, red buttons and skirt.
+  // One smooth face, no plates (the owner asked for "less moving face plates, and kinder design").
   body: art(String.raw`
   @@.-------.@@
  @@ /       \ @@
   @|  O   O  |@
    | *     * |
     \  \_/  /
-   .-'-----'-.
+   .-'vvvvv'-.
   / |  (o)  | \
  o  |  (o)  |  o
    /_________\
@@ -336,7 +351,7 @@ o |(o)| o
   | *     * |
    \  \_/  /
     '-----'
-  .--'---'--.
+  .--'vvv'--.
  /|   (o)   |\
 o |   (o)   | o
   |_________|`),
@@ -807,43 +822,56 @@ SPRITES.heat = {
 // includes the spaces at the start of a line. A later call paints over an earlier one.
 {
 const S = SPRITES;
-// Toy Freddy: black hat and bow tie, blue eyes, pink cheeks; on camera a violet cabinet with a sky blue
-// screen, red buttons, and a grey controller in his hands.
-region(region(S.tfr.body, 0, 1, 'x'), 2, 2, 'x', 5, 11); tint(tint(S.tfr.body, 'O', 'b'), '*', 'p'); region(S.tfr.body, 7, 7, 'x', 6, 10);
-region(S.tfr.cam, 0, 1, 'x', 0, 7); tint(tint(S.tfr.cam, 'O', 'b'), '*', 'p'); region(S.tfr.cam, 5, 5, 'x', 3, 5);
-region(S.tfr.cam, 7, 7, 'G', 2, 6); region(S.tfr.cam, 0, 10, 'v', 9, 12); region(S.tfr.cam, 1, 2, 'c', 10, 11); region(S.tfr.cam, 4, 4, 'r', 10, 11);
-region(region(S.tfr.scare, 0, 2, 'x'), 3, 3, 'x', 13, 23); tint(tint(S.tfr.scare, 'O', 'b'), '*', 'p');
-region(S.tfr.scare, 11, 13, 'w', 12, 24); region(S.tfr.scare, 15, 15, 'x', 16, 20);
-// Toy Bonnie: green eyes, pink cheeks, red bow tie, a red guitar with a grey neck.
-tint(tint(S.tbo.body, 'O', 'g'), '*', 'p'); region(S.tbo.body, 7, 7, 'r', 7, 9); region(S.tbo.body, 8, 8, 'G', 4, 14); region(S.tbo.body, 8, 8, 'r', 1, 3);
+// Toy Freddy: black hat, brows, nose and bow tie, blue eyes, pink cheeks, a gold belly patch and a grey
+// microphone; on camera a violet cabinet with a sky blue screen, red buttons, and a grey controller.
+region(region(S.tfr.body, 0, 1, 'x'), 2, 3, 'x', 4, 12); tint(tint(S.tfr.body, 'O', 'b'), '*', 'p'); region(S.tfr.body, 5, 5, 'x', 7, 9);
+region(S.tfr.body, 7, 7, 'x', 6, 10); region(S.tfr.body, 8, 9, 'k', 6, 10); region(S.tfr.body, 8, 9, 'G', 15, 15);
+region(S.tfr.cam, 0, 2, 'x', 0, 7); tint(tint(S.tfr.cam, 'O', 'b'), '*', 'p'); region(S.tfr.cam, 4, 4, 'x', 3, 5); region(S.tfr.cam, 5, 5, 'x', 3, 5);
+region(S.tfr.cam, 7, 7, 'G', 1, 7); region(S.tfr.cam, 0, 10, 'v', 9, 12); region(S.tfr.cam, 1, 2, 'c', 10, 11); region(S.tfr.cam, 4, 4, 'r', 10, 11);
+region(region(S.tfr.scare, 0, 2, 'x'), 3, 3, 'x', 8, 26); region(S.tfr.scare, 5, 5, 'x', 7, 27); tint(tint(S.tfr.scare, 'O', 'b'), '*', 'p');
+region(S.tfr.scare, 7, 8, 'x', 15, 19); region(S.tfr.scare, 10, 12, 'w', 11, 23); region(S.tfr.scare, 15, 15, 'x'); region(S.tfr.scare, 10, 12, 'G', 30, 32);
+// Toy Bonnie: pink inner ears, black lashes, green eyes, pink cheeks, a red nose and bow tie, white teeth,
+// and a red guitar with a grey neck.
+region(S.tbo.body, 1, 1, 'p', 5, 5); region(S.tbo.body, 1, 1, 'p', 11, 11); region(S.tbo.body, 4, 4, 'x', 4, 12);
+tint(tint(S.tbo.body, 'O', 'g'), '*', 'p'); region(S.tbo.body, 6, 6, 'r', 7, 9); region(S.tbo.body, 7, 7, 'w', 6, 10);
+region(S.tbo.body, 8, 8, 'r', 6, 10); region(S.tbo.body, 9, 9, 'G', 4, 15); region(S.tbo.body, 9, 9, 'r', 1, 3);
 region(S.tbo.vent, 0, 0, 'G'); tint(tint(S.tbo.vent, 'O', 'g'), '*', 'p');
-tint(tint(S.tbo.scare, 'O', 'g'), '*', 'p'); region(S.tbo.scare, 11, 13, 'w', 13, 21); region(S.tbo.scare, 15, 15, 'r');
-// Toy Chica: blue eyes, orange beak and feet, white bib, a pink cupcake with a yellow candle.
-tint(S.tch.body, 'O', 'b'); region(S.tch.body, 3, 4, 'o', 5, 7); region(S.tch.body, 6, 8, 'w', 3, 7);
+region(S.tbo.scare, 6, 6, 'x', 7, 29); tint(tint(S.tbo.scare, 'O', 'g'), '*', 'p'); region(S.tbo.scare, 9, 9, 'r', 16, 18);
+region(S.tbo.scare, 11, 13, 'w', 13, 21); region(S.tbo.scare, 15, 15, 'r');
+// Toy Chica: blue eyes, pink cheeks, orange beak and feet, white bib, a pink cupcake with a yellow candle;
+// in the jumpscare black eye sockets, a grey metal jaw with white teeth, and pink LET'S PARTY letters.
+tint(tint(S.tch.body, 'O', 'b'), '*', 'p'); region(S.tch.body, 3, 4, 'o', 5, 7); region(S.tch.body, 6, 8, 'w', 3, 7);
 region(S.tch.body, 6, 8, 'p', 11, 15); region(S.tch.body, 6, 6, 'y', 13, 13); region(S.tch.body, 9, 9, 'o');
-tint(S.tch.scare, 'O', 'b'); region(S.tch.scare, 3, 3, 'x', 10, 20); tint(S.tch.scare, '*', 'p');
-region(S.tch.scare, 6, 9, 'o', 9, 21); region(S.tch.scare, 7, 9, 'w', 11, 19); region(S.tch.scare, 12, 14, 'w', 5, 25);
+region(S.tch.scare, 4, 6, 'x', 8, 22); tint(tint(S.tch.scare, 'O', 'b'), '*', 'p');
+region(S.tch.scare, 7, 10, 'G', 9, 21); region(S.tch.scare, 8, 9, 'w', 11, 19); region(S.tch.scare, 12, 14, 'w', 5, 25); region(S.tch.scare, 13, 13, 'p', 9, 21);
 region(S.tch.scare, 12, 14, 'p', 31, 35); region(S.tch.scare, 12, 12, 'y', 33, 33);
-// Cupcake.toy: a yellow flame on a white candle, blue eyes, a sky blue paper cup.
-region(region(S.cpt.body, 0, 0, 'y'), 1, 1, 'w'); tint(S.cpt.body, 'O', 'b'); region(S.cpt.body, 5, 7, 'c');
+// Cupcake.toy: a yellow flame on a white candle, blue eyes, white buck teeth, a sky blue paper cup.
+region(region(S.cpt.body, 0, 0, 'y'), 1, 1, 'w'); tint(S.cpt.body, 'O', 'b'); region(S.cpt.body, 4, 4, 'w', 4, 8); region(S.cpt.body, 5, 7, 'c');
 tint(tint(S.cpt.desk, 'i', 'y'), 'O', 'b'); region(S.cpt.desk, 2, 2, 'c');
-// BB: yellow propeller, red and blue beanie, blue eyes, white teeth, a red striped shirt, a red balloon
-// on a grey string.
-region(S.bb.body, 0, 0, 'y', 6, 8); region(S.bb.body, 1, 1, 'r', 4, 10); region(S.bb.body, 2, 2, 'b', 4, 10); tint(S.bb.body, 'O', 'b');
-region(S.bb.body, 4, 4, 'w', 5, 9); region(S.bb.body, 7, 7, 'r', 5, 9); region(S.bb.body, 0, 1, 'r', 13, 15); region(S.bb.body, 2, 5, 'G', 14, 14);
-region(S.bb.vent, 0, 0, 'G'); tint(S.bb.vent, 'O', 'b'); region(S.bb.vent, 2, 2, 'w', 3, 5);
-region(S.bb.scare, 0, 0, 'w', 2, 7); region(S.bb.scare, 0, 1, 'y', 15, 19); region(S.bb.scare, 2, 4, 'r'); region(S.bb.scare, 5, 5, 'b');
-tint(tint(S.bb.scare, 'O', 'b'), '*', 'p'); region(S.bb.scare, 10, 11, 'w', 10, 24); region(S.bb.scare, 13, 13, 'r');
-// Mangle: pink ears and patches, a grey metal head, sky blue wires, red torn spots, yellow eyes, white teeth.
-region(S.mng.body, 0, 0, 'p'); region(S.mng.body, 1, 3, 'G', 9, 12); region(S.mng.body, 5, 5, 'p', 1, 5); region(S.mng.body, 4, 4, 'p', 4, 7);
-tint(tint(S.mng.body, '~', 'c'), 'O', 'y'); region(S.mng.body, 2, 2, 'w', 3, 5);
-region(S.mng.cam, 0, 0, 'p', 0, 6); region(S.mng.cam, 0, 2, 'G', 9, 12); region(S.mng.cam, 4, 4, 'p', 0, 4);
-tint(tint(S.mng.cam, '~', 'c'), 'O', 'y'); region(S.mng.cam, 2, 2, 'w', 3, 5);
-region(S.mng.scare, 0, 1, 'p'); region(S.mng.scare, 2, 4, 'G', 26, 30); region(S.mng.scare, 12, 12, 'G', 6, 15);
+// BB: yellow propeller, a red and blue beanie, blue eyes, pink cheeks, white teeth, a red and blue striped
+// shirt, blue shoes, a white sign, and a red balloon on a grey string.
+region(S.bb.body, 0, 0, 'y', 5, 9); region(S.bb.body, 1, 1, 'r', 4, 10); region(S.bb.body, 2, 2, 'b', 3, 11); tint(tint(S.bb.body, 'O', 'b'), '*', 'p');
+region(S.bb.body, 4, 4, 'w', 5, 9); region(S.bb.body, 7, 7, 'r', 5, 9); region(S.bb.body, 8, 8, 'b', 5, 9); region(S.bb.body, 8, 8, 'w', 0, 3);
+region(S.bb.body, 9, 9, 'b'); region(S.bb.body, 0, 1, 'r', 13, 15); region(S.bb.body, 2, 5, 'G', 14, 14);
+region(S.bb.vent, 0, 0, 'G'); tint(tint(S.bb.vent, 'O', 'b'), '*', 'p'); region(S.bb.vent, 2, 2, 'w', 3, 5);
+region(S.bb.scare, 0, 1, 'y', 15, 19); region(S.bb.scare, 2, 2, 'r', 6, 28); region(S.bb.scare, 3, 3, 'b', 6, 28);
+region(S.bb.scare, 4, 4, 'r', 6, 28); region(S.bb.scare, 5, 5, 'b', 6, 28); region(S.bb.scare, 2, 4, 'r', 0, 2); region(S.bb.scare, 5, 7, 'G', 0, 2);
+tint(tint(S.bb.scare, 'O', 'b'), '*', 'p'); region(S.bb.scare, 10, 11, 'w', 10, 24); region(S.bb.scare, 13, 13, 'r'); region(S.bb.scare, 0, 0, 'w', 2, 7);
+// Mangle: pink ears, cheeks, nose, bow tie and patches, red lipstick, a grey metal head, sky blue wires,
+// red torn spots, yellow eyes, white teeth.
+region(S.mng.body, 0, 0, 'p', 0, 7); region(S.mng.body, 0, 3, 'G', 11, 15); region(S.mng.body, 2, 2, 'r', 3, 5); region(S.mng.body, 2, 2, 'p', 4, 4);
+region(S.mng.body, 3, 3, 'p', 3, 5); region(S.mng.body, 5, 5, 'p', 1, 5); region(S.mng.body, 4, 4, 'p', 4, 7);
+tint(tint(tint(S.mng.body, '~', 'c'), 'O', 'y'), '*', 'p'); region(S.mng.body, 2, 2, 'w', 13, 14);
+region(S.mng.cam, 0, 0, 'p', 0, 6); region(S.mng.cam, 0, 2, 'G', 9, 12); region(S.mng.cam, 2, 2, 'r', 3, 5); region(S.mng.cam, 2, 2, 'p', 4, 4);
+region(S.mng.cam, 3, 3, 'p', 4, 6); region(S.mng.cam, 4, 4, 'p', 0, 4);
+tint(tint(tint(S.mng.cam, '~', 'c'), 'O', 'y'), '*', 'p'); region(S.mng.cam, 2, 2, 'w', 10, 11);
+region(S.mng.scare, 0, 1, 'p'); region(S.mng.scare, 2, 4, 'G', 26, 30); region(S.mng.scare, 12, 12, 'G', 6, 18); region(S.mng.scare, 4, 5, 'p', 10, 13);
+region(S.mng.scare, 6, 6, 'r', 6, 17); region(S.mng.scare, 10, 10, 'r', 6, 17); region(S.mng.scare, 12, 12, 'p', 11, 13);
 tint(tint(tint(tint(S.mng.scare, '~', 'c'), '%', 'r'), 'O', 'y'), '*', 'p'); region(S.mng.scare, 7, 9, 'w', 7, 16);
 // Circus Baby: red pigtails, green eyes, pink cheeks, red buttons and skirt.
 for (const d of [S.bab.body, S.bab.far, S.bab.mid, S.bab.near, S.bab.scare]) tint(tint(tint(d, '@', 'r'), 'O', 'g'), '*', 'p');
-region(S.bab.body, 6, 7, 'r', 7, 9); region(S.bab.body, 8, 8, 'r');
+region(S.bab.body, 6, 7, 'r', 7, 9); region(S.bab.body, 8, 8, 'r'); region(S.bab.body, 5, 5, 'w', 6, 10);
+region(S.bab.near, 7, 7, 'w', 5, 7);
 region(S.bab.far, 2, 2, 'r');
 region(S.bab.mid, 4, 4, 'r', 3, 5); region(S.bab.mid, 5, 5, 'r');
 region(S.bab.near, 8, 9, 'r', 6, 8); region(S.bab.near, 10, 10, 'r', 3, 11);
