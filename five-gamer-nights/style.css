@@ -54,22 +54,22 @@
   /* The second three locations (2026-12-14). */
   --c-spr: #a9b34a;   /* Springtrap: rotten green-yellow */
   --c-sfr: #7a4fc2;   /* Shadow Freddy: dark purple */
-  --c-pch: #c9b46a;   /* Phantom Chica: burnt yellow */
+  --c-pch: #8f9a5c;   /* Phantom Chica: burnt, ghostly greenish yellow, like every phantom */
   --c-jj: #c78bff;    /* JJ: violet */
-  --c-pfx: #c07a5a;   /* Phantom Foxy: burnt red */
+  --c-pfx: #7d7f62;   /* Phantom Foxy: charred, ghostly greenish grey-brown */
   --c-ned: #a0714a;   /* Nedd Bear: brown bear */
   --c-cdy: #5aa2ff;   /* Candy: blue */
-  --c-cnd: #ff8ad0;   /* Cindy: pink */
+  --c-cnd: #e05ad6;   /* Cindy: magenta */
   --c-blk: #eeeeee;   /* Blank: plain white */
-  --c-rat: #9aa0a8;   /* the Rat: grey */
+  --c-rat: #a08566;   /* the Rat: faded brown */
   --c-chs: #b07a40;   /* Chester: chimp brown */
-  --c-pen: #6fc4ff;   /* the Penguin: light blue */
+  --c-pen: #9099ad;   /* the Penguin: the dark grey of a tuxedo (black would vanish on the dark screen) */
   --c-gfd: #d9883f;   /* Glamrock Freddy: orange */
   --c-mty: #4ed36b;   /* Monty: gator green */
   --c-gch: #fff0d6;   /* Glamrock Chica: cream white, with pink bits */
-  --c-rxy: #a98aff;   /* Roxy: purple */
+  --c-rxy: #b4aac8;   /* Roxy: grey wolf, a little purple */
   --c-snm: #ffd23a;   /* Sun & Moon: sunny yellow */
-  --c-sec: #8fe0d0;   /* Security: screen teal */
+  --c-sec: #b8bcc4;   /* Security: a grey camera robot (its body is red) */
   --gold: #ffd84a;    /* the ✓ on a beaten challenge */
   --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;

@@ -51,22 +51,22 @@ Object.assign(ICONS, {
   sfr: ['n.-.n', '(o o)', '\\vvv/'],     // Shadow Freddy: a dark bear shape with white eyes and teeth
   pch: [' \\|/ ', '(o%o)', '%\\v/%'],    // Phantom Chica: burnt all over, jaw hanging open
   jj: ['@.~.@', '(o o)', '*\\u/*'],      // JJ: purple hair with a curl each side, rosy cheeks, a smile
-  pfx: ['/%_/\\', '(# o)', 'J\\vv/'],    // Phantom Foxy: a burnt ear, eyepatch, hook
+  pfx: ['/%_/\\', '(# o)', '~\\vv/'],    // Phantom Foxy: a burnt ear, eyepatch, a white pupil, wires where his arm was
   ned: ['n[=]n', '(o.-)', ' >x< '],      // Nedd Bear: a little hat, a wink, a bow
   // Candy's Burgers and Fries
-  cdy: ['/\\_/\\', '(o.o)', '=>o<='],    // Candy: pointed cat ears, a pink nose, whiskers, a bow tie
-  cnd: ['/>8<\\', '(o o)', '=\\w/='],    // Cindy: a bow between her cat ears, whiskers, a cat mouth
-  blk: ['/\\_/\\', '(o o)', '(   )'],    // Blank: nothing but eye holes
-  rat: ['()_()', '(o o)', '=\\v/='],     // the Rat: round ears, whiskers, one sharp tooth
-  chs: ['.---.', '(o o)', '(\\_/)'],     // Chester: a big chimp muzzle and a grin
-  pen: [' .-. ', '(o>o)', '/(_)\\'],     // the Penguin: a beak and a white belly
+  cdy: ['/\\_/\\', '(o.o)', '= Y ='],    // Candy: thick cat ears, a pink nose, whiskers, a red necktie
+  cnd: ['/\\_/\\', '(o.o)', '=>o<='],    // Cindy: the same cat ears, whiskers, a pink bow tie
+  blk: ['/\\_/\\', '(o o)', '(*~ )'],    // Blank: eye holes and old crayon doodles
+  rat: ['%)_(%', '(o o)', ' [/] '],      // the Rat: torn ears, empty eye sockets, broken buck teeth
+  chs: ['.---.', '(o o)', '|o=o|'],      // Chester: a chimp face, green overalls with yellow buttons
+  pen: [' .-. ', '(o>o)', '/>o<\\'],     // the Penguin: an orange beak and a red bow tie
   // the Pizzaplex
-  gfd: ['n[=]n', '(o.o)', '*>o<*'],      // Glamrock Freddy: ears and a little top hat, star shoulders, bow tie
-  mty: ['/\\/\\/', '*o-o*', 'vVVVv'],    // Monty: a spiky mohawk, star shades, a mouth full of teeth
-  gch: [' \\|/ ', '(o>o)', '*>o<*'],     // Glamrock Chica: a feather tuft, a beak, pink cheeks and a bow tie
-  rxy: ['/\\~/\\', '{o o}', '{\\v/}'],   // Roxanne Wolf: wolf ears, long white hair down both sides
+  gfd: [' [=] ', '=o.o=', '\\>o</'],     // Glamrock Freddy: a little top hat, face paint, a bow tie
+  mty: ['/\\/\\/', '*o-o*', 'vVVVv'],    // Monty: a spiky red mohawk, star shades, a mouth full of teeth
+  gch: [' >o< ', '(o>o)', 'v>o<v'],      // Glamrock Chica: a hair bow, a beak, earrings and a bow tie
+  rxy: ['/\\~/\\', '{o o}', '[*v*]'],    // Roxanne Wolf: wolf ears, long silver hair, a red starry outfit
   snm: ['\\\\^//', '<o o>', '/\\_/\\'],  // Sun: a grinning face in a ring of rays
-  sec: ['_[*]_', '|o o|', 'o|#|>'],      // Security: a cap with a badge, a glitched chest, a flashlight
+  sec: ['  _/ ', '[(o)]', '~|o|~'],      // Security: a camera for a head, a red body, wires for hands
 });
 // Their accent masks (see "accent colors" in art.js).
 Object.assign(ICON_ACCENTS, {
@@ -74,20 +74,20 @@ Object.assign(ICON_ACCENTS, {
   sfr: ['', ' w w ', ' www '],           // white glowing eyes and teeth
   pch: ['', ' wxw ', 'xooox'],           // white eyes, a scorch mark, an orange beak, burnt black cheeks
   jj: ['', ' b b ', 'p r p'],            // blue eyes, pink cheeks, a red smile
-  pfx: [' x   ', ' x w ', 'G ww '],       // a burnt ear, black eyepatch, pale eye, grey hook, white teeth
+  pfx: [' x   ', ' x w ', 'G ww '],       // a burnt ear, black eyepatch, a white pupil, grey wires, white teeth
   ned: [' xxx ', ' g   ', ' rrr '],      // black hat, green eye, red bow
-  cdy: ['', ' ypy ', 'wrrrw'],           // yellow eyes, a pink nose, white whiskers, a red bow tie
-  cnd: [' rrr ', ' p p ', 'w w w'],      // red bow, pink eyes, white whiskers
-  blk: ['', 'xw wx', ''],                // black eye holes with white pupils
-  rat: ['pp pp', ' r r ', 'w w w'],      // pink ears, red eyes, white whiskers and tooth
-  chs: ['', ' y y ', ' www '],           // yellow eyes, white grin
-  pen: ['', ' wow ', ' www '],           // white eyes, orange beak, white belly
-  gfd: [' xcx ', ' b b ', 'ypppy'],      // black hat with a sky blue band, blue eyes, yellow stars, pink bow tie
-  mty: ['vvvvv', 'pwpwp', 'wwwww'],      // purple mohawk, pink star shades with a white glint, white teeth
-  gch: [' www ', ' vov ', 'ppppp'],      // white tuft, violet eyes, orange beak, pink cheeks and bow tie
-  rxy: ['  w  ', 'wy yw', 'w x w'],      // white hair, yellow eyes, a black nose
+  cdy: ['', ' wpw ', 'w r w'],           // white eyes, a pink nose, white whiskers, a red tie
+  cnd: ['', ' prp ', 'wpppw'],           // pink eyes, a red nose, white whiskers, a pink bow tie
+  blk: ['', 'xw wx', ' yc  '],           // black eye holes with white pupils, a yellow star, a blue squiggle
+  rat: ['x   x', ' G G ', ' kkk '],      // torn ears, dim empty sockets, brownish teeth
+  chs: ['', ' g g ', 'gygyg'],           // olive eyes, green overalls with yellow buttons
+  pen: ['', ' wow ', ' rrr '],           // white eyes, an orange beak, a red bow tie
+  gfd: [' xcx ', 'rb bc', ' ppp '],      // black hat with a sky blue band, blue eyes, red and blue paint, pink bow tie
+  mty: ['rrrrr', 'pwpwp', 'wwwww'],      // red mohawk, pink star shades with a white glint, white teeth
+  gch: [' ppp ', ' vov ', 'gpppg'],      // pink bow, violet eyes, orange beak, green earrings, pink bow tie
+  rxy: ['  w  ', 'wy yw', 'rxxxr'],      // silver hair, yellow eyes, a black nose, a red outfit
   snm: ['ooooo', 'ob bo', 'orrro'],      // orange rays, blue eyes, a red grin
-  sec: ['bbkbb', ' r r ', '  r y'],      // blue cap, gold badge, red eyes, a red glitch, a yellow flashlight
+  sec: ['  GG ', 'Gyyy ', 'xrrrx'],      // the lever, a yellow lens, wires and a red body
 });
 
 // The band's Foxy (art.js) rushing into the left doorway, drawn like the real Foxy: tall pointy
@@ -296,9 +296,10 @@ w |=:=:=|
 };
 
 SPRITES.pfx = {
-  // Phantom Foxy, like the real one: Foxy burnt to a crisp (% are scorch marks and holes). One ear
-  // burnt half away, the eyepatch ([##]), one glowing eye, his long jaw dropped open with teeth
-  // missing, the hook (J), his torn brown shorts ([==]) and bare metal legs (I).
+  // Phantom Foxy, like the real one: a charred, ghostly Foxy (% are scorch marks and holes). One ear
+  // burnt half away, the eyepatch ([##]), one hollow eye with a tiny white pupil, his long jaw dropped
+  // open with teeth missing, and his torn shorts ([==]). His right arm is gone (only wires ~ hang there,
+  // so no hook) and so are his legs: just his feet are left, so he seems to float (: is the fade).
   body: art(String.raw`
    /\      /%
   / |\____/% \
@@ -308,10 +309,10 @@ SPRITES.pfx = {
   \ |VV V VVV>
    \|^ ^^^ ^/
   .-'---%----'-.
- J  |  %   %  | \
+ ~  |  %   %  | \
     [==%=/\===]
-     I       I`),
-  // Rushing into a doorway, mid-run.
+    _:       :_`),
+  // Rushing into a doorway, floating.
   door: art(String.raw`
  /\    /%
 / |\__/% \
@@ -321,11 +322,11 @@ SPRITES.pfx = {
   |    |
   |^ ^^|
  .'%--%'.
-J/|%  % |\
+~/|%  % |\
   |_%__| \
   [=%/\]
-   I  I
-  _I  I_`),
+   :  :
+  _:  :_`),
   // Wisps (~) trail off him, like smoke.
   scare: art(String.raw`
   ~   /\                  /\   ~
@@ -340,7 +341,7 @@ J/|%  % |\
    |     \^^^^ ^^^^ ^^^^/   % |
     \  % '--------------'    /
      '-._______%__________.-'
-  J__/    ~    ~    ~    ~`),
+  ~~~/    ~    ~    ~    ~`),
 };
 
 SPRITES.ned = {
@@ -385,111 +386,113 @@ SPRITES.ned = {
 // Candy's Burgers and Fries
 // ======================================================================
 SPRITES.cdy = {
-  // Candy, like the real one: a blue robot cat. Pointed cat ears, a white muzzle with a pink nose and
-  // white whiskers (=), a red bow tie (>o<) and a white tummy patch.
+  // Candy, like the real one (from Five Nights at Candy's): a wide blue robot cat with big, thick
+  // triangle ears, long cheeks with white whiskers (=), a white muzzle with a pink nose, a white tummy
+  // and a red NECKTIE (\_/ is the knot), not a bow tie.
   body: art(String.raw`
-  /\       /\
- /  \_____/  \
-|   (O) (O)   |
-|=  .-'v'-.  =|
+ /\         /\
+/  \_______/  \
+|  _       _  |
+| (O)     (O) |
+|=   .---.   =|
+|=   ( v )   =|
  \  '-\w/-'  /
-  '-._____.-'
-   .-'>o<'-.
-  / |.---.| \
- o  |(   )|  o
-    |'---'|
-   (__) (__)`),
+ .-'--\_/--'-.
+/  .--| |--.  \
+|  |  | |  |  |
+ \_|__\_/__|_/`),
   scare: art(String.raw`
-    /\                     /\
-   /  \___________________/  \
-  /                           \
-  |                           |
-  |    .---.         .---.    |
-  |   (  O  )       (  O  )   |
-  |    '---'    v    '---'    |
-==|      .-------------.      |==
-==|      |VVVVVVVVVVVVV|      |==
-  |      |             |      |
-  |      |             |      |
-  |      |^^^^^^^^^^^^^|      |
-   \     '-------------'     /
-    '-.___________________.-'
-             __>o<__`),
+   /\                         /\
+  /  \_______________________/  \
+ /                             \
+ |    .---.           .---.    |
+ |   (  O  )         (  O  )   |
+ |    '---'           '---'    |
+=|=            .v.            =|=
+=|=      .-------------.      =|=
+ |       |VVVVVVVVVVVVV|       |
+ |       |             |       |
+ |       |^^^^^^^^^^^^^|       |
+  \      '-------------'      /
+   '-.                     .-'
+      '------.\___/.------'
+               \_/`),
 };
 
 SPRITES.cnd = {
-  // Cindy, like the real one: Candy's pink sister. Pointed cat ears with a red bow (>8<) between them,
-  // long lashes (\O/), the same white muzzle and whiskers, and a little dress.
+  // Cindy, like the real one: Candy's twin sister, the same cat but magenta, with violet eyelids (\_/),
+  // long lashes (\ /) and a pink bow tie (>o<) instead of his tie.
   body: art(String.raw`
-  /\  >8<  /\
- /  \_____/  \
-|  \O/   \O/  |
-|=  .-'v'-.  =|
+ /\         /\
+/  \_______/  \
+| \_/     \_/ |
+|\(O)/   \(O)/|
+|=   .---.   =|
+|=   ( v )   =|
  \  '-\w/-'  /
-  '-._____.-'
-   .-'-o-'-.
-  / /=====\ \
- o /  : :  \ o
-  /_________\
-    (_) (_)`),
+ .-'-->o<--'-.
+/  .-------.  \
+|  |       |  |
+ \_|_______|_/`),
   // Standing in a doorway.
   door: art(String.raw`
- /\_>8<_/\
-|        |
-|\O/  \O/|
+ /\    /\
+/  \__/  \
+|\_/  \_/|
+|(O)  (O)|
 |= .v. =|
  \ \w/ /
-  '---'
- .-'o'-.
-/ /===\ \
-o/ : : \o
- /_____\
+ .->o<-.
+/ .---. \
+| |   | |
+o |___| o
   |   |
  (_) (_)`),
   scare: art(String.raw`
-    /\        >=8=<        /\
-   /  \___________________/  \
-  /                           \
-  |    \ | /         \ | /    |
-  |    .---.         .---.    |
-  |   (  O  )       (  O  )   |
-  |    '---'    v    '---'    |
-==|  *   .-------------.   *  |==
-==|      |VVVVVVVVVVVVV|      |==
-  |      |             |      |
-  |      |             |      |
-  |      |^^^^^^^^^^^^^|      |
-   \     '-------------'     /
-    '-.___________________.-'
-             .--o--.`),
+   /\                         /\
+  /  \_______________________/  \
+ /    \ | /           \ | /    \
+ |    .---.           .---.    |
+ |   (  O  )         (  O  )   |
+ |    '---'           '---'    |
+=|=            .v.            =|=
+=|=      .-------------.      =|=
+ |       |VVVVVVVVVVVVV|       |
+ |       |             |       |
+ |       |^^^^^^^^^^^^^|       |
+  \      '-------------'      /
+   '-.                     .-'
+      '-------------------'
+             >==o==<`),
 };
 
 SPRITES.blk = {
-  // Blank: an unfinished white cat. No colors, no mouth, no details: just two eye holes and a lot of
-  // plain, flat surface (the game scribbles over it by code).
+  // Blank, like the real one: the plain white template cat every other cat was built from. No colors of
+  // his own, just eye holes, and old crayon doodles kids left on him (a star *, squiggles ~, a heart <3,
+  // a scribble @). The game draws his new scribbles on top by code.
   body: art(String.raw`
-   /\       /\
-  /  \_____/  \
- |             |
+  /\         /\
+ /  \_______/  \
+ |   *   ~~    |
  |  (O)   (O)  |
- |             |
-  \           /
-   '-._____.-'
-   .-'     '-.
-  / |       | \
+ | ~~          |
+ \     <3     /
+  '-._______.-'
+  .-'       '-.
+ /  |   @   |  \
  |  |       |  |
     |__| |__|`),
   // Standing perfectly still on a camera.
   cam: art(String.raw`
-  /\     /\
- /  \___/  \
-|           |
-|  (O) (O)  |
-|           |
- \         /
+ /\       /\
+/  \_____/  \
+|  *   ~~   |
+| (O)   (O) |
+|  ~~       |
+ \    <3   /
   '-.___.-'
   .-'   '-.
- / |     | \
+ / |  @  | \
 |  |     |  |
    |_| |_|`),
   // Its "mouth" is just a hole nobody finished.
@@ -498,12 +501,12 @@ SPRITES.blk = {
     /  \                     /  \
    /    \___________________/    \
   |                               |
-  |                               |
+  |    *         ~~~        <3    |
   |     .-----.       .-----.     |
   |    (   O   )     (   O   )    |
   |     '-----'       '-----'     |
   |                               |
-  |                               |
+  |  ~~                      @    |
   |         .-----------.         |
   |        (             )        |
   |         '-----------'         |
@@ -512,48 +515,50 @@ SPRITES.blk = {
 };
 
 SPRITES.rat = {
-  // The Rat: a big grey rat on its hind legs. Round ears, beady eyes close together, sharp teeth,
-  // and a long tail (~) curling out behind.
+  // The Rat, like the real one: a withered rat in faded brown with no eyes at all (just dark sockets,
+  // the O is a glint deep inside), torn cloth (% are the rips), broken brownish buck teeth ([] [/) and
+  // a long tail (~).
   body: art(String.raw`
- .--.     .--.
-( .. )---( .. )
- '--/ O O \--'
-    |  v  |
-  =--\VVV/--=
-      \^/
-    .-'-'-.
-   /|     |\
-  w |  #  | w
-    |_____|\
-   (__) (__)'---~~`),
+ .--.       .--.
+( %  )-----(  % )
+ '--/ (O) (O) \--'
+    |    v    |
+  ==\  [] [/  /==
+     '._____.'
+    .-'%---'-.
+   /|  %   % |\
+  w |   %%   | w
+    |__%_____|\
+  (__) (__) '---~~`),
   // Scurrying along on all fours (seen from the side, head on the right).
   cam: art(String.raw`
            ()
-  .-------'  O\_
-~~(          ,_>
-  '-._____.-'VV
+  .--%----'  O\_
+~~(     %    ,_>
+  '-._____.-'[]
     /_/   /_/`),
   scare: art(String.raw`
   .----.                  .----.
- /      \                /      \
-|   ..   |              |   ..   |
+ /  %   \                /   %  \
+|   %%   |              |  %%    |
  \      /.--------------.\      /
   '----'/                \'----'
-       /                  \
-      |    .--.    .--.    |
-      |    (O )    ( O)    |
-      |    '--'    '--'    |
+       /   %              \
+      |   .---.    .---.   |
+      |  ( (O) )  ( (O) )  |
+      |   '---'    '---'   |
       |        _..._       |
   ====|        ( v )       |====
-       \   .-'VVVVVV'-.   /
-        \  |V        V|  /
-         \ |^        ^| /
-          '. \^^^^^^/ .'
-             '------'`),
+       \     .-'---'-.    /
+        \    | [] [/ |   /
+         \   '-------'  /
+          '.     %    .'
+            '--------'`),
 };
 
 SPRITES.chs = {
-  // Chester: a brown chimp with big ears, a wide muzzle, and a banjo (a gold drum and a grey neck).
+  // Chester, like the real one: a brown chimp with big ears, olive eyes, a peach muzzle, green overalls
+  // with yellow buttons (o), and his banjo (a gold drum and a grey neck).
   body: art(String.raw`
      .-----.
   .-/       \-.
@@ -562,7 +567,7 @@ SPRITES.chs = {
    | ( VVV ) |
     \ '^^^' /
    .-'-----'-.
-  / | .---. | \
+  / |o.---.o| \
  o  |( (#) )=====#
     |_'---'_|
     (__) (__)`),
@@ -577,7 +582,7 @@ SPRITES.chs = {
   .-'---'-.
  / |.---.|\
 o  |(-#-)===#
-   |'---'|
+   |o---o|
    (_) (_)`),
   // Standing in a doorway, banjo first.
   door: art(String.raw`
@@ -590,7 +595,7 @@ o  |(-#-)===#
  .-'--'-.
 / .---. \
 o|(-#-)==#
- |'---'|
+ |o---o|
  |  |  |
  |__|__|
 (__) (__)`),
@@ -613,22 +618,23 @@ o|(-#-)==#
 };
 
 SPRITES.pen = {
-  // The Penguin: small, round, a white belly, a red bow tie and an orange beak.
+  // The Penguin, like the real one: small and round in a black and white tuxedo (lapels \ /, a white
+  // shirt with buttons), a red bow tie and a small orange beak.
   body: art(String.raw`
     .---.
    / O O \
    |  v  |
-  /|.>o<.|\
- / /     \ \
- \_|     |_/
-   |     |
+  /|\>o</|\
+ / | \ / | \
+ \_| (.) |_/
+   | (.) |
    '-----'
    _/   \_`),
   // Sitting on the corner of your desk, watching.
   office: art(String.raw`
  .-.
 (O>O)
-/(_)\ `),
+/>o<\ `),
   scare: art(String.raw`
            .-----------.
         .-'             '-.
@@ -651,33 +657,33 @@ SPRITES.pen = {
 // The Mega Pizzaplex
 // ======================================================================
 SPRITES.gfd = {
-  // Glamrock Freddy, like the real one: a rock-star bear with a little black top hat ([=]), blue eyes,
-  // a pink bow tie (>o<), big shoulder pads covered in stars (*) with a lightning bolt (Z) on each, a
-  // lightning bolt on his chest, star-studded boots, and a microphone (Q) in his hand.
+  // Glamrock Freddy, like the real one: an orange and tan rock-star bear with a little black top hat
+  // with a blue band ([=]), blue eyes with red and blue face paint (=), a tan muzzle and belly, a bow
+  // tie (>o<), big shoulder pads (/==\), a blue lightning bolt on his chest (Z), and a microphone (Q).
   body: art(String.raw`
-     _[=]_
-   n.-----.n
-   / O   O \
-   |  (_)  |
-   \'-===-'/
- /**Z\ >o< /Z**\
+      _[=]_
+    n.-----.n
+    /=O   O=\
+    |  (_)  |
+    \'-===-'/
+ /==\  >o<  /==\
  |  |   Z   |  |
  Q  |_______|  w
     |   |   |
-   [*_]   [_*]`),
+   [__]   [__]`),
   // Plugged into his charging pod (the box on the right: a battery, a cable ~~~ to his back).
   cam: art(String.raw`
-   _[=]_    .--.
- n.-----.n  |++|
- / O   O \  |##|
- |  (_)  |  |##|
-  \'-=-'/   |##|
-/*Z\>o</Z*\ |##|
+    _[=]_   .--.
+  n.-----.n |++|
+  /=O   O=\ |##|
+  |  (_)  | |##|
+  \'-===-'/ |##|
+/==\>o</==\ |##|
 Q |  Z  |~~~|[]|
   |_____|   '--'
   |  |  |
- [*_] [_*]`),
-  // The top hat, the eyebrows (___), the bow tie and the starry shoulder pads, much too close.
+ [__] [__]`),
+  // The top hat, the eyebrows (___), the face paint and the shoulder pads, much too close.
   scare: art(String.raw`
              .-------.
    .--.      |       |      .--.
@@ -686,21 +692,21 @@ Q |  Z  |~~~|[]|
       /                     \
      |     ___       ___     |
      |    ( O )     ( O )    |
-     |     '-'       '-'     |
-     |  *      (___)      *  |
+     |    ='-'=     ='-'=    |
+     |         (___)         |
      |   .---------------.   |
      |   |VVVVVVVVVVVVVVV|   |
      |   |               |   |
      |   |^^^^^^^^^^^^^^^|   |
       \  '---------------'  /
        '-._______________.-'
- _/*Z*/     ___>=o=<___     \*Z*\_`),
+ _/===/     ___>=o=<___     \===\_`),
 };
 
 SPRITES.mty = {
-  // Montgomery Gator, like the real one: a green glam-rock gator with a spiky purple mohawk, pink
-  // star-shaped sunglasses (*O*: the O is the glint on the lens), a long snout full of teeth, a spiked
-  // collar (<><>), a spiked wristband and his bass guitar ((@)===).
+  // Montgomery Gator, like the real one: a green glam-rock gator with a spiky RED mohawk, pink star-shaped
+  // sunglasses (*O*: the O is the glint on the lens), a yellow jaw full of teeth, a spiked collar
+  // (<><>), purple shoulder guards ([#]), a spiked wristband and his yellow bass with black stripes.
   body: art(String.raw`
      /\/\/\
    .-''''''-.
@@ -709,8 +715,8 @@ SPRITES.mty = {
  |.----------.|
  ||VVVVVVVVVV||
  |'^^^^^^^^^^'|
-  \_<><><><>_/
- <>|  (@)===|=<
+[#]\<><><>/[#]
+ <>|[@]=#=#=#=<
    |________|
    [__]  [__]`),
   // His face squashed against the little office window: star shades and teeth.
@@ -735,36 +741,36 @@ SPRITES.mty = {
 };
 
 SPRITES.gch = {
-  // Glamrock Chica, like the real one: a glam chicken with a white feather tuft on top, big lashes
-  // over violet eyes, pink cheeks (*), an orange beak, a pink bow tie (>o<), chunky pink leg warmers
-  // ({#}), and a slice of pizza (the pepperoni are the :) because she can never resist food.
+  // Glamrock Chica, like the real one: a tall, slim white chicken with a pink bow on her head (>o<),
+  // long lashes over violet eyes, pink cheeks (*), an orange beak, green triangle earrings (v), a pink
+  // bow tie, her pink, blue and white guitar ([@]===), and chunky pink leg warmers ({#}).
   body: art(String.raw`
-     \\|//
+      >o<
    .-------.
   / \O/ \O/ \
- | *  /v\  * |
+ v *  /v\  * v
  |    \^/    |
   \_.-----._/
-  _/  >o< \_ /\
- w  |     | o/::\
-    |_____|  '--'
-    {#} {#}
-   _{#}_{#}_`),
-  // On the cameras, holding the slice in front of her like a prize.
+  _/  >o<  \_
+ w |[@]=======|=>
+   |__________|
+    {#}   {#}
+   _{#}_ _{#}_`),
+  // On the cameras, guitar at the ready.
   cam: art(String.raw`
-    \\|//
+     >o<
   .-------.
  / \O/ \O/ \
-| *  /v\  * |
+v *  /v\  * v
 |    \^/    |
  \_.-----._/
   /  >o<  \
- w |/:::\| w
-   |'---'|
+ w|[@]====|=>
+  |_______|
    {#} {#}
    {#} {#}`),
   scare: art(String.raw`
-              \  |  /
+             >==o==<
            .-----------.
        .--'             '--.
       /   \|/        \|/    \
@@ -783,9 +789,10 @@ SPRITES.gch = {
 };
 
 SPRITES.rxy = {
-  // Roxanne Wolf, like the real one: a purple-grey glam wolf with tall pointed ears, long white hair
-  // (~) swooshed over one side of her face, yellow eyes, red stripes on her cheeks (=), a black nose, a
-  // collar, and her keytar (a keyboard you wear like a guitar: [|||||] keys and a neck ===<).
+  // Roxanne Wolf, like the real one: a grey glam wolf with tall pointed ears, long silver hair (~)
+  // swooshed over one side of her face, yellow eyes, red stripes on her cheeks (=), a black nose, a
+  // red outfit with black stars (*) and red shoulder pads ([*]), and her green keytar (a keyboard you
+  // wear like a guitar: [|||||] keys and a neck ===<).
   body: art(String.raw`
   /\      /\
  /  \~~~~/  \
@@ -794,9 +801,9 @@ SPRITES.rxy = {
  \ = .v. = /
   \ |VVV| /
    '\^^^/'
-  _/'-=-'\_
+ [*]'-=-'[*]
  w=[|||||||]===<
-   |_____|
+   |*_*_*|
    /_/ \_\ `),
   cam: art(String.raw`
   /\     /\
@@ -806,9 +813,9 @@ SPRITES.rxy = {
  \ =.v.= /
   \|VVVV|/
    \^^^^/
-  _/'--'\_
+ [*]'--'[*]
  w=[|||||]==<
-  |_____|
+  |*_*_*|
   /_/ \_\ `),
   scare: art(String.raw`
      /\                    /\
@@ -892,40 +899,40 @@ SPRITES.snm = {
 };
 
 SPRITES.sec = {
-  // Security, like the Pizzaplex's security bots: a skinny staff robot in a blue security cap with a
-  // gold badge on the front ([*]), a round head with a mouth grill (===), a thin neck, a uniform with
-  // another badge and SECURITY across the chest (with a glitch, #, because this one got "breached"),
-  // sparks (~z) where something's come loose, and a big flashlight ([]>) in his hand.
+  // Security, like the real one from FNaF World: Halloween Edition (the joke game that came out before
+  // FNaF World): a robot whose head is a camera, with a yellow lens (O) and a lever on top (_/), a red
+  // record light (the other O), a red body, grey legs, a cylinder at the waist ringed with black disks
+  // (=) and a red button in the middle ((o)), and no hands at all: black wires (~) hang from its elbows.
   body: art(String.raw`
-     .-[*]-.
-  ._|_______|_.
-    | O   O |~z
-    |  ===  |
-     '-----'
-   .--'|=|'--.
-  /|  [*]    |\
- / |SECUR#TY | \
-o  |_________|[]>
-   | |     | |
-  [__]    [__]`),
-  // The flashlight in your eyes, then the face under the security cap.
+        __/
+   .----|_|----.
+   |  .-----.  |
+   | ( (O) ) O |
+   |  '-----'  |
+   '-----.-----'
+~~~ .---'---. ~~~
+ ~~ |       | ~~
+    |_______|
+   [==|(o)|==]
+    |=|   |=|`),
+  // The lens, much too close, with BREACHED stamped underneath.
   scare: art(String.raw`
-           \   \  |  /   /
-             .=========.
-        ____[###########]____
-    .--'----[===========]----'--.
-    |                           |
-    |   .-----.       .-----.   |
-    |   |  O  |   %   |  O  |   |
-    |   '-----'       '-----'   |
-    |       .-----------.       |
-    |      /=============\      |
-    |     |               |     |
-    |     |               |  ~z |
-    |      \=============/      |
-    |  %    '-----------'       |
-    '---------------------------'
-        [*]   BREACHED!`),
+              __/
+         .---|__|---.
+   .-----'           '-----.
+   |   .-------------.     |
+   |  /   .-------.   \  O |
+   | |   /         \   |   |
+   | |  |    (O)    |  |   |
+   | |   \         /   |   |
+   |  \   '-------'   /    |
+   |   '-------------'     |
+   '-----------.-----------'
+~~~~~~~~~~ .----'----. ~~~~~~~~~~
+           |         |
+           |_________|
+           [==|(o)|==]
+            BREACHED!`),
 };
 
 // ---------- the accent colors ----------
@@ -957,9 +964,9 @@ tint(tint(tint(tint(tint(S.jj.body, 'O', 'b'), '*', 'p'), 'u', 'r'), '=', 'p'), 
 region(S.jj.body, 0, 2, 'r', 11, 16); region(S.jj.body, 3, 5, 'G', 13, 14);
 tint(S.jj.office, 'O', 'b');
 tint(tint(tint(S.jj.scare, 'O', 'b'), '*', 'p'), '=', 'p'); region(S.jj.scare, 9, 11, 'w', 13, 21);
-// Phantom Foxy: black eyepatch and scorch marks, a pale yellow eye, white teeth, grey hook, smoke and
-// metal legs, brown-gold shorts.
-for (const d of [S.pfx.body, S.pfx.door, S.pfx.scare]) tint(tint(tint(tint(tint(tint(tint(d, '#', 'x'), 'O', 'y'), 'V^', 'w'), 'J', 'G'), '%', 'x'), '~', 'G'), 'I', 'G');
+// Phantom Foxy: black eyepatch and scorch marks, a tiny white pupil, white teeth, grey smoke and wires,
+// fading grey feet, brown-gold shorts.
+for (const d of [S.pfx.body, S.pfx.door, S.pfx.scare]) tint(tint(tint(tint(tint(tint(d, '#', 'x'), 'O', 'w'), 'V^', 'w'), '%', 'x'), '~', 'G'), ':', 'G');
 region(S.pfx.body, 9, 9, 'k'); tint(S.pfx.body, '%', 'x'); region(S.pfx.door, 10, 10, 'k'); tint(S.pfx.door, '%', 'x');
 // Nedd Bear: a black hat with a pink band, green eyes, a tan (gold) snout and tummy, a red bow.
 region(region(S.ned.body, 0, 1, 'x'), 1, 1, 'p', 6, 10); tint(S.ned.body, 'O', 'g');
@@ -968,70 +975,95 @@ region(S.ned.vent, 0, 0, 'G'); tint(S.ned.vent, 'O', 'g');
 region(region(S.ned.scare, 0, 1, 'x'), 1, 1, 'p', 15, 21); tint(tint(S.ned.scare, 'O', 'g'), '*', 'p');
 region(S.ned.scare, 10, 12, 'w', 12, 24); region(S.ned.scare, 15, 15, 'r', 16, 20);
 
-// Candy: yellow eyes, a white muzzle with a pink nose, white whiskers, a red bow tie, a white tummy.
-region(S.cdy.body, 3, 4, 'w', 4, 10); tint(tint(tint(S.cdy.body, 'O', 'y'), '=', 'w'), 'v', 'p');
-region(S.cdy.body, 6, 6, 'r', 6, 8); region(S.cdy.body, 7, 9, 'w', 5, 9);
-region(S.cdy.scare, 7, 12, 'w', 9, 23); tint(tint(tint(S.cdy.scare, 'O', 'y'), '=', 'w'), 'v', 'p'); region(S.cdy.scare, 14, 14, 'r');
-// Cindy: a red bow, black lashes, pink eyes, a white muzzle with a red nose, white whiskers, a white
-// necklace.
-region(S.cnd.body, 0, 0, 'r', 5, 9); region(S.cnd.body, 2, 2, 'x', 3, 11); region(S.cnd.body, 3, 4, 'w', 4, 10);
-tint(tint(tint(S.cnd.body, 'O', 'p'), '=', 'w'), 'v', 'r'); region(S.cnd.body, 6, 6, 'w', 6, 8);
-region(S.cnd.door, 0, 0, 'r', 4, 6); region(S.cnd.door, 2, 2, 'x', 1, 8); region(S.cnd.door, 3, 4, 'w', 3, 5);
-tint(tint(tint(S.cnd.door, 'O', 'p'), '=', 'w'), 'v', 'r'); region(S.cnd.door, 6, 6, 'w', 4, 4);
-region(S.cnd.scare, 0, 0, 'r', 14, 18); region(S.cnd.scare, 3, 3, 'x', 7, 25); region(S.cnd.scare, 7, 12, 'w', 9, 23);
-tint(tint(tint(tint(S.cnd.scare, 'O', 'p'), '=', 'w'), '*', 'r'), 'v', 'r'); region(S.cnd.scare, 14, 14, 'w');
-// Blank: black eye holes with white pupils. Nothing else: it's blank!
-tint(tint(S.blk.body, '()', 'x'), 'O', 'w'); tint(tint(S.blk.cam, '()', 'x'), 'O', 'w');
-region(S.blk.scare, 5, 7, 'x', 7, 29); tint(tint(S.blk.scare, '()', 'x'), 'O', 'w');
-// The Rat: red eyes, pink ears, nose and tail, white whiskers and teeth.
-tint(tint(tint(tint(S.rat.body, 'O', 'r'), 'v', 'p'), 'V^', 'w'), '=', 'w'); region(S.rat.body, 1, 1, 'p', 2, 3); region(S.rat.body, 1, 1, 'p', 11, 12);
-region(S.rat.body, 9, 9, 'p', 11, 11); region(S.rat.body, 10, 10, 'p', 12, 17);
-tint(tint(tint(S.rat.cam, 'O', 'r'), 'V', 'w'), '~', 'p'); region(S.rat.cam, 0, 0, 'p');
-tint(tint(tint(tint(S.rat.scare, 'O', 'r'), '=', 'w'), 'V^', 'w'), 'v', 'p'); region(S.rat.scare, 2, 2, 'p');
-// Chester: yellow eyes, a tan (orange) muzzle with white teeth, a gold banjo with a grey neck.
-tint(S.chs.body, 'O', 'y'); region(S.chs.body, 3, 5, 'o', 5, 11); region(S.chs.body, 4, 5, 'w', 7, 9);
-region(S.chs.body, 7, 9, 'k', 5, 11); region(S.chs.body, 8, 8, 'G', 12, 17); region(S.chs.body, 2, 2, 'o', 1, 1); region(S.chs.body, 2, 2, 'o', 15, 15);
-tint(S.chs.cam, 'O', 'y'); region(S.chs.cam, 3, 5, 'o', 3, 9); region(S.chs.cam, 4, 5, 'w', 5, 7);
-region(S.chs.cam, 7, 9, 'k', 4, 8); region(S.chs.cam, 8, 8, 'G', 9, 12);
-tint(S.chs.door, 'O', 'y'); region(S.chs.door, 3, 5, 'o', 2, 7); region(S.chs.door, 4, 5, 'w', 3, 6);
-region(S.chs.door, 7, 9, 'k', 2, 6); region(S.chs.door, 8, 8, 'G', 7, 9);
-tint(S.chs.scare, 'O', 'y'); region(S.chs.scare, 3, 3, 'x', 10, 22); region(S.chs.scare, 5, 13, 'o', 9, 23);
+// Candy: white eyes, white whiskers and muzzle with a pink nose, a white tummy and a red necktie.
+for (const d of [S.cdy.body, S.cdy.scare]) tint(tint(tint(d, 'O', 'w'), '=', 'w'), 'v', 'p');
+region(S.cdy.body, 4, 6, 'w', 4, 10); tint(S.cdy.body, 'v', 'p'); region(S.cdy.body, 8, 10, 'w', 3, 11);
+region(S.cdy.body, 7, 10, 'r', 6, 8);
+region(S.cdy.scare, 7, 11, 'w', 9, 23); region(S.cdy.scare, 13, 14, 'r', 13, 19);
+// Cindy: violet eyelids, black lashes, pink eyes, white whiskers and muzzle with a red nose, a pink bow
+// tie and a white tummy.
+region(S.cnd.body, 2, 2, 'v', 2, 12); region(S.cnd.body, 3, 3, 'x', 1, 13); region(S.cnd.body, 4, 6, 'w', 4, 10);
+tint(tint(tint(S.cnd.body, 'O', 'p'), '=', 'w'), 'v', 'r'); region(S.cnd.body, 7, 7, 'p', 6, 8); region(S.cnd.body, 8, 10, 'w', 3, 11);
+region(S.cnd.door, 2, 2, 'v', 1, 8); region(S.cnd.door, 4, 5, 'w', 3, 5); tint(tint(tint(S.cnd.door, 'O', 'p'), '=', 'w'), 'v', 'r');
+region(S.cnd.door, 6, 6, 'p', 3, 5); region(S.cnd.door, 7, 9, 'w', 2, 6);
+region(S.cnd.scare, 2, 2, 'x', 6, 26); region(S.cnd.scare, 3, 3, 'v', 6, 26); region(S.cnd.scare, 7, 11, 'w', 9, 23);
+tint(tint(tint(S.cnd.scare, 'O', 'p'), '=', 'w'), 'v', 'r'); region(S.cnd.scare, 14, 14, 'p');
+// Blank: black eye holes with white pupils, and faded crayon doodles: a yellow star, sky blue squiggles,
+// a pink heart and a green scribble.
+for (const d of [S.blk.body, S.blk.cam, S.blk.scare]) tint(tint(tint(tint(tint(tint(d, '()', 'x'), 'O', 'w'), '*', 'y'), '~', 'c'), '<3', 'p'), '@', 'g');
+region(S.blk.scare, 5, 7, 'x', 7, 29); tint(S.blk.scare, 'O', 'w'); region(S.blk.scare, 10, 12, 'G', 10, 24);
+// The Rat: black eye sockets with only a dim glint, black rips, a black nose, brownish (gold) broken
+// buck teeth, a grey tail and whiskers.
+tint(tint(tint(S.rat.body, '%', 'x'), '~', 'G'), '=', 'G'); region(S.rat.body, 2, 2, 'x', 6, 12); tint(S.rat.body, 'O', 'G');
+tint(S.rat.body, 'v', 'x'); region(S.rat.body, 4, 4, 'k', 7, 11);
+tint(tint(tint(S.rat.cam, '%', 'x'), '~', 'G'), 'O', 'G'); region(S.rat.cam, 3, 3, 'k', 13, 14);
+tint(tint(S.rat.scare, '%', 'x'), '=', 'G'); region(S.rat.scare, 6, 8, 'x', 9, 24); tint(tint(S.rat.scare, 'O', 'G'), 'v', 'x');
+region(S.rat.scare, 12, 12, 'k', 15, 19);
+// Chester: olive (green) eyes, a peach (orange) muzzle with white teeth, green overalls with yellow
+// buttons, and a gold banjo with a grey neck.
+tint(S.chs.body, 'O', 'g'); region(S.chs.body, 3, 5, 'o', 5, 11); region(S.chs.body, 4, 5, 'w', 7, 9);
+region(S.chs.body, 2, 2, 'o', 1, 1); region(S.chs.body, 2, 2, 'o', 15, 15); region(S.chs.body, 7, 10, 'g', 4, 12);
+region(S.chs.body, 7, 7, 'k', 6, 10); region(S.chs.body, 8, 8, 'k', 5, 11); region(S.chs.body, 9, 9, 'k', 6, 10);
+region(S.chs.body, 7, 7, 'y', 5, 5); region(S.chs.body, 7, 7, 'y', 11, 11); region(S.chs.body, 8, 8, 'G', 12, 17);
+tint(S.chs.cam, 'O', 'g'); region(S.chs.cam, 3, 5, 'o', 3, 9); region(S.chs.cam, 4, 5, 'w', 5, 7);
+region(S.chs.cam, 7, 9, 'g', 3, 9); region(S.chs.cam, 7, 8, 'k', 4, 8); region(S.chs.cam, 8, 8, 'G', 9, 12);
+region(S.chs.cam, 9, 9, 'y', 4, 4); region(S.chs.cam, 9, 9, 'y', 8, 8);
+tint(S.chs.door, 'O', 'g'); region(S.chs.door, 3, 5, 'o', 2, 7); region(S.chs.door, 4, 5, 'w', 3, 6);
+region(S.chs.door, 7, 11, 'g', 1, 7); region(S.chs.door, 7, 8, 'k', 2, 6); region(S.chs.door, 8, 8, 'G', 7, 9);
+region(S.chs.door, 9, 9, 'y', 2, 2); region(S.chs.door, 9, 9, 'y', 6, 6);
+tint(S.chs.scare, 'O', 'g'); region(S.chs.scare, 3, 3, 'x', 10, 22); region(S.chs.scare, 5, 13, 'o', 9, 23);
 region(S.chs.scare, 8, 11, 'w', 12, 20); tint(S.chs.scare, 'o', 'x'); region(S.chs.scare, 4, 4, 'o', 2, 3); region(S.chs.scare, 4, 4, 'o', 29, 30);
-// The Penguin: white eyes and belly, an orange beak and feet, a red bow tie.
-tint(tint(S.pen.body, 'O', 'w'), 'v', 'o'); region(S.pen.body, 3, 3, 'r', 5, 7); region(S.pen.body, 4, 4, 'w', 3, 9); region(S.pen.body, 8, 8, 'o');
-tint(tint(S.pen.office, 'O', 'w'), '>', 'o'); region(S.pen.office, 2, 2, 'w', 1, 3);
+// The Penguin: white eyes, shirt and buttons, an orange beak and feet, a red bow tie (his main color is
+// the dark grey of his tuxedo).
+tint(tint(S.pen.body, 'O', 'w'), 'v', 'o'); region(S.pen.body, 3, 3, 'r', 5, 7); region(S.pen.body, 4, 6, 'w', 4, 8);
+region(S.pen.body, 8, 8, 'o');
+tint(tint(S.pen.office, 'O', 'w'), '>', 'o'); region(S.pen.office, 2, 2, 'r', 1, 3);
 tint(S.pen.scare, 'O', 'w'); region(S.pen.scare, 7, 11, 'o', 10, 24); region(S.pen.scare, 8, 10, 'w', 12, 22);
 region(S.pen.scare, 14, 14, 'w', 9, 25); region(S.pen.scare, 14, 14, 'r', 16, 18);
-
-// Glamrock Freddy: a black top hat with a sky blue band, blue eyes, black eyebrows, yellow stars, sky
-// blue lightning bolts, a pink bow tie, a grey microphone; his charging pod is grey with a green charge
-// meter and a yellow spark of a cable.
-region(S.gfd.body, 0, 0, 'x'); tint(tint(tint(tint(S.gfd.body, 'O', 'b'), 'Z', 'c'), '*', 'y'), 'Q', 'G'); region(S.gfd.body, 5, 5, 'p', 7, 9);
+// Glamrock Freddy: a black top hat with a sky blue band, blue eyes, red and sky blue face paint, a tan
+// (white) muzzle and belly, a pink bow tie, gold shoulder pads, a sky blue lightning bolt, a grey mic;
+// his charging pod is grey with a green charge meter and a yellow spark of a cable.
+region(S.gfd.body, 0, 0, 'x'); region(S.gfd.body, 0, 0, 'c', 8, 8); tint(S.gfd.body, 'O', 'b');
+region(S.gfd.body, 2, 2, 'r', 5, 5); region(S.gfd.body, 2, 2, 'c', 11, 11); region(S.gfd.body, 3, 4, 'w', 6, 10);
+region(S.gfd.body, 5, 5, 'k'); region(S.gfd.body, 5, 5, 'p', 7, 9); region(S.gfd.body, 6, 7, 'w', 5, 11);
+tint(tint(S.gfd.body, 'Z', 'c'), 'Q', 'G');
 region(S.gfd.cam, 0, 7, 'G', 12, 15); tint(tint(S.gfd.cam, '#', 'g'), '+', 'g'); region(S.gfd.cam, 6, 6, 'g', 13, 14);
-region(S.gfd.cam, 0, 0, 'x', 3, 7); tint(tint(tint(tint(tint(S.gfd.cam, 'O', 'b'), 'Z', 'c'), '*', 'y'), 'Q', 'G'), '~', 'y'); region(S.gfd.cam, 5, 5, 'p', 4, 6);
+region(S.gfd.cam, 0, 0, 'x', 4, 8); region(S.gfd.cam, 0, 0, 'c', 6, 6); tint(S.gfd.cam, 'O', 'b');
+region(S.gfd.cam, 2, 2, 'r', 3, 3); region(S.gfd.cam, 2, 2, 'c', 9, 9); region(S.gfd.cam, 3, 4, 'w', 4, 8);
+region(S.gfd.cam, 5, 5, 'k', 0, 10); region(S.gfd.cam, 5, 5, 'p', 4, 6); tint(tint(tint(S.gfd.cam, 'Z', 'c'), 'Q', 'G'), '~', 'y');
 region(S.gfd.scare, 0, 2, 'x', 13, 21); region(S.gfd.scare, 2, 2, 'c', 14, 20); region(S.gfd.scare, 5, 5, 'x');
-tint(tint(tint(S.gfd.scare, 'O', 'b'), '*', 'y'), 'Z', 'c'); region(S.gfd.scare, 10, 12, 'w', 9, 25); region(S.gfd.scare, 15, 15, 'p', 15, 19);
-// Monty: a purple mohawk, pink star shades with a white glint, black nostrils, white teeth, a grey spiked
-// collar and wristband, a purple bass.
-region(S.mty.body, 0, 0, 'v'); region(S.mty.body, 2, 2, 'p', 3, 12); tint(S.mty.body, 'O', 'w'); region(S.mty.body, 3, 3, 'x', 7, 8);
-region(S.mty.body, 5, 6, 'w', 3, 12); region(S.mty.body, 7, 7, 'G', 4, 11); region(S.mty.body, 8, 8, 'G', 1, 2); region(S.mty.body, 8, 8, 'v', 6, 14);
+tint(S.gfd.scare, 'O', 'b'); region(S.gfd.scare, 7, 7, 'r', 10, 14); region(S.gfd.scare, 7, 7, 'c', 20, 24);
+region(S.gfd.scare, 10, 12, 'w', 9, 25); region(S.gfd.scare, 15, 15, 'k'); region(S.gfd.scare, 15, 15, 'p', 15, 19);
+// Monty: a red mohawk, pink star shades with a white glint, black nostrils, a yellow jaw with white teeth,
+// a grey spiked collar and wristband, purple shoulder guards, a yellow bass with black stripes.
+region(S.mty.body, 0, 0, 'r'); region(S.mty.body, 2, 2, 'p', 3, 12); tint(S.mty.body, 'O', 'w'); region(S.mty.body, 3, 3, 'x', 7, 8);
+region(S.mty.body, 4, 6, 'y', 1, 14); tint(S.mty.body, 'V^', 'w'); region(S.mty.body, 7, 7, 'G', 3, 10);
+region(S.mty.body, 7, 7, 'v', 0, 2); region(S.mty.body, 7, 7, 'v', 11, 13); region(S.mty.body, 8, 8, 'G', 1, 2);
+region(S.mty.body, 8, 8, 'y', 4, 14); region(S.mty.body, 8, 8, 'x', 9, 9); region(S.mty.body, 8, 8, 'x', 11, 11);
+region(S.mty.body, 8, 8, 'x', 13, 13); region(S.mty.body, 9, 9, 'y', 4, 11);
 region(S.mty.window, 0, 0, 'p'); tint(S.mty.window, 'O', 'w'); region(S.mty.window, 1, 1, 'w', 1, 6);
-region(S.mty.scare, 0, 0, 'v'); region(S.mty.scare, 3, 5, 'p', 8, 25); tint(S.mty.scare, 'O', 'w'); region(S.mty.scare, 6, 6, 'x', 13, 20);
-region(S.mty.scare, 8, 11, 'w', 7, 26); region(S.mty.scare, 13, 13, 'G', 9, 24);
-// Glamrock Chica: a white tuft, black lashes, violet eyes, pink cheeks, an orange beak, a pink bow tie and
-// leg warmers, a gold pizza with red pepperoni, a violet choker.
-region(S.gch.body, 0, 0, 'w'); region(S.gch.body, 2, 2, 'x', 4, 10); tint(tint(S.gch.body, 'O', 'v'), '*', 'p'); region(S.gch.body, 3, 4, 'o', 6, 8);
-region(S.gch.body, 6, 6, 'p', 6, 8); region(S.gch.body, 6, 8, 'k', 13, 16); tint(S.gch.body, ':', 'r'); region(S.gch.body, 9, 10, 'p', 3, 11);
-region(S.gch.cam, 0, 0, 'w'); region(S.gch.cam, 2, 2, 'x', 3, 9); tint(tint(S.gch.cam, 'O', 'v'), '*', 'p'); region(S.gch.cam, 3, 4, 'o', 5, 7);
-region(S.gch.cam, 6, 6, 'p', 5, 7); region(S.gch.cam, 7, 8, 'k', 4, 8); tint(S.gch.cam, ':', 'r'); region(S.gch.cam, 9, 10, 'p');
-region(S.gch.scare, 0, 0, 'w'); region(S.gch.scare, 3, 3, 'x', 10, 23); tint(tint(S.gch.scare, 'O', 'v'), '*', 'p');
+region(S.mty.scare, 0, 0, 'r'); region(S.mty.scare, 3, 5, 'p', 8, 25); tint(S.mty.scare, 'O', 'w'); region(S.mty.scare, 6, 6, 'x', 13, 20);
+region(S.mty.scare, 7, 12, 'y', 6, 27); tint(S.mty.scare, 'V^', 'w'); region(S.mty.scare, 13, 13, 'G', 9, 24);
+// Glamrock Chica: a pink hair bow, black lashes, violet eyes, pink cheeks, an orange beak, green earrings,
+// a pink bow tie, a pink, sky blue and white guitar, pink leg warmers.
+region(S.gch.body, 0, 0, 'p'); region(S.gch.body, 2, 2, 'x', 4, 10); tint(tint(S.gch.body, 'O', 'v'), '*', 'p');
+region(S.gch.body, 3, 4, 'o', 6, 8); region(S.gch.body, 3, 3, 'g', 1, 1); region(S.gch.body, 3, 3, 'g', 13, 13);
+region(S.gch.body, 6, 6, 'p', 6, 8); region(S.gch.body, 7, 7, 'p', 4, 6); region(S.gch.body, 7, 7, 'c', 7, 13);
+region(S.gch.body, 7, 7, 'w', 15, 16); region(S.gch.body, 9, 10, 'p', 3, 12);
+region(S.gch.cam, 0, 0, 'p'); region(S.gch.cam, 2, 2, 'x', 3, 9); tint(tint(S.gch.cam, 'O', 'v'), '*', 'p');
+region(S.gch.cam, 3, 4, 'o', 5, 7); region(S.gch.cam, 3, 3, 'g', 0, 0); region(S.gch.cam, 3, 3, 'g', 12, 12);
+region(S.gch.cam, 6, 6, 'p', 5, 7); region(S.gch.cam, 7, 7, 'p', 3, 5); region(S.gch.cam, 7, 7, 'c', 6, 9);
+region(S.gch.cam, 7, 7, 'w', 11, 12); region(S.gch.cam, 9, 10, 'p');
+region(S.gch.scare, 0, 0, 'p'); region(S.gch.scare, 3, 3, 'x', 10, 23); tint(tint(S.gch.scare, 'O', 'v'), '*', 'p');
 region(S.gch.scare, 6, 11, 'o', 12, 23); tint(S.gch.scare, 'V^', 'w'); tint(S.gch.scare, '~', 'v'); region(S.gch.scare, 13, 15, 'p', 12, 22);
-// Roxanne Wolf: white hair, yellow eyes, red cheek stripes, a black nose, white teeth, a violet collar,
-// a red keytar with white keys and a grey neck.
-tint(tint(tint(tint(tint(S.rxy.body, '~', 'w'), 'O', 'y'), '=', 'r'), 'v', 'x'), 'V^', 'w');
-region(S.rxy.body, 7, 7, 'v', 4, 8); region(S.rxy.body, 8, 8, 'r', 2, 10); region(S.rxy.body, 8, 8, 'w', 4, 10); region(S.rxy.body, 8, 8, 'G', 11, 15);
-tint(tint(tint(tint(tint(S.rxy.cam, '~', 'w'), 'O', 'y'), '=', 'r'), 'v', 'x'), 'V^', 'w');
-region(S.rxy.cam, 7, 7, 'v', 4, 7); region(S.rxy.cam, 8, 8, 'r', 2, 9); region(S.rxy.cam, 8, 8, 'w', 4, 8); region(S.rxy.cam, 8, 8, 'G', 10, 12);
+// Roxanne Wolf: silver (white) hair, yellow eyes, red cheek stripes, a black nose, white teeth, a red
+// outfit and shoulder pads with black stars, a green keytar with white keys.
+for (const d of [S.rxy.body, S.rxy.cam]) {
+  tint(tint(tint(tint(d, '~', 'w'), 'O', 'y'), 'V^', 'w'), 'v', 'x');
+  region(d, 7, 7, 'r', 1, 3); region(d, 7, 7, 'r', 8, 10); region(d, 8, 8, 'g'); region(d, 9, 9, 'r'); tint(d, '*', 'x');
+}
+region(S.rxy.body, 4, 4, 'r', 3, 3); region(S.rxy.body, 4, 4, 'r', 9, 9); region(S.rxy.body, 8, 8, 'w', 4, 10);
+region(S.rxy.cam, 4, 4, 'r', 3, 3); region(S.rxy.cam, 4, 4, 'r', 7, 7); region(S.rxy.cam, 8, 8, 'w', 4, 8);
 tint(tint(tint(S.rxy.scare, '~', 'w'), 'O', 'y'), '=', 'r'); region(S.rxy.scare, 7, 7, 'x', 15, 18); region(S.rxy.scare, 9, 11, 'w', 11, 22);
 // Sun: an orange ring of rays (the spikes on top too), blue eyes, a red grin, a red zigzag ruffle,
 // a red stripe down his suit and red pom-poms.
@@ -1049,19 +1081,19 @@ region(S.snm.near, 0, 2, 'b'); region(S.snm.near, 2, 2, 'y', 12, 14); tint(S.snm
 region(S.snm.near, 3, 4, 'x', 2, 2); region(S.snm.near, 5, 8, 'x', 3, 3); region(S.snm.near, 9, 9, 'x', 4, 4); tint(tint(S.snm.near, 'O', 'r'), 'V^', 'w');
 region(S.snm.scare, 0, 2, 'b'); region(S.snm.scare, 3, 3, 'b', 21, 32); region(S.snm.scare, 3, 3, 'y', 33, 35); tint(S.snm.scare, '*', 'y');
 region(S.snm.scare, 3, 12, 'x', 7, 9); region(S.snm.scare, 13, 13, 'x', 8, 8); tint(S.snm.scare, 'O', 'r'); region(S.snm.scare, 9, 11, 'w', 12, 26);
-// Security: a blue cap with a gold badge, red eyes, a grey mouth grill, a gold badge on his chest, white
-// SECURITY letters with a red glitch, sky blue sparks, a grey flashlight with a yellow lens.
-region(S.sec.body, 0, 1, 'b'); region(S.sec.body, 0, 0, 'k', 7, 9); tint(S.sec.body, 'O', 'r'); region(S.sec.body, 3, 3, 'G', 5, 11);
-region(S.sec.body, 6, 6, 'k', 6, 8); region(S.sec.body, 7, 7, 'w', 4, 11); tint(tint(S.sec.body, '#', 'r'), '~z', 'c');
-region(S.sec.body, 8, 8, 'G', 14, 15); region(S.sec.body, 8, 8, 'y', 16, 16);
-region(S.sec.scare, 0, 1, 'y'); region(S.sec.scare, 2, 2, 'b'); region(S.sec.scare, 2, 2, 'y', 12, 24); region(S.sec.scare, 3, 3, 'b'); region(S.sec.scare, 3, 3, 'G', 12, 24); region(S.sec.scare, 5, 7, 'x', 8, 28); tint(tint(S.sec.scare, 'O', 'r'), '%', 'c');
-region(S.sec.scare, 9, 12, 'w', 11, 25); tint(S.sec.scare, '~z', 'c'); region(S.sec.scare, 15, 15, 'k', 8, 10); region(S.sec.scare, 15, 15, 'r', 14, 22);
-
+// Security: a grey camera head with a yellow lens, a red record light, a red body, black wires for
+// hands, black disks round the waist with a red button, grey legs, and a red BREACHED! stamp.
+region(S.sec.body, 0, 5, 'G'); region(S.sec.body, 3, 3, 'y', 5, 11); tint(S.sec.body, 'O', 'y'); region(S.sec.body, 3, 3, 'r', 13, 13);
+region(S.sec.body, 6, 8, 'r', 4, 12); tint(S.sec.body, '~', 'x'); region(S.sec.body, 9, 9, 'x'); region(S.sec.body, 9, 9, 'r', 7, 9);
+region(S.sec.body, 10, 10, 'G');
+region(S.sec.scare, 0, 10, 'G'); region(S.sec.scare, 4, 8, 'y', 8, 20); tint(S.sec.scare, 'O', 'y'); region(S.sec.scare, 4, 4, 'r', 25, 25);
+region(S.sec.scare, 11, 13, 'r', 11, 21); tint(S.sec.scare, '~', 'x'); region(S.sec.scare, 14, 14, 'x'); region(S.sec.scare, 14, 14, 'r', 15, 17);
+region(S.sec.scare, 15, 15, 'r');
 // In a dark doorway (or office) only the eyes show.
 S.fox.door.eyes = { at: findAll(S.fox.door, 'O'), color: 'y' };
-S.pfx.door.eyes = { at: findAll(S.pfx.door, 'O'), color: 'y' };
+S.pfx.door.eyes = { at: findAll(S.pfx.door, 'O'), color: 'w' };
 S.cnd.door.eyes = { at: findAll(S.cnd.door, 'O'), color: 'p' };
-S.chs.door.eyes = { at: findAll(S.chs.door, 'O'), color: 'y' };
+S.chs.door.eyes = { at: findAll(S.chs.door, 'O'), color: 'g' };
 S.sfr.office.eyes = { at: findAll(S.sfr.office, 'O'), color: 'w' };
 }
 
