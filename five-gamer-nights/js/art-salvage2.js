@@ -533,13 +533,6 @@ SPRITES.rat = {
   w |   %%   | w
     |__%_____|\
   (__) (__) '---~~`),
-  // Scurrying along on all fours (seen from the side, head on the right).
-  cam: art(String.raw`
-           ()
-  .--%----'  O\_
-~~(     %    ,_>
-  '-._____.-'[]
-    /_/   /_/`),
   scare: art(String.raw`
   .----.                  .----.
  /  %   \                /   %  \
@@ -1004,7 +997,6 @@ for (const [r, c] of [[5, 6], [5, 30], [7, 6], [7, 30], [8, 17]]) region(S.blk.s
 // buck teeth, a grey tail and whiskers.
 tint(tint(tint(S.rat.body, '%', 'x'), '~', 'G'), '=', 'G'); region(S.rat.body, 2, 2, 'x', 6, 12); tint(S.rat.body, 'O', 'G');
 tint(S.rat.body, 'v', 'x'); region(S.rat.body, 4, 4, 'k', 7, 11);
-tint(tint(tint(S.rat.cam, '%', 'x'), '~', 'G'), 'O', 'G'); region(S.rat.cam, 3, 3, 'k', 13, 14);
 tint(tint(S.rat.scare, '%', 'x'), '=', 'G'); region(S.rat.scare, 6, 8, 'x', 9, 24); tint(tint(S.rat.scare, 'O', 'G'), 'v', 'x');
 region(S.rat.scare, 12, 12, 'k', 15, 19);
 // Chester: olive (green) eyes, a peach (orange) muzzle with white teeth, green overalls with yellow

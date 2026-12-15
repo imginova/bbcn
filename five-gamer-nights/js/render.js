@@ -370,8 +370,6 @@ function drawSalvageCams2(g, room) {
   // Moon down a hall: far, halfway, then close.
   const M = G.snm;
   if (M.stage > 0 && M.stage <= SNM_STAGES && M.side === room) inHall(g, room, 4 - M.stage, SPRITES.snm[['', 'far', 'mid', 'near'][M.stage]], 'c-snm' + (snmLit() ? ' shone' : ''), 6);
-  // The Rat, low down near the floor.
-  if (G.rat.room === room) onCamAt(g, room, 9, 20, SPRITES.rat.cam, 'c-rat');
   // A slice of pizza someone just put here.
   if (G.pizza && G.pizza.room === room && G.t < G.pizza.until) write(g, 12, 28, '<|PIZZA|>', 'acc-orange blink');
 }
@@ -435,7 +433,7 @@ function renderFeed(now) {
   // with someone it works on.
   const onBox = room === 'prize' && G.pup.level > 0;
   $('wind').hidden = !onBox;
-  $('shockRow').hidden = !['mng', 'bab', 'spr', 'rat', 'gfd'].some(id => G[id].level > 0);
+  $('shockRow').hidden = !['mng', 'bab', 'spr', 'gfd'].some(id => G[id].level > 0);
   $('btnShock').disabled = !powered() || G.shockCd > 0;
   // Blank's Wash (on CAM 2) and Glamrock Chica's Pizza (threats2.js).
   $('washRow').hidden = !(room === 'dining' && G.blk.level > 0);
@@ -448,12 +446,12 @@ function renderFeed(now) {
     $('windBar').classList.toggle('low', w < BOX_LOW);
   }
   // The map: highlight the camera you're on, and show ♪! on CAM 7 when the music box is low.
-  // Also a ! where the Rat is, and on CAM 2 when Blank is getting too scribbled (threats2.js).
+  // Also a ! on CAM 2 when Blank is getting too scribbled (threats2.js).
   for (const b of document.querySelectorAll('#map button')) {
     b.setAttribute('aria-current', String(b.dataset.room === room));
     const here = b.dataset.room;
     const box = here === 'prize' && boxLow();
-    const alert = G.rat.room === here || (here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN);
+    const alert = here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN;
     const warn = b.querySelector('.mw');
     warn.textContent = (box ? ' ♪!' : '') + (alert ? ' !' : '');
     warn.className = 'mw' + (box || alert ? ' warn' : '');

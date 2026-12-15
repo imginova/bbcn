@@ -39,7 +39,7 @@ const COIN_SPOTS = { stage: [12, 52], dining: [11, 50], cove: [12, 6], whall: [1
 // Nine boxes in 3 rows of 3, each 15 wide and 4 tall, joined by ducts. Box n is at VENT_BOX(n).
 const VENT_BOX = n => { const [r, c] = ventPos(n); return [1 + r * 5, 3 + c * 19]; };
 // Short names for the crawlers on the map, and their colors.
-const VENT_TAGS = { tbo: 'TB', bb: 'BB', wfx: 'WF', ned: 'NB' };
+const VENT_TAGS = { tbo: 'TB', bb: 'BB', wfx: 'WF', ned: 'NB', rat: 'RT' };
 // The vent map as a grid. `G` says who is where (G.tbo.room...), where Withered Chica is stuck
 // (G.wch.stuck) and where the last lure played (G.lureAt).
 function ventGrid() {

@@ -20,8 +20,11 @@ let looping = false;   // is the loop running right now? (see wakeLoop below)
 
 function loop(now) {
   // Seconds since the last frame. Capped at 0.1 so that if the computer stalls (or the tab
-  // was in the background), the game doesn't jump ahead by a huge amount in one go.
-  const dt = Math.min(0.1, (now - lastTime) / 1000);
+  // was in the background), the game doesn't jump ahead by a huge amount in one go. And never below 0:
+  // the browser can hand the very first frame a time a hair EARLIER than when the loop started, and a
+  // clock running backwards made the night briefly read "hour -1" (SP Lolbit then summoned twice at
+  // 12 AM, 2026-12-15: "6 characters appear at the start of a night").
+  const dt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000));
   lastTime = now;
 
   if (currentScreen === 'game' && G && !G.over) {

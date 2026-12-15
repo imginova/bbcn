@@ -41,6 +41,7 @@ function newThreats() {
     gfr: { level: L(GOLDEN_FREDDY), inside: false, deadline: 0, maskT: 0 },
     // Nedd Bear (Fazbear's Fright) crawls the vents too, so he's set up here with the other crawlers.
     ned: crawler(NEDD_BEAR),
+    rat: crawler(THE_RAT),         // a vent crawler since 2026-12-15 (VENT_CRAWLERS in config.js)
   });
   // Start everyone's countdowns.
   for (const id of Object.keys(VENT_CRAWLERS)) G[id].timer = crawlWait(id);
@@ -319,10 +320,17 @@ function updateFunFoxy(dt) {
 // tonight (level 0, and not removed with a death coin) switch on, at Lolbit's level. Like Frickbears 3's
 // SP LolzHax summoning characters.
 function spSummon() {
-  if (!spOn('lol')) return;
+  if (!spOn('lol') || G.hour < 1) return;   // from 1 AM on, never at the start of the night
   const picked = shuffle(SETUP.filter(c => c.id !== 'lol' && G[c.id] && G[c.id].level === 0 && !G.gone.includes(c.id))).slice(0, 3);
   if (!picked.length) return;
-  for (const c of picked) G[c.id].level = G.lol.level;
+  for (const c of picked) {
+    G[c.id].level = G.lol.level;
+    // A fresh start, as if they'd just been sent home: they were set up as "off" when the night began, so
+    // their timers were at 0 and they would all act the very moment they arrive. (Not Toy Freddy: being
+    // sent home lets him off for the night. Withered Chica isn't covered by sendAway, so she's done here.)
+    if (c.id === 'wch') G.wch.timer = wchWait(G.wch.level);
+    else if (c.id !== 'tfr') sendAway(c.id);
+  }
   say('Lolbit', `LOL! Look who's here: ${picked.map(c => c.name).join(', ')}!`, 'lol');
   sfx.giggle(0);
   dirty = true;
@@ -566,7 +574,7 @@ function sendAway(id) {
     case 'fox': Object.assign(S, { phase: 'cove', stage: 0, timer: FOXY_INTERVAL }); break;
     case 'pup': Object.assign(S, { wind: 100, out: false, warnT: 0 }); break;
     case 'tfr': S.beaten = true; break;   // caught in the trap: he'll let you off tonight
-    case 'tbo': case 'bb': case 'wfx': case 'ned': backToStart(id); break;
+    case 'tbo': case 'bb': case 'wfx': case 'ned': case 'rat': backToStart(id); break;
     case 'tch': S.cups = []; S.timer = tchWait(S.level); break;
     case 'mng': S.room = null; S.path = []; S.timer = mngWait(S.level); break;
     case 'bab': S.stage = 0; S.timer = BABY_INTERVAL; break;

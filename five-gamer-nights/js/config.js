@@ -147,6 +147,10 @@ const VENT_CRAWLERS = {
   wfx: { every: [4, 2], heat: 0.5, lure: 0.95 },
   // Nedd Bear (2026-12-14): fast, and the mask does nothing (`noMask`), but lures almost always work.
   ned: { every: [3.5, 1.8], heat: 0.3, lure: 0.98, noMask: true },
+  // The Rat (reworked 2026-12-15, on request: "vent animatronic that goes away from the lure and can't be
+  // masked"): `shy` means a lure makes him scurry one room AWAY from it instead of towards it, and like
+  // Nedd Bear the mask does nothing (`noMask`), so out of the vent means he gets you.
+  rat: { every: [5, 2.5], heat: 0.4, lure: 0.9, noMask: true, shy: true },
 };
 const BB_STEAL = 0.5;         // chance BB runs off with your flashlight instead of getting you
 const BB_STEAL_TIME = 2 * HOUR_SECONDS;   // "a few hours": 2 in-game hours without a flashlight
@@ -249,9 +253,7 @@ const cndStep = level => byLevel(level, 3, 2);
 const blkInk = level => byLevel(level, 1.2, 3.2);
 const BLK_WASH = 30;
 const BLK_WARN = 60;          // from here his map button warns you
-// The Rat: seconds until he turns up, then seconds between his moves (faster than Mangle).
-const ratWait = level => byLevel(level, 45, 16) * rand(0.8, 1.2);
-const ratStep = level => byLevel(level, 4.5, 2.3);
+// (The Rat is a vent crawler since 2026-12-15: his numbers are in VENT_CRAWLERS.)
 // Chester: seconds between his chances to move a room closer (he hurries: shorter than Chica's).
 const CHS_INTERVAL = 4.5;
 // The Penguin: how long you can use one thing before it minds (shorter at higher levels), and when it
