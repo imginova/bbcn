@@ -67,7 +67,7 @@ function newThreats2() {
     gfd: { level: L(GLAMROCK_FREDDY), timer: gfdWait(L(GLAMROCK_FREDDY)), room: null, until: 0, humT: 0 },
     mty: { level: L(MONTY), timer: mtyWait(L(MONTY)), at: false, deadline: 0, maskT: 0 },
     gch: { level: L(GLAMROCK_CHICA), room: pick(['stage', 'prize']), timer: gchStep(L(GLAMROCK_CHICA)) },
-    rxy: { level: L(ROXY), step: 0, side: 'whall', prog: 0 },
+    rxy: { level: L(ROXY), room: 'stage', prev: null, shuffled: false, prog: 0 },
     snm: { level: L(SUN_MOON), side: 'whall', stage: 0, timer: SNM_INTERVAL * rand(0.7, 1.3), flashT: 0 },
     sec: { level: L(SECURITY), timer: secWait(L(SECURITY)) },
   });
@@ -464,20 +464,30 @@ function placePizza() {
 
 // ---------- Roxy ----------
 // The owner: "moves towards your office when not looking at her slowly, when she progresses she can't go
-// backward". Every rxyStep seconds she isn't watched, she moves a room closer: the stage, the dining area,
-// a hall, then your office. G.rxy.prog is how far she is toward her next move (0 to 1).
-const rxyRoom = R => ['stage', 'dining', R.side][R.step];
+// backward". Every rxyStep seconds she isn't watched, she makes a move. She starts on the stage and wanders
+// (on request, "a meandering path"): a move can be just a shuffle to another spot in the same room
+// (RXY_LINGER, at most once per room, so leaving a camera sometimes takes 2 moves), a step sideways to a
+// room that's just as far from you (RXY_WANDER, never back the way she came), or a step a room closer.
+// "Can't go backward" still holds: she never goes further from your office (CAM_DIST). From a hall, her
+// next real move is into your office. G.rxy.prog is how far she is toward her next move (0 to 1),
+// `shuffled` says she already shuffled in this room, and `prev` is the room she came from.
+const rxyRoom = R => R.room;
 function updateRoxy(dt) {
   const R = G.rxy;
   if (R.level === 0 || onCam(rxyRoom(R))) return;   // watched: she waits
   R.prog += dt / rxyStep(R.level);
   if (R.prog < 1) return;
   R.prog = 0;
-  if (R.step === 1) R.side = pick(['whall', 'ehall']);
-  R.step++;
-  if (R.step > 2) { lose(ROXY); return; }
-  sfx.riff(R.step / 3);
   dirty = true;
+  if (!R.shuffled && Math.random() < RXY_LINGER) { R.shuffled = true; sfx.riff(0.2); return; }   // same room
+  const here = R.room, dist = CAM_DIST[here];
+  if (dist === 1) { lose(ROXY); return; }
+  const sideways = CAM_LINKS[here].filter(r => CAM_DIST[r] === dist && r !== R.prev);
+  const closer = CAM_LINKS[here].filter(r => CAM_DIST[r] === dist - 1);
+  R.room = pick(sideways.length && Math.random() < RXY_WANDER ? sideways : closer);
+  R.prev = here;
+  R.shuffled = false;
+  sfx.riff(1 - (CAM_DIST[R.room] - 1) / 3);
 }
 
 // ---------- Sun & Moon ----------
@@ -571,7 +581,7 @@ function sendAway2(id) {
     case 'gfd': S.room = null; S.timer = gfdWait(S.level); break;
     case 'mty': S.at = false; S.timer = mtyWait(S.level); break;
     case 'gch': S.room = pick(['stage', 'prize']); S.timer = gchStep(S.level); break;
-    case 'rxy': S.step = 0; S.prog = 0; break;
+    case 'rxy': Object.assign(S, { room: 'stage', prev: null, shuffled: false, prog: 0 }); break;
     case 'snm': S.stage = 0; S.flashT = 0; S.timer = SNM_INTERVAL; break;
     case 'sec': S.timer = secWait(S.level); break;
   }

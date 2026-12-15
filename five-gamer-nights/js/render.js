@@ -359,7 +359,8 @@ function drawSalvageCams2(g, room) {
   if (C.level > 0 && C.step < 3 && CHS_ROUTE[C.step] === room) place(SPRITES.chs.cam, 'c-chs', 30, -12);
   if (G.gch.level > 0 && G.gch.room === room) place(SPRITES.gch.cam, 'c-gch', 44, 12);
   const R = G.rxy;
-  if (R.level > 0 && rxyRoom(R) === room) place(SPRITES.rxy.cam, 'c-rxy', 23, -6);
+  // After a shuffle she's in a different spot in the same room, so you can tell she moved.
+  if (R.level > 0 && rxyRoom(R) === room) place(SPRITES.rxy.cam, 'c-rxy', R.shuffled ? 6 : 23, R.shuffled ? 8 : -6);
   // Moon down a hall: far, halfway, then close.
   const M = G.snm;
   if (M.stage > 0 && M.stage <= SNM_STAGES && M.side === room) inHall(g, room, 4 - M.stage, SPRITES.snm[['', 'far', 'mid', 'near'][M.stage]], 'c-snm' + (snmLit() ? ' shone' : ''), 6);
