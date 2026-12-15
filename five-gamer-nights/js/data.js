@@ -83,6 +83,20 @@ const CUPCAKE_TOY = {
   id: 'cpt', name: 'Cupcake.toy', where: 'YOUR DESK', price: 3,
   desc: 'Sits on your desk and talks to you through the night, like a helpful (?) office assistant. Harmless. Probably.',
 };
+// What Cupcake.toy says when voices are switched off: the computer reads one of these out loud
+// (text-to-speech, sfx.cupcakeTalk in sound.js) instead of playing the owner's recordings. On request,
+// 2026-12-14 ("when you turn off voices .toy uses tts"). Written by Claude in the "helpful desk buddy"
+// spirit, since Claude can't hear what the recordings say.
+const CUPCAKE_LINES = [
+  'Hi! I am your helpful desk buddy!',
+  'Reminder: the doors use power. So does breathing. Just kidding!',
+  'Have you tried turning the animatronics off and on again?',
+  'I am always listening. Always.',
+  'Fun fact: nobody has ever finished this shift. Good luck!',
+  'Your posture is terrible. Also, something is in the hall.',
+  'Would you like a cupcake? I am a cupcake. Never mind.',
+  'Beep boop. Everything is fine.',
+];
 const BB = {
   id: 'bb', name: 'BB', where: 'THE VENTS', price: 8,
   desc: 'A little gremlin child. Crawls the vents slowly, and the heater hardly bothers him. When he pops out of your vent, put the mask on quickly, or he might get you, or just run off with your flashlight for a couple of hours.',
@@ -152,25 +166,127 @@ const GOLDEN_FREDDY = {
   how: 'was sitting in your office',
 };
 
+// ---------- the second three locations (2026-12-14) ----------
+// On request, in one message: Fazbear's Fright, Candy's Burgers and Fries and the Mega Pizzaplex, six
+// animatronics each, with the owner's mechanics. Prices marked "Claude's" weren't given by the owner.
+// Their rules are in threats2.js, their drawings in art-salvage2.js.
+
+// Fazbear's Fright: the horror attraction, with its phantoms.
+const SPRINGTRAP = {
+  id: 'spr', name: 'Springtrap', where: 'ANY CAMERA, THEN YOUR OFFICE', price: 20,   // Claude's price
+  desc: 'Creeps toward your office one room at a time: the stage, the dining area, then one of the halls. Find him on the cameras and use the controlled shock on his camera to send him back a room.',
+  how: 'climbed out of the hall',
+};
+const SHADOW_FREDDY = {
+  id: 'sfr', name: 'Shadow Freddy', where: 'YOUR OFFICE', price: 15,   // Claude's price
+  desc: 'Sometimes he slumps in your office, and darkness creeps in from the edges of the view. Shine the flashlight on him to push the darkness back until he fades. If it covers everything, he gets you.',
+  how: 'swallowed you in the dark',
+};
+const PHANTOM_CHICA = {
+  id: 'pch', name: 'Phantom Chica', where: 'YOUR OFFICE', price: 10,   // Claude's price
+  desc: 'When you put the monitor down she may be standing in your office, with 1 to 3 shadow cupcakes hidden around it. Click them all in time. If you don\'t, she jumps at you: you lose 10% power and the fan breaks for a while.',
+};
+const JJ = {
+  id: 'jj', name: 'JJ', where: 'UNDER YOUR DESK', price: 6,   // Claude's price
+  desc: 'Sometimes hides under your desk (look for her eyes). Click her before she gets bored, or she jams both doors open for a while.',
+};
+const PHANTOM_FOXY = {
+  id: 'pfx', name: 'Phantom Foxy', where: 'EITHER DOOR', price: 12,   // Claude's price
+  desc: 'You\'ll hear him running. He shows up rushing in a doorway, and a shut door won\'t stop him. Shine the flashlight into that doorway until he\'s gone, before the running stops. If he gets you, the cameras go down for a while and you lose 7% power.',
+};
+const NEDD_BEAR = {
+  id: 'ned', name: 'Nedd Bear', where: 'THE VENTS', price: 8,   // Claude's price
+  desc: 'Races through the vents, and the mask does nothing against him. But he can\'t resist an audio lure: keep pulling him away from your vent with sounds.',
+  how: 'came out of the vent',
+};
+
+// Candy's Burgers and Fries: a diner full of robot cats (and friends).
+const CANDY = {
+  id: 'cdy', name: 'Candy', where: 'YOUR OFFICE', price: 15,   // Claude's price
+  desc: 'A countdown on your desk. When it hits 0, the monitor must be DOWN and the mask OFF, or he gets you.',
+  how: 'caught you hiding',
+};
+const CINDY = {
+  id: 'cnd', name: 'Cindy', where: 'EITHER DOOR', price: 8,   // Claude's price
+  desc: 'Walks to one of your doors with loud footsteps from that side. When she\'s in the doorway, shut that door on her.',
+};
+const BLANK = {
+  id: 'blk', name: 'Blank', where: 'DINING AREA (CAM 2)', price: 10,   // Claude's price
+  desc: 'Stands in the dining area, slowly scribbling all over himself. Go to CAM 2 and hold Wash (or W) to clean him off. If he covers himself completely, he gets you.',
+  how: 'finished his drawing',
+};
+const THE_RAT = {
+  id: 'rat', name: 'The Rat', where: 'ANY CAMERA, THEN YOUR OFFICE', price: 12,   // Claude's price
+  desc: 'Turns up on one of the back cameras (a ! shows on its map button) and races toward your office. Shock his camera to send him off.',
+  how: 'scurried into your office',
+};
+const CHESTER = {
+  id: 'chs', name: 'Chester', where: 'RIGHT DOOR', price: 15,   // the owner's price
+  desc: 'Hurries down the east side to your right door, but he can\'t move while you watch him on camera. When he\'s in the doorway, shut the door on him.',
+};
+const PENGUIN = {
+  id: 'pen', name: 'The Penguin', where: 'YOUR DESK', price: 10,   // Claude's price
+  desc: 'Hates it when you use one thing for too long without a break: a door, the monitor, the flashlight, the fan or the mask. It squeaks as a warning, then jumps at you and switches that thing off for a bit. It doesn\'t mind when you have no choice (a door with someone at it, the mask with someone in your office).',
+};
+
+// The Mega Pizzaplex: the glam rock band and the daycare.
+const GLAMROCK_FREDDY = {
+  id: 'gfd', name: 'Glamrock Freddy', where: 'ANY CAMERA', price: 8,   // the owner's price
+  desc: 'Every so often he plugs himself in to charge somewhere in the building, draining your power fast (you\'ll hear the hum, and the usage meter jumps). Find him on the cameras and shock him to unplug him.',
+};
+const MONTY = {
+  id: 'mty', name: 'Monty', where: 'THE WINDOW', price: 8,   // the owner's price
+  desc: 'Walks up to the window in your office. When you see him there, put the mask on until he leaves.',
+  how: 'came through the window',
+};
+const GLAMROCK_CHICA = {
+  id: 'gch', name: 'Glamrock Chica', where: 'ANY CAMERA, THEN YOUR OFFICE', price: 12,   // Claude's price
+  desc: 'Heads for your office, and doors don\'t stop her. Find her on the cameras, then go to a camera NEXT TO hers and press Pizza: she goes there for a snack instead.',
+  how: 'came in looking for pizza',
+};
+const ROXY = {
+  id: 'rxy', name: 'Roxy', where: 'ANY CAMERA, THEN YOUR OFFICE', price: 14,   // Claude's price
+  desc: 'Moves toward your office whenever you\'re not watching her, and never goes back. Watching her on camera keeps her still.',
+  how: 'won the race to your office',
+};
+const SUN_MOON = {
+  id: 'snm', name: 'Sun & Moon', where: 'EITHER HALL', price: 10,   // the owner's price
+  desc: 'Moon wanders down one of the halls toward your office, a step at a time. Shine the flashlight on him on the camera to send him back to the daycare.',
+  how: 'put you to bed',
+};
+const SECURITY = {
+  id: 'sec', name: 'Security', where: 'THE CAMERAS', price: 5,   // the owner's price ("bro got breached")
+  desc: 'It\'s been breached: every so often it switches the camera you\'re watching to the one next door. Annoying, never deadly.',
+};
+
 // Everything with a level, in the order of the saved `levels` list.
 // NEW CHARACTERS GO AT THE END, so levels saved by older versions still line up.
 const SETUP = [FREDDY, BONNIE, CHICA, FOXY, PUPPET,
   TOY_FREDDY, TOY_BONNIE, TOY_CHICA, CUPCAKE_TOY, BB, MANGLE,
   CIRCUS_BABY, FUNTIME_FREDDY, BALLORA, FUNTIME_FOXY, LOLBIT, BONNET,
-  WITHERED_FREDDY, WITHERED_BONNIE, WITHERED_CHICA, WITHERED_FOXY, ENDO, GOLDEN_FREDDY];
+  WITHERED_FREDDY, WITHERED_BONNIE, WITHERED_CHICA, WITHERED_FOXY, ENDO, GOLDEN_FREDDY,
+  SPRINGTRAP, SHADOW_FREDDY, PHANTOM_CHICA, JJ, PHANTOM_FOXY, NEDD_BEAR,
+  CANDY, CINDY, BLANK, THE_RAT, CHESTER, PENGUIN,
+  GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY];
 // The band: the five who are there every night (the story nights only ever use them).
 const BAND = [FREDDY, BONNIE, CHICA, FOXY, PUPPET];
 // Look a character up by its id: byId.tfr is TOY_FREDDY.
 const byId = Object.fromEntries(SETUP.map(c => [c.id, c]));
 
-// The salvage locations (on request, 2026-12-02), visited in a random order between the story nights (after
-// Nights 1, 2 and 3; at first they all came after Night 5). Each is also
-// a group on the title and the custom night screen.
+// The salvage locations (on request, 2026-12-02; three more on 2026-12-14). A run visits RUN_LOCATIONS of
+// them, picked at random, one before each of Nights 2 to 5 (salvage.js). Each is also a group on the title
+// and the custom night screen.
 const LOCATIONS = [
   { id: 'toys', name: 'New Freddy Fazbear\'s', members: [TOY_FREDDY, TOY_BONNIE, TOY_CHICA, CUPCAKE_TOY, BB, MANGLE] },
   { id: 'circus', name: 'Circus Baby\'s Entertainment and Rentals', members: [CIRCUS_BABY, FUNTIME_FREDDY, BALLORA, FUNTIME_FOXY, LOLBIT, BONNET] },
   { id: 'pizza', name: 'Freddy Fazbear\'s Pizza', members: [WITHERED_FREDDY, WITHERED_BONNIE, WITHERED_CHICA, WITHERED_FOXY, ENDO, GOLDEN_FREDDY] },
+  { id: 'frights', name: 'Fazbear\'s Fright', members: [SPRINGTRAP, SHADOW_FREDDY, PHANTOM_CHICA, JJ, PHANTOM_FOXY, NEDD_BEAR] },
+  { id: 'candys', name: 'Candy\'s Burgers and Fries', members: [CANDY, CINDY, BLANK, THE_RAT, CHESTER, PENGUIN] },
+  { id: 'plex', name: 'Mega Pizzaplex', members: [GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY] },
 ];
+// How many locations one run visits: one before each of Nights 2, 3, 4 and 5 (on request, 2026-12-14:
+// "4 random, before Nights 2-5"). With six locations, every run is a different mix.
+const RUN_LOCATIONS = 4;
 
 // The salvage text (on request: "add salvage text"): shown on the walk screen when your flashlight finds
 // an animatronic, like the notes in FNAF 6's salvage. The owner asked for their personalities to come
@@ -195,6 +311,25 @@ const SALVAGE_TEXT = {
   wfx: 'Torn sail, sharp hook, and dust on everything but his feet. He has been running somewhere.',
   end: 'A bare endoskeleton, standing very still. Its head is turned toward you. Wasn\'t it facing the wall?',
   gfr: 'An empty gold suit slumped against the wall. When you look back, it\'s still slumped. Probably.',
+  // The second three locations (guesses too, until the owner records them).
+  spr: 'A rotten rabbit suit with something still inside it. It smells like an old attic. It is smiling.',
+  sfr: 'Not a suit: a shadow on the wall shaped like a bear. When you move the light, it doesn\'t move with it.',
+  pch: 'Burnt and see-through in places. A cupcake made of soot sits in her hand. It crumbles when you look at it.',
+  jj: 'Small, with a balloon and a big bow. She\'s halfway under a table, giggling at nothing.',
+  pfx: 'Charred grey, one arm gone and his legs with it: his feet just hang there under him, a little off the floor.',
+  ned: 'A round, brown bear in a little hat. He\'s pressed against a vent cover, listening.',
+  cdy: 'A wide blue robot cat in a red tie, very polite. There\'s a stopwatch in his paw. It\'s counting.',
+  cnd: 'Candy\'s twin sister: magenta, with long lashes and a pink bow tie, and heavy, heavy feet. The floor is cracked where she stood.',
+  blk: 'A plain white cat that every other cat was built from, covered in old crayon doodles. Someone left a box of crayons next to him.',
+  rat: 'A faded brown rat in torn cloth, with no eyes at all and broken buck teeth. The wheels on his feet still spin.',
+  chs: 'A chimp in green overalls with a banjo and a huge grin. He freezes the moment the light lands on him. Every time.',
+  pen: 'A little penguin in a tuxedo and a red bow tie, with a stopwatch on its belly. It\'s timing how long you\'ve been holding that flashlight.',
+  gfd: 'A glam rock bear with face paint and a lightning bolt on his chest, plugged into a charging station. The power meter is climbing.',
+  mty: 'A green glam gator with a red mohawk, star shades and a spiked collar, leaning on the glass like he owns the place.',
+  gch: 'A glam chicken with a guitar, a bow in her hair and a slice of pizza in her pocket. She\'ll trade it for nothing.',
+  rxy: 'A grey glam wolf with silver hair, a keytar and a trophy that says FASTEST. She hates it when you\'re looking.',
+  snm: 'A daycare robot with a sun for a face. Lights off, and its face turns into a moon.',
+  sec: 'A robot with a camera for a head, a red body and wires where its hands should be. It keeps changing the channel.',
 };
 
 // The groups the characters belong to, shown as a heading over their faces on the title and over
@@ -264,10 +399,17 @@ const PRESETS = [
   { name: 'Under the big top', v: 1, levels: everyone(12, LOCATIONS[1].members) },
   { name: 'Back to basics', v: 1, levels: everyone(12, LOCATIONS[2].members) },
   { name: 'Vent party', v: 1, levels: lv({ tbo: 15, bb: 15, wch: 15, wfx: 15 }) },
+  // The second three locations (2026-12-14), each at 12, then two mixes.
+  { name: 'Fright night', v: 1, levels: everyone(12, LOCATIONS[3].members) },
+  { name: 'Burger time', v: 1, levels: everyone(12, LOCATIONS[4].members) },
+  { name: 'Superstar daycare', v: 1, levels: everyone(12, LOCATIONS[5].members) },
+  { name: 'Phantom zone', v: 1, levels: lv({ sfr: 15, pch: 15, jj: 15, pfx: 15, gfr: 15 }) },
+  { name: 'Don\'t look away', v: 1, levels: lv({ chs: 15, rxy: 15, end: 15, pen: 15 }) },
   { name: '5/20', v: 1, levels: everyone(20, BAND) },
-  { name: 'Everyone at 10', v: 2, levels: everyone(10) },
-  { name: 'Everyone at 15', v: 2, levels: everyone(15) },
-  { name: 'All 20', v: 1, levels: everyone(20) },
+  // The Everyone ones and All 20 now include the 18 new animatronics too, so they got harder: v3 / v2.
+  { name: 'Everyone at 10', v: 3, levels: everyone(10) },
+  { name: 'Everyone at 15', v: 3, levels: everyone(15) },
+  { name: 'All 20', v: 2, levels: everyone(20) },
 ];
 
 // One line of flavour text per challenge, shown under the list when it's picked.
@@ -280,10 +422,15 @@ const FLAVOR = {
   'Under the big top': 'Showtime, every time.',
   'Back to basics': 'The old crew, and they\'ve seen better days.',
   'Vent party': 'Keep the heater warm and your mask close.',
+  'Fright night': 'The attraction is open. Something in it never closed.',
+  'Burger time': 'Fries are cold, the cats are not.',
+  'Superstar daycare': 'Glitter, guitars, and lights out at the daycare.',
+  'Phantom zone': 'None of them are really there. All of them can still get you.',
+  'Don\'t look away': 'Watch them, or they move. Watch too long, and the Penguin minds.',
   '5/20': 'The band, at their worst. GG.',
   'Everyone at 10': 'Every single one of them, half awake.',
   'Everyone at 15': 'Nobody is taking it easy now.',
-  'All 20': 'All twenty-three. Good luck.',
+  'All 20': 'All forty-one. Good luck.',
 };
 
 // The name a beaten challenge is saved under: its name plus its version, like "Warm-up v1".

@@ -65,7 +65,7 @@
       <p class="keys" id="salvageNote" hidden></p>
       <p class="keys">Turn sound on: they warn you with sounds first.</p>
       <!-- Wipes all progress (screens.js), after a second click to confirm. -->
-      <p><button id="btnReset" type="button" class="reset">Reset progress</button></p>
+      <p><button id="btnNewRun" type="button" class="reset" hidden>New run</button> <button id="btnReset" type="button" class="reset">Reset progress</button></p>
       <p class="keys">An unofficial fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's.</p>
     </section>
 
@@ -131,6 +131,15 @@
                 <span class="dim">Controlled shock: zaps this camera</span>
                 <button id="btnShock" type="button">Shock <kbd>X</kbd></button>
               </div>
+              <!-- Blank (CAM 2): hold to wash his scribbles off. Glamrock Chica: a pizza on this camera. -->
+              <div class="wind" id="washRow" hidden>
+                <span class="dim">Blank is scribbling on himself: hold to wash</span>
+                <button id="btnWash" type="button" class="hold">Wash <kbd>W</kbd></button>
+              </div>
+              <div class="wind" id="pizzaRow" hidden>
+                <span class="dim">Put a pizza here: lures Glamrock Chica from a camera next to this one</span>
+                <button id="btnPizza" type="button">Pizza <kbd>Z</kbd></button>
+              </div>
             </div>
             <!-- Each map button has an empty .mw span for its warning (the music box's ♪!). -->
             <div class="map" id="map">
@@ -154,6 +163,8 @@
         <div class="lolbit" id="lolbit" hidden><pre class="art" id="lolArt"></pre><span id="lolTyped"></span></div>
         <!-- "SNAP!": a beartrap just caught someone (tools.js). -->
         <p class="snap" id="snap" hidden></p>
+        <!-- A short jumpscare that doesn't end the night (jolt in threats2.js). -->
+        <div class="jolt" id="jolt" hidden aria-hidden="true"><pre class="art" id="joltArt"></pre></div>
         <!-- The flashlight's circle of light; render.js moves it to the pointer. -->
         <div class="beam" id="beam" hidden></div>
         <!-- The mask: covers the whole view except two eye holes. An SVG is a drawing made of shapes;
@@ -175,7 +186,7 @@
         <button id="btnHeater" type="button"><span>Heater<kbd>R</kbd></span><span class="state" id="stHeater">OFF</span></button>
         <button id="btnFan" type="button"><span>Fan<kbd>E</kbd></span><span class="state" id="stFan">OFF</span></button>
       </div>
-      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–7 cameras · W: mask in the office, wind on CAM 7 · C / V / B: camera, vent and shop tabs · X shock · R heater · E fan · P pauses · M sound</p>
+      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–7 cameras · W: mask in the office, wind on CAM 7 · C / V / B: camera, vent and shop tabs · X shock · Z pizza · R heater · E fan · P pauses · M sound</p>
 
       <div class="overlay" id="pause" hidden>
         <h2>PAUSED</h2>
@@ -269,13 +280,15 @@
       <li><b class="c-fre">Freddy</b> walks down either hall and laughs each time he moves: the side of the laugh is the door he's heading to, and the louder it is, the closer he is. A shut door only <b>slows him down</b> (you'll hear him rattling it). Once he's in your office, put the mask on and keep it on until he leaves.</li>
       <li><b class="c-bon">Bonnie</b> comes to the left door. Shut it and keep it shut until you hear him bonk off: he's stubborn, so that takes a few seconds. Open up too soon and he's still standing there.</li>
       <li><b class="c-chi">Chica</b> comes down the east hall to the right door, but sometimes she fakes you out and crosses over to the LEFT door. Watch the cameras and listen to which side her steps come from.</li>
-      <li><b class="c-fox">Foxy</b> gets ready in Pirate Cove (CAM 3), one stage at a time. Keep the flashlight on the cove to push him back one stage at a time. If he runs, shut the left door; his bang costs some power.</li>
+      <li><b class="c-fox">Foxy</b> gets ready in Pirate Cove (CAM 3), one stage at a time. Keep the flashlight on the cove to push him back one stage at a time. If he runs you hear him the whole way, and you can see him rushing in the left doorway at the end: shut the left door before the running stops. His bang costs some power.</li>
       <li><b class="c-pup">The Puppet</b> waits in the music box on CAM 7. One tap of Wind (or W) fills it. A ♪! on the Camera button and on CAM 7's map button means it's getting low.</li>
       <li>Freddy, Bonnie and Chica stay on the stage (CAM 1) on nights they're switched off.</li>
-      <li><b>Salvaging, between the nights.</b> After Nights 1, 2 and 3 you visit a wrecked location (three in all, in a random order). You walk around it in first person: W / S or the up and down arrows walk, A / D or left and right turn, Q / E step sideways. Turn the flashlight on (F) to see, walk right up to an animatronic and hold Salvage (G) to take it (1, 2 or 3 per location, by difficulty: no more, no less), then walk back to the EXIT and press L. You're paid their price the moment you salvage them, and everyone you salvage joins your nights from then on. <b>Mendo</b> waits in one room of each location (marked $ on the map): walk up to him and press T to spend your money on upgrades. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens after Night 5.</li>
+      <li><b>Salvaging, between the nights.</b> Before Nights 2, 3, 4 and 5 you visit a wrecked location: four of the six, picked at random for each run. You walk around it in first person: W / S or the up and down arrows walk, A / D or left and right turn, Q / E step sideways. Turn the flashlight on (F) to see, walk right up to an animatronic and hold Salvage (G) to take it (1, 2 or 3 per location, by difficulty: no more, no less), then walk back to the EXIT and press L. You're paid their price the moment you salvage them, and everyone you salvage joins your nights from then on. <b>Mendo</b> waits in one room of each location (marked $ on the map): walk up to him and press T to spend your money on upgrades. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens once you finish a whole run. <b>New run</b> on the title starts the run over from Night 1 without touching the rest of your progress.</li>
       <li><b>Tokens:</b> pick up coins on the cameras and send animatronics away to earn them. Spend them in the SHOP tab: battery packs, a beartrap that catches the next one to get you, and death coins (pick one animatronic and they're gone for the rest of the night).</li>
       <li><b>The vents:</b> click a vent on the VENTS tab to play an audio lure there and pull crawlers away. The heater (R) slows them but warms you up; the fan (E) cools you down. Get too hot and you pass out. If something comes out of your vent, put the mask on.</li>
-      <li><b>The controlled shock</b> (X) zaps the camera you're looking at: it stops Mangle and pushes Circus Baby back.</li>
+      <li><b>The controlled shock</b> (X) zaps the camera you're looking at: it stops Mangle, the Rat and a charging Glamrock Freddy, and pushes Circus Baby and Springtrap back.</li>
+      <li><b>Jolts:</b> Phantom Chica, Phantom Foxy, JJ and the Penguin don't end the night. They jump at you or play a trick, and then something stops working for a few seconds (its button says JAMMED).</li>
+      <li><b>Blank</b> (CAM 2): hold Wash or W on his camera to clean his scribbles off. <b>Glamrock Chica</b>: go to a camera next to hers and press Pizza (Z) to lure her there.</li>
     </ul>
     <div class="table-wrap">
       <table>
@@ -310,13 +323,15 @@
 <script src="js/voices.js"></script>   <!-- the voice recordings, packed by tools/pack-voices (don't edit) -->
 <script src="js/sound.js"></script>    <!-- every sound effect, and the voice player -->
 <script src="js/art.js"></script>      <!-- ASCII pictures and the tools that draw them -->
-<script src="js/art-salvage.js"></script>  <!-- the salvage locations' animatronics, and the walk screen's rooms -->
+<script src="js/art-salvage.js"></script>  <!-- the first three salvage locations' animatronics, and the walk screen's rooms -->
+<script src="js/art-salvage2.js"></script> <!-- the second three locations' animatronics, and their rooms -->
 <script src="js/art-places.js"></script>   <!-- drawn by code: the vent map, the walk rooms, spots in the office -->
 <script src="js/game.js"></script>     <!-- the rules: moving, doors, power, winning, losing -->
 <script src="js/tools.js"></script>    <!-- tokens, the shop, the beartrap, the vents, heat and the shock -->
-<script src="js/threats.js"></script>  <!-- the rules for the salvage locations' 18 animatronics -->
+<script src="js/threats.js"></script>  <!-- the rules for the first three salvage locations' 18 animatronics -->
+<script src="js/threats2.js"></script> <!-- the rules for the second three locations' 18 -->
 <script src="js/arcade.js"></script>   <!-- Toy Freddy's four arcade games -->
-<script src="js/salvage.js"></script>  <!-- after Night 5: walking the locations, salvaging, the Mendo shop -->
+<script src="js/salvage.js"></script>  <!-- the run: walking the locations, salvaging, the Mendo shop -->
 <script src="js/render.js"></script>   <!-- draws the night onto the screen -->
 <script src="js/screens.js"></script>  <!-- switching screens, title, custom night, how to play -->
 <script src="js/input.js"></script>    <!-- mouse and keyboard controls -->

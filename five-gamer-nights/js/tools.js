@@ -42,7 +42,7 @@ function newTools() {
 }
 
 // Is the VENTS tab part of tonight? Only with someone in the vents.
-const ventsOn = () => ['tbo', 'bb', 'wfx', 'wch'].some(id => G[id] && G[id].level > 0);
+const ventsOn = () => ['tbo', 'bb', 'wfx', 'wch', 'ned'].some(id => G[id] && G[id].level > 0);
 // Is the fan jammed by Withered Chica stuck in a vent?
 const fanJammed = () => G.wch && G.wch.level > 0 && G.wch.stuck >= 0;
 
@@ -141,7 +141,7 @@ function beartrap(c, dark) {
 function setTab(tab) {
   if (!ready()) return;
   if (tab === 'vents' && !ventsOn()) { sfx.deny(); return; }
-  if (!G.cam) { if (!powered() || G.mask) { sfx.deny(); return; } G.cam = true; }
+  if (!G.cam) { if (!powered() || G.mask || locked('cam')) { sfx.deny(); return; } G.cam = true; }
   G.tab = tab;
   sfx.cam();
   dirty = true;
@@ -195,14 +195,16 @@ function toggleHeater() {
 }
 function toggleFan() {
   if (!ready()) return;
-  if (!powered() || fanJammed()) { sfx.deny(); return; }
+  // Jammed by Withered Chica, or broken for a while by Phantom Chica or the Penguin (locked, threats2.js).
+  if (!powered() || fanJammed() || (!G.fan && locked('fan'))) { sfx.deny(); return; }
   G.fan = !G.fan;
   sfx.toggle(G.fan);
   dirty = true;
 }
 
 // ---------- the controlled shock ----------
-// Zaps the camera you're looking at (CAMS tab only). Mangle and Circus Baby are the ones it stops.
+// Zaps the camera you're looking at (CAMS tab only). It stops Mangle and Circus Baby (threats.js), and
+// Springtrap, the Rat and Glamrock Freddy (threats2.js).
 function shockCamera() {
   if (!ready()) return;
   if (!G.cam || G.tab !== 'cams' || !powered() || G.shockCd > 0) { sfx.deny(); return; }
