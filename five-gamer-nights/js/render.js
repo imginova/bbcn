@@ -244,7 +244,12 @@ function doorGrid(side) {
   if (G.fre.level > 0 && freddyAtDoor(side)) inDoorway(g, side, 1, 1, SPRITES.fre.door, 'c-fre');
   // The salvage locations' door visitors: Withered Freddy trying to get in, Endo-01 in the "window".
   if (G.wfr.side === side) inDoorway(g, side, 1, 1, SPRITES.wfr.door, 'c-wfr');
-  if (G.end.step === 4 && G.end.side === side) inDoorway(g, side, 1, 1, SPRITES.end.door, 'c-end');
+  // Endo-01 is easy to spot on purpose (on request): his whole shiny metal body shows even without the
+  // flashlight, standing on the doorway's floor (row 2, so his feet reach the bottom), eyes glowing.
+  if (G.end.step === 4 && G.end.side === side) {
+    sprite(g, 2, 1, SPRITES.end.door, 'c-end');
+    for (const [r, c] of SPRITES.end.door.eyes.at) write(g, 2 + r, 1 + c, 'O', ACCENT[SPRITES.end.door.eyes.color] + ' door-eyes');
+  }
   // Ballora's music coming from this side: one note per step closer (for playing without sound).
   if (G.bal.side === side) for (let i = 0; i < G.bal.step; i++) write(g, 3 + i * 3, 2 + (i % 2) * 5, 'd~', 'c-bal');
   return g;
@@ -440,12 +445,15 @@ function renderFeed(now) {
     $('windBar').classList.toggle('low', w < BOX_LOW);
   }
   // The map: highlight the camera you're on, and show ♪! on CAM 7 when the music box is low.
-  // Also a ! where the Rat is, and on CAM 2 when Blank is getting too scribbled (threats2.js).
+  // Also a ! where the Rat is, on CAM 2 when Blank is getting too scribbled (threats2.js), and on the
+  // hall Endo-01 is walking down (his next step is your doorway).
+  const E = G.end;
   for (const b of document.querySelectorAll('#map button')) {
     b.setAttribute('aria-current', String(b.dataset.room === room));
     const here = b.dataset.room;
     const box = here === 'prize' && boxLow();
-    const alert = G.rat.room === here || (here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN);
+    const alert = G.rat.room === here || (here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN)
+      || (E.level > 0 && E.step === 3 && endoRoom(E) === here);
     const warn = b.querySelector('.mw');
     warn.textContent = (box ? ' ♪!' : '') + (alert ? ' !' : '');
     warn.className = 'mw' + (box || alert ? ' warn' : '');

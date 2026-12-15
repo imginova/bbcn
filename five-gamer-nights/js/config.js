@@ -193,8 +193,11 @@ const WBO_MASK_HOLD = 2;
 // Withered Chica: seconds between her getting stuck in a vent.
 const wchWait = level => byLevel(level, 45, 18) * rand(0.8, 1.2);
 // Endo-01: seconds between his steps (a step takes this much less while you watch him on camera).
-const endStep = level => byLevel(level, 9, 5);
-const END_WATCHED = 2.5;      // his steps come 2.5 times as fast while you watch him
+// Made easier on request (2026-12-15, "make endo easier"): he was 9 to 5 s a step, 2.5 times as
+// fast while watched, with the normal reaction window at the door.
+const endStep = level => byLevel(level, 12, 7);
+const END_WATCHED = 1.5;      // his steps come 1.5 times as fast while you watch him
+const END_EXTRA = 1.5;        // extra seconds to shut the door once he's in the doorway
 // Golden Freddy: the chance he's there each time you put the monitor down, and how long you get.
 const gfrChance = level => byLevel(level, 0.03, 0.15);
 const gfrWindow = level => byLevel(level, 1.8, 1.1);

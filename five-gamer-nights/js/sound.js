@@ -453,8 +453,21 @@ const sfx = (() => {
     // Withered Foxy: a screech when he gets to your office vent, a growl when he leaves.
     screech() { tone(1400, 0.6, { type: 'sawtooth', vol: 0.12, slide: -700 }); noise(0.5, { vol: 0.3, freq: 3000, type: 'highpass' }); },
     growl() { tone(80, 0.6, { type: 'sawtooth', vol: 0.2, slide: -20 }); },
-    // Endo-01's metal feet.
-    clank(progress = 0.5) { tone(220, 0.08, { type: 'square', vol: 0.05 + 0.15 * progress }); noise(0.06, { vol: 0.1 + 0.2 * progress, freq: 3500, type: 'highpass' }); },
+    // Endo-01's metal feet: louder the closer he is, and from his side once he's in a hall.
+    clank(progress = 0.5, side = null) {
+      const pan = side ? panOf(side) : 0;
+      tone(220, 0.08, { type: 'square', vol: 0.08 + 0.25 * progress, pan });
+      noise(0.06, { vol: 0.15 + 0.3 * progress, freq: 3500, type: 'highpass', pan });
+    },
+    // Endo-01 reaching a doorway: a loud metal CLANG from that side, then a whirring motor as he turns
+    // his head to look at you. Hard to miss on purpose: it's the "shut that door now" warning.
+    endoArrive(side) {
+      const pan = panOf(side);
+      tone(330, 0.5, { type: 'square', vol: 0.3, slide: -60, pan });
+      tone(495, 0.4, { type: 'triangle', vol: 0.2, slide: -90, pan });
+      noise(0.25, { vol: 0.5, freq: 4000, type: 'highpass', pan });
+      tone(140, 0.7, { type: 'sawtooth', vol: 0.12, slide: 60, delay: 0.25, pan });
+    },
     // Golden Freddy appearing: a low whisper of noise.
     whisper() { noise(1.2, { vol: 0.25, freq: 500 }); tone(48, 1.2, { type: 'sine', vol: 0.3 }); },
     // Sent away by the mask: a soft "whoosh".

@@ -462,9 +462,13 @@ function updateEndo(dt) {
   E.timer = endStep(E.level);
   if (E.step === 0) E.side = pick(['L', 'R']);
   E.step++;
-  sfx.clank(E.step / 4);
+  // His metal feet clank louder each step, and from the hall on they come from his side, so you can
+  // tell which door he's heading for. Reaching the doorway is a big CLANG from that side (on request,
+  // "make endo easier by making cues more obvious").
+  if (E.step === 4) sfx.endoArrive(E.side);
+  else sfx.clank(E.step / 4, E.step === 3 ? E.side : null);
   if (onCam(room) || onCam(endoRoom(E))) camStatic(0.3);
-  if (E.step === 4) E.timer = reactWindow(E.level);   // now he's at the door
+  if (E.step === 4) E.timer = reactWindow(E.level) + END_EXTRA;   // now he's at the door
   dirty = true;
 }
 
