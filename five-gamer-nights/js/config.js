@@ -302,6 +302,16 @@ const UPGRADES = [
 ];
 const NIGHT_MODE_MUL = 0.6;   // the monitor's power use with Night mode
 const UPGRADE_MUL = 1.5;      // Collector and Bear change
+// Night pay (on request, 2026-12-15: "have the amount of tokens left and power remaining also inform how
+// much money you get at the end of a night"). Winning a night of the run pays $1 for every PAY_TOKENS
+// tokens you didn't spend, and $1 for every PAY_POWER % of power you have left. Math.floor rounds down,
+// so 7 tokens pay $3 and 38% power pays $3.
+const PAY_TOKENS = 2;
+const PAY_POWER = 10;
+const nightPay = (tokens, power) => ({
+  tokens: Math.floor(Math.max(0, tokens) / PAY_TOKENS),
+  power: Math.floor(Math.max(0, power) / PAY_POWER),
+});
 const DISCOUNT_MUL = 0.9;     // Employee discount
 
 // ---------- the voices ----------

@@ -142,7 +142,10 @@ function runLevels() {
 function runNightWon() {
   const n = run.night;
   const earned = run.owed.reduce((sum, id) => sum + byId[id].price, 0);
-  run.money += earned;
+  // Tonight's pay: what's left of your tokens and your power (nightPay in config.js).
+  const tokensLeft = Math.floor(G.tokens), powerLeft = Math.max(0, Math.ceil(G.power));
+  const pay = nightPay(tokensLeft, powerLeft), paid = pay.tokens + pay.power;
+  run.money += earned + paid;
   run.owed = [];
   run.fresh = [];
   run.night = n + 1;
@@ -155,9 +158,11 @@ function runNightWon() {
   } else run.phase = locationBefore(run) ? 'walk' : 'night';   // the Mendo shop is at the location now
   saveRun();
   $('winTitle').textContent = `Night ${n} complete`;
-  $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power left.`;
-  $('winLevels').innerHTML = earned ? `<span>Paid for your salvage: <b>$${earned}</b> · You have <b>$${run.money}</b></span>`
-    : run.money ? `<span>You have <b>$${run.money}</b> to spend with Mendo</span>` : '';
+  $('winMsg').textContent = `You made it to morning with ${powerLeft}% power left.`;
+  $('winLevels').innerHTML = `<span>Night pay: <b>$${paid}</b> ($${pay.tokens} for ${tokensLeft} tokens left,`
+    + ` $${pay.power} for ${powerLeft}% power left)</span>`
+    + (earned ? `<span>Paid for your salvage: <b>$${earned}</b></span>` : '')
+    + `<span>You have <b>$${run.money}</b> to spend with Mendo</span>`;
   if (run.phase === 'done') {
     $('winBest').innerHTML = `<b>You survived the whole week</b>, with ${run.salvaged.length} animatronics salvaged and $${run.money} left over. The custom night is open.<br>THE END... for now.`;
     $('btnAgainWin').innerHTML = 'Title <kbd>Enter</kbd>';
