@@ -704,6 +704,8 @@ SPRITES.end = {
      /   \
      |   |
     _o   o_`),
+  // Shorter than the others (on request, 2026-12-15: "make endo shorter"): a short spine and short legs,
+  // so in the doorway he stands low, on the floor.
   door: art(String.raw`
   .-----.
  | (O O) |
@@ -711,12 +713,8 @@ SPRITES.end = {
    '-+-'
  o==[#]==o
  |  [#]  |
- |  [#]  |
- |  [#]  |
  w  =+=  w
    /   \
-   |   |
-   |   |
   _o   o_`),
   // Walking: one arm swinging forward, legs mid-stride.
   cam: art(String.raw`

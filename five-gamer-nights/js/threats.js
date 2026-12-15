@@ -468,7 +468,7 @@ function updateEndo(dt) {
   if (E.step === 4) sfx.endoArrive(E.side);
   else sfx.clank(E.step / 4, E.step === 3 ? E.side : null);
   if (onCam(room) || onCam(endoRoom(E))) camStatic(0.3);
-  if (E.step === 4) E.timer = reactWindow(E.level) + END_EXTRA;   // now he's at the door
+  if (E.step === 4) E.timer = reactWindow(E.level);   // now he's at the door
   dirty = true;
 }
 
