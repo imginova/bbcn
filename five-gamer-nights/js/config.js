@@ -120,18 +120,20 @@ const VENT_MASK_HOLD = 1.5;
 
 // ---------- the heater, the fan and the temperature (tools.js) ----------
 // The temperature is there every night (on request). It creeps up by itself (a stuffy office), faster
-// with the heater on, and the fan cools it down. At TEMP_MAX you pass out. Both use power. On its own
+// with the heater on, and the fan cools it down. At TEMP_MAX you pass out. The fan uses power; the heater
+// doesn't (on request, 2026-12-16, "make the heater not use power"), but it heats twice as fast as it
+// used to ("increase heat faster as a result"), faster than the fan can cool. On its own
 // it only reaches 115° by 6 AM (70 + 0.25 x 180 s), so it can only get you if you run the heater.
 const TEMP_START = 70;        // °F
 const TEMP_MAX = 120;         // pass out at this
 const TEMP_WARN = 100;        // the thermometer turns red from here
 const TEMP_DRIFT = 0.25;      // °F per second it rises by itself
-const HEATER_HEAT = 1.0;      // °F per second the heater adds
-// With the heater on, a vent crawler's countdown runs HEATER_PUSH times as fast, and every time it runs
-// out the crawler is pushed back a room (no chance roll, so even a low-level one goes). On request
-// (2026-12-16, "have the heater work a good amount faster"); before that it pushed them back only at
-// their normal pace, and only when their level's chance to move came up.
-const HEATER_PUSH = 2.5;
+const HEATER_HEAT = 2.0;      // °F per second the heater adds (it was 1.0 while it used power)
+// With the heater on, every vent crawler (but the Rat) is pushed back a room every HEATER_PUSH seconds,
+// whatever its level (on request, 2026-12-16: "make the heat work as fast as in fb3", which the owner
+// says is "about a room a second"). Before that it went 2.5 times their own pace, and before that only
+// at their own pace when their level's chance to move came up.
+const HEATER_PUSH = 1.0;
 const FAN_COOL = 1.4;         // °F per second the fan takes off
 const TEMP_FLOOR = 60;        // the fan can't make it colder than this
 
