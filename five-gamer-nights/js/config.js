@@ -324,9 +324,11 @@ const mhrDelay = level => byLevel(level, 0.5, 1.3);
 
 // ---------- the secret route's hidden friends (threats3.js) ----------
 // The White Rabbit: the timer's start and cap (the owner: "30-50 seconds depending on ai level"), and
-// how much one token adds (the owner: 5 seconds).
+// how much one token adds. It was the owner's 5 seconds, which needed 26 to 30 tokens a night (a night
+// only has about 14 coins), so on request (2026-12-15, "make the white rabbit easier") it's 15: about
+// 10 tokens a night.
 const wrbCap = level => byLevel(level, 50, 30);
-const WRB_ADD = 5;
+const WRB_ADD = 15;
 const WRB_COST = 1;           // tokens per deposit
 // Nightmarionette: seconds on his camera before he moves up a stage, how many stages before he gets you
 // (the owner: 5), and seconds between him moving to another camera.

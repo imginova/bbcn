@@ -301,7 +301,7 @@ const MALHARE = {
 // run where you found them (salvage.js). Their rules are in threats3.js.
 const WHITE_RABBIT = {
   id: 'wrb', name: 'The White Rabbit', where: 'YOUR CLOCK', price: 15,   // the secret friends' prices are Claude's
-  desc: 'A keeper of time. A timer runs on your screen: when it reaches 0, he gets you. Click it to put a token in: +5 seconds.',
+  desc: `A keeper of time. A timer runs on your screen: when it reaches 0, he gets you. Click it to put a token in: +${WRB_ADD} seconds.`,
   how: 'ran out of time for you',
 };
 const NIGHTMARIONETTE = {

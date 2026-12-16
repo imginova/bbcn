@@ -191,6 +191,7 @@ function malhareDelay() {
 // The owner: "a timer will appear on your overlay with 30-50 seconds on it depending on ai level with the
 // amount at the starting time also being the cap. If the timer reaches 0 you die. Every coin you deposit
 // into the time (done by just clicking on it) increases the timer by 5 seconds". Coins are your tokens.
+// (Since 2026-12-15 a token adds WRB_ADD, 15 seconds, to make him easier: see config.js.)
 function updateRabbit(dt) {
   const W = G.wrb;
   if (W.level === 0) return;
