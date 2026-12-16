@@ -19,7 +19,7 @@ const WBO_SPOT = [3, 1];            // Withered Bonnie, standing on the left
 const CPT_SPOT = [8, 28];           // Cupcake.toy, sitting on the right of the desk
 const TIMER_SPOT = [11, 3];         // Funtime Foxy's SHOWTIME countdown, on the front of the desk
 // The second three locations (2026-12-14, threats2.js):
-const SFR_SPOT = [3, 22];           // Shadow Freddy, slumped on the right (14 wide, 9 tall)
+const SFR_SPOT = [3, 22];           // where Shadow Freddy slumped in the office (unused since 2026-12-16: he's only darkness now)
 const PCH_SPOT = [2, 10];           // Phantom Chica, standing behind the desk (16 wide, 10 tall)
 const SHADOW_CUP = '{@}';           // her shadow cupcakes (they use CUPCAKE_SPOTS too)
 const JJ_SPOT = [13, 13];           // JJ's eyes, peeking out from under the desk (10 wide, 2 tall)
