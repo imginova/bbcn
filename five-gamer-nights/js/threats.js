@@ -135,11 +135,12 @@ function updateCrawlers(dt) {
       if (G.over) return;
       continue;
     }
-    V.timer -= dt;
+    const heated = G.heater && !VENT_CRAWLERS[id].noHeat;
+    V.timer -= dt * (heated ? HEATER_PUSH : 1);   // the heater speeds up being pushed back (config.js)
     if (V.timer > 0) continue;
     V.timer = crawlWait(id);
-    if (Math.random() >= moveChance(V.level)) continue;
-    if (G.heater && !VENT_CRAWLERS[id].noHeat) {
+    if (!heated && Math.random() >= moveChance(V.level)) continue;
+    if (heated) {
       // With the heater on they crawl a room BACK instead (further from your vent, if they can), even from
       // the room right by your vent. Back at the start they just stay put. (Not the Rat: `noHeat`.)
       const back = ventNeighbours(V.room).filter(n => ventSteps(n, VENT_END) > ventSteps(V.room, VENT_END));
