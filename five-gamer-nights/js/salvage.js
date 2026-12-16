@@ -260,12 +260,11 @@ function enterLocation() {
   const loc = runLocation();
   if (!run.walk || run.walk.x == null) {
     // A fresh visit (or one saved before the walking was first person): the animatronics not yet
-    // salvaged stand in random rooms (never the entrance), Mendo in another random room, and you start
-    // at the entrance facing in. A visit saved before keeps who is where.
+    // salvaged each stand in their own set room (`rooms` in LOCATIONS, data.js; never the entrance), Mendo
+    // in a random room, and you start at the entrance facing in. A visit saved before keeps who is where.
     const where = (run.walk && run.walk.where) || {};
     if (!run.walk) {
-      const rooms = shuffle([0, 1, 2, 3, 4, 5]);
-      loc.members.filter(c => !run.salvaged.includes(c.id)).forEach((c, i) => { where[rooms[i]] = c.id; });
+      loc.members.forEach((c, i) => { if (!run.salvaged.includes(c.id)) where[loc.rooms[i]] = c.id; });
     }
     const [x, y, floor] = startSpot();
     run.walk = { where, x, y, floor, a: -Math.PI / 2, mendo: Math.floor(Math.random() * 6) };

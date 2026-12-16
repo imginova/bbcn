@@ -27,6 +27,7 @@ Object.assign(ICONS, {
   nmr: ['.---.', '(O_O)', 'VVVVV'],      // Nightmarionette: a white mask over a mouth of teeth
   sct: ['| _/ ', '(o%o)', '[VVV]'],      // Scrap Trap: one snapped ear, scrap and teeth
   omc: [' __/ ', '(o o)', '~~~~~'],      // Old Man Consequences: a fishing rod over dark water
+  ang: [' --- ', '\\o o/', ' /_\\ '],  // the Angel: a halo, eyes between two wings (for the pause panel on Night 6)
 });
 Object.assign(ICON_ACCENTS, {
   rwq: ['', ' w w ', 'xwwwx'],
@@ -39,6 +40,7 @@ Object.assign(ICON_ACCENTS, {
   nmr: ['wwwww', 'wxwxw', 'wwwww'],
   sct: ['', ' g g ', ' www '],
   omc: ['  G  ', ' g g ', 'bbbbb'],
+  ang: [' yyy ', ' w w ', ''],
 });
 
 // ---------- the drawings ----------

@@ -343,15 +343,20 @@ const byId = Object.fromEntries([...SETUP, ...SECRETS, ANGEL].map(c => [c.id, c]
 // The salvage locations (on request, 2026-12-02; three more on 2026-12-14). A run visits RUN_LOCATIONS of
 // them, picked at random, one before each of Nights 2 to 5 (salvage.js). Each is also a group on the title
 // and the custom night screen.
+// `rooms` is the room each member always stands in on a walk, in the same order as `members`: rooms[0]
+// is the first member's room. The numbers are that location's WALK_NAMES (0 to 5; 6 is the entrance),
+// picked to suit each one (Withered Foxy in Pirate Cove, Ballora in her gallery...). Before 2026-12-15 they
+// were shuffled into random rooms every visit; the owner asked for "each animatronic always appears in a
+// set room".
 const LOCATIONS = [
-  { id: 'toys', name: 'New Freddy Fazbear\'s', members: [TOY_FREDDY, TOY_BONNIE, TOY_CHICA, CUPCAKE_TOY, BB, MANGLE] },
-  { id: 'circus', name: 'Circus Baby\'s Entertainment and Rentals', members: [CIRCUS_BABY, FUNTIME_FREDDY, BALLORA, FUNTIME_FOXY, LOLBIT, BONNET] },
-  { id: 'pizza', name: 'Freddy Fazbear\'s Pizza', members: [WITHERED_FREDDY, WITHERED_BONNIE, WITHERED_CHICA, WITHERED_FOXY, ENDO, GOLDEN_FREDDY] },
-  { id: 'frights', name: 'Fazbear\'s Fright', members: [SPRINGTRAP, SHADOW_FREDDY, PHANTOM_CHICA, JJ, PHANTOM_FOXY, NEDD_BEAR] },
-  { id: 'candys', name: 'Candy\'s Burgers and Fries', members: [CANDY, CINDY, BLANK, THE_RAT, CHESTER, PENGUIN] },
-  { id: 'plex', name: 'Mega Pizzaplex', members: [GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY] },
+  { id: 'toys', name: 'New Freddy Fazbear\'s', members: [TOY_FREDDY, TOY_BONNIE, TOY_CHICA, CUPCAKE_TOY, BB, MANGLE], rooms: [3, 1, 0, 2, 4, 5] },
+  { id: 'circus', name: 'Circus Baby\'s Entertainment and Rentals', members: [CIRCUS_BABY, FUNTIME_FREDDY, BALLORA, FUNTIME_FOXY, LOLBIT, BONNET], rooms: [5, 3, 1, 2, 4, 0] },
+  { id: 'pizza', name: 'Freddy Fazbear\'s Pizza', members: [WITHERED_FREDDY, WITHERED_BONNIE, WITHERED_CHICA, WITHERED_FOXY, ENDO, GOLDEN_FREDDY], rooms: [1, 3, 5, 2, 0, 4] },
+  { id: 'frights', name: 'Fazbear\'s Fright', members: [SPRINGTRAP, SHADOW_FREDDY, PHANTOM_CHICA, JJ, PHANTOM_FOXY, NEDD_BEAR], rooms: [3, 0, 1, 4, 5, 2] },
+  { id: 'candys', name: 'Candy\'s Burgers and Fries', members: [CANDY, CINDY, BLANK, THE_RAT, CHESTER, PENGUIN], rooms: [0, 2, 5, 3, 1, 4] },
+  { id: 'plex', name: 'Mega Pizzaplex', members: [GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY], rooms: [0, 3, 5, 2, 1, 4] },
   // Flipside (2026-12-15): never a run's first location, and always the last on a secret route (salvage.js).
-  { id: 'flip', name: 'Flipside', members: [RWQ, TOY_FOXY, WATERMELON_CHICA, VIRTUA_FREDDY, MAGIC_RAINBOW, MALHARE] },
+  { id: 'flip', name: 'Flipside', members: [RWQ, TOY_FOXY, WATERMELON_CHICA, VIRTUA_FREDDY, MAGIC_RAINBOW, MALHARE], rooms: [5, 1, 3, 2, 0, 4] },
 ];
 // How many locations one run visits: one before each of Nights 2, 3, 4 and 5 (on request, 2026-12-14:
 // "4 random, before Nights 2-5"). With six locations, every run is a different mix.

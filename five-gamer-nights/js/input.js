@@ -216,7 +216,7 @@ $('rows').addEventListener('pointerleave', () => { hoverCard = -1; renderWho(); 
 // The same on the pause panel's cards (it has no "selected" card, so leaving shows the hint again).
 $('pauseRoster').addEventListener('pointerover', e => {
   const card = e.target.closest('.mini-card');
-  if (card) $('pauseInfo').innerHTML = whoHtml(Number(card.dataset.i));
+  if (card) $('pauseInfo').innerHTML = whoHtml(card.dataset.id);
 });
 
 // Holding − or + keeps changing the level, like holding down a key: one step straight away,
