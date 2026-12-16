@@ -65,7 +65,7 @@ const newRunState = () => {
 // locked door; Mendo's quiz wins the key), Scrap Trap in the 3rd (using that location's gimmick), and
 // Old Man Consequences in Flipside, which the route makes your 4th and last location (4 layers down).
 // Miss one and the route is over for that run. Find all four and Night 5 is followed by Night 6: the
-// Angel (threats3.js). They don't count toward the quota, and they join your nights once found.
+// Angel (threats3.js). They don't count toward the quota, but they pay their price (data.js) when found, and they join your nights.
 // run.secret = { on, found: [ids], key } (key: Mendo's key, for this visit's locked door).
 const SECRET_ORDER = ['wrb', 'nmr', 'sct', 'omc'];
 let secretEndings = Number(store.get('secretEndings', 0)) || 0;   // how many times you've seen the ending
@@ -391,16 +391,17 @@ const FOUND_TEXT = {
 };
 function findSecret(id) {
   if (id === 'wrb') startSecretRoute(); else run.secret.found.push(id);
+  run.money += byId[id].price;   // paid on the spot, like a salvage (on request, 2026-12-15)
   salvageT = 0;
   salvageHeld = false;
   saveRun();
   sfx.salvaged();
-  walkMessage(FOUND_TEXT[id]);
+  walkMessage(`+$${byId[id].price}. ` + FOUND_TEXT[id]);
 }
 function walkTick(dt) {
   walkStep(dt);
   // The secret route (above): finding a hidden friend works like salvaging (light on, hold Salvage close
-  // up), but they don't count toward the quota and nobody pays for them.
+  // up), but they don't count toward the quota. They pay their price when found, like a salvage.
   const target = walkTarget();
   if (target && target.kind === 'secret') {
     if (salvageHeld && walkLit()) { salvageT += dt; if (salvageT >= SALVAGE_HOLD) findSecret(target.id); }
@@ -526,7 +527,7 @@ function renderWalk() {
   $('walkMsg').textContent = walkMsgText;
   // The salvage text (SALVAGE_TEXT in data.js) of whoever the flashlight is on, or what's in front of you.
   $('walkNote').innerHTML = secret && lit
-    ? `<b class="c-${secret}">${byId[secret].name.toUpperCase()}</b> <span class="dim">· a secret! Hold Salvage to find them</span><br>${SALVAGE_TEXT[secret]}`
+    ? `<b class="c-${secret}">${byId[secret].name.toUpperCase()}</b> <span class="dim">· a secret, worth $${byId[secret].price}! Hold Salvage to find them</span><br>${SALVAGE_TEXT[secret]}`
     : dig ? '<span class="dim">This rubble looks loose. Hold Salvage (with the light on) to dig through it.</span>'
     : canSalvage
     ? `<b class="c-${who}">${byId[who].name.toUpperCase()}</b> <span class="dim">· worth $${byId[who].price}</span><br>${SALVAGE_TEXT[who]}`

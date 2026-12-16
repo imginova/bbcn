@@ -299,22 +299,22 @@ const MALHARE = {
 // CLAUDE.md). They're NOT in SETUP: they never show up on the custom night or in challenges, only on a
 // run where you found them (salvage.js). Their rules are in threats3.js.
 const WHITE_RABBIT = {
-  id: 'wrb', name: 'The White Rabbit', where: 'YOUR CLOCK',
+  id: 'wrb', name: 'The White Rabbit', where: 'YOUR CLOCK', price: 15,   // the secret friends' prices are Claude's
   desc: 'A keeper of time. A timer runs on your screen: when it reaches 0, he gets you. Click it to put a token in: +5 seconds.',
   how: 'ran out of time for you',
 };
 const NIGHTMARIONETTE = {
-  id: 'nmr', name: 'Nightmarionette', where: 'ONE CAMERA',
+  id: 'nmr', name: 'Nightmarionette', where: 'ONE CAMERA', price: 20,
   desc: 'Hides on one of the cameras. Stay on his camera a few seconds and he comes a stage closer; leave it in time and nothing happens. Five stages and he gets you.',
   how: 'pulled your strings',
 };
 const SCRAP_TRAP = {
-  id: 'sct', name: 'Scrap Trap', where: 'THE VENTS',
+  id: 'sct', name: 'Scrap Trap', where: 'THE VENTS', price: 20,
   desc: 'Crawls through the vents toward you. The mask and lures do nothing: only the heater drives him back.',
   how: 'climbed out of your vent',
 };
 const OLD_MAN = {
-  id: 'omc', name: 'Old Man Consequences', where: 'OVER YOUR SCREEN',
+  id: 'omc', name: 'Old Man Consequences', where: 'OVER YOUR SCREEN', price: 25,
   desc: 'Every so often his fishing game pops up: catch the fish in time, or everything you have switches off for a while.',
 };
 const SECRETS = [WHITE_RABBIT, NIGHTMARIONETTE, SCRAP_TRAP, OLD_MAN];
