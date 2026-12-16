@@ -139,9 +139,9 @@ function updateCrawlers(dt) {
     if (V.timer > 0) continue;
     V.timer = crawlWait(id);
     if (Math.random() >= moveChance(V.level)) continue;
-    if (G.heater) {
+    if (G.heater && !VENT_CRAWLERS[id].noHeat) {
       // With the heater on they crawl a room BACK instead (further from your vent, if they can), even from
-      // the room right by your vent. Back at the start they just stay put.
+      // the room right by your vent. Back at the start they just stay put. (Not the Rat: `noHeat`.)
       const back = ventNeighbours(V.room).filter(n => ventSteps(n, VENT_END) > ventSteps(V.room, VENT_END));
       if (back.length) V.room = pick(back);
       sfx.ventMove(0.2);

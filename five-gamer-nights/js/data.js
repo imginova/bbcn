@@ -224,7 +224,7 @@ const BLANK = {
 };
 const THE_RAT = {
   id: 'rat', name: 'The Rat', where: 'THE VENTS', price: 12,   // Claude's price
-  desc: 'Crawls through the vents (RT on the VENTS tab) toward your office, and the mask does nothing against him. Audio lures scare him: he scurries one room AWAY from the sound, so play one on your side of him to chase him back.',
+  desc: 'Crawls through the vents (RT on the VENTS tab) toward your office, and the mask does nothing against him. Audio lures scare him: he scurries one room AWAY from the sound, so play one on your side of him to chase him back. The heater doesn\'t bother him.',
   how: 'scurried into your office',
 };
 const CHESTER = {
@@ -499,7 +499,7 @@ const PRESETS = [
   { name: 'Vent party', v: 1, levels: lv({ tbo: 15, bb: 15, wch: 15, wfx: 15 }) },
   // The second three locations (2026-12-14), each at 12, then two mixes.
   { name: 'Fright night', v: 1, levels: everyone(12, LOCATIONS[3].members) },
-  { name: 'Burger time', v: 3, levels: everyone(12, LOCATIONS[4].members) },
+  { name: 'Burger time', v: 4, levels: everyone(12, LOCATIONS[4].members) },
   { name: 'Superstar daycare', v: 1, levels: everyone(12, LOCATIONS[5].members) },
   { name: 'Phantom zone', v: 1, levels: lv({ sfr: 15, pch: 15, jj: 15, pfx: 15, gfr: 15 }) },
   { name: 'Don\'t look away', v: 1, levels: lv({ chs: 15, rxy: 15, end: 15, pen: 15 }) },
@@ -508,9 +508,9 @@ const PRESETS = [
   // Steps between 5/20 (100 points) and Everyone at 10 (410), added on request 2026-12-15 ("decrease the
   // gap", "mainly from 5/20 to everyone at 10"), about 50 points apart.
   { name: 'Old friends', v: 1, levels: everyone(14, [...BAND, ...LOCATIONS[0].members]) },                       // 154
-  { name: 'Everyone at 5', v: 4, levels: everyone(5) },                                                          // 205
+  { name: 'Everyone at 5', v: 5, levels: everyone(5) },                                                          // 205
   { name: 'Old and new', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[2].members]) }, // 255
-  { name: 'After hours', v: 3, levels: everyone(17, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members]) }, // 306
+  { name: 'After hours', v: 4, levels: everyone(17, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members]) }, // 306
   { name: 'The first week', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[1].members, ...LOCATIONS[2].members]) }, // 345
   // The Everyone ones and All 20 now include the 18 new animatronics too, so they got harder: v3 / v2.
   // Every challenge with the Rat went up one more version when he was reworked into a vent crawler
@@ -519,14 +519,16 @@ const PRESETS = [
   // 5, 10 and 15, New crowd, Last call and All 20.
   // And once more when Blank moved behind you with the turn-around (2026-12-15): Burger time,
   // Everyone at 5, After hours, Everyone at 10, New crowd, Everyone at 15, Last call and All 20.
-  { name: 'Everyone at 10', v: 6, levels: everyone(10) },
-  { name: 'New crowd', v: 4, levels: higher(everyone(10), everyone(15, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members])) }, // 500
-  { name: 'Everyone at 15', v: 6, levels: everyone(15) },
-  { name: 'Last call', v: 4, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
-  { name: 'All 20', v: 5, levels: everyone(20) },
+  // And again when the Rat became immune to the heater (2026-12-16): the same eight, and Down the
+  // rabbit hole.
+  { name: 'Everyone at 10', v: 7, levels: everyone(10) },
+  { name: 'New crowd', v: 5, levels: higher(everyone(10), everyone(15, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members])) }, // 500
+  { name: 'Everyone at 15', v: 7, levels: everyone(15) },
+  { name: 'Last call', v: 5, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
+  { name: 'All 20', v: 6, levels: everyone(20) },
   // The new maximum (2026-12-15): All 20 plus the four secret friends at 20. It stays locked until all
   // four are unlocked, like any challenge with someone locked in it.
-  { name: 'Down the rabbit hole', v: 1, levels: everyone(20, SETUP) },
+  { name: 'Down the rabbit hole', v: 2, levels: everyone(20, SETUP) },
 ];
 
 // One line of flavour text per challenge, shown under the list when it's picked.

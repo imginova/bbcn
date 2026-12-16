@@ -151,8 +151,10 @@ const VENT_CRAWLERS = {
   ned: { every: [3.5, 1.8], lure: 0.98, noMask: true },
   // The Rat (reworked 2026-12-15, on request: "vent animatronic that goes away from the lure and can't be
   // masked"): `shy` means a lure makes him scurry one room AWAY from it instead of towards it, and like
-  // Nedd Bear the mask does nothing (`noMask`), so out of the vent means he gets you.
-  rat: { every: [5, 2.5], lure: 0.9, noMask: true, shy: true },
+  // Nedd Bear the mask does nothing (`noMask`), so out of the vent means he gets you. `noHeat`: the heater
+  // doesn't push him back either (on request, 2026-12-15, "make the rat immune to the heater"), so lures
+  // are the only way to drive him off.
+  rat: { every: [5, 2.5], lure: 0.9, noMask: true, shy: true, noHeat: true },
   // Scrap Trap (the secret route, 2026-12-15): the owner: "isn't affected by mask or lure, only heater".
   sct: { every: [6, 3], lure: 0, noMask: true },
 };
