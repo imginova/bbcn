@@ -127,6 +127,11 @@ const TEMP_MAX = 120;         // pass out at this
 const TEMP_WARN = 100;        // the thermometer turns red from here
 const TEMP_DRIFT = 0.25;      // °F per second it rises by itself
 const HEATER_HEAT = 1.0;      // °F per second the heater adds
+// With the heater on, a vent crawler's countdown runs HEATER_PUSH times as fast, and every time it runs
+// out the crawler is pushed back a room (no chance roll, so even a low-level one goes). On request
+// (2026-12-16, "have the heater work a good amount faster"); before that it pushed them back only at
+// their normal pace, and only when their level's chance to move came up.
+const HEATER_PUSH = 2.5;
 const FAN_COOL = 1.4;         // °F per second the fan takes off
 const TEMP_FLOOR = 60;        // the fan can't make it colder than this
 
