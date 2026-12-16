@@ -338,7 +338,8 @@ function bestText() {
 // wipes every bit of progress, back to a brand-new game. Only the sound and difficulty settings stay.
 // The game never wipes progress by itself; this is the player's own choice, and it needs a second click
 // within a few seconds, so a stray click can't do it.
-const PROGRESS_KEYS = ['night', 'levels', 'best', 'kills', 'cleared', 'unlocked', 'salvage', 'salvageRuns', 'sp'];
+const PROGRESS_KEYS = ['night', 'levels', 'best', 'kills', 'cleared', 'unlocked', 'salvage', 'salvageRuns', 'sp',
+  'secretEndings', 'hardRun', 'hardSecret'];
 let resetArmed = 0;   // the time the first click happened (0: not clicked)
 function resetProgress() {
   const b = $('btnReset');
@@ -361,11 +362,30 @@ function disarmReset() {
 // ---------- How to play ----------
 function openHowto() {
   if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);   // don't die while reading
+  renderHints();
   $('howto').hidden = false;
   $('btnHowClose').focus({ preventScroll: true });
 }
 
 function closeHowto() { $('howto').hidden = true; }
+
+// The secret route's hints in How to play (the owner: "hints on how to find them will appear in how to
+// play directly after beating a run, and if you complete a hard run it will be the only thing on the how
+// to play screen until you complete your first secret ending run").
+const SECRET_HINTS = [
+  'In your <b>first</b> location, one wall isn\'t really there. Something white is waiting behind it, and it\'s late.',
+  'In your <b>second</b>, find a locked door. Then ask Mendo: he loves a quiz, and he has the key.',
+  'In your <b>third</b>, the place\'s own trick is hiding someone: deep in a ball pit, at the end of a vent, or behind rubble that gives way.',
+  'Your last stop is always <b>Flipside</b>. Walk through the glitches, four layers down. An old man is fishing there.',
+  'Miss one and the trail goes cold. Find all four, survive Night 5... and keep going.',
+];
+function renderHints() {
+  const after = runsDone > 0, onlyHints = !!store.get('hardRun', false) && secretEndings === 0;
+  $('secretHints').hidden = !after;
+  $('howtoList').hidden = onlyHints;
+  if (after) $('secretHints').innerHTML = `<p class="eyebrow">${onlyHints ? 'Only one thing matters now' : 'Something is hidden'}</p><ol>` +
+    SECRET_HINTS.map(h => `<li>${h}</li>`).join('') + '</ol>';
+}
 
 // ---------- sound button ----------
 function renderMute() {

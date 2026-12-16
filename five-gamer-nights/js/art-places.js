@@ -39,7 +39,7 @@ const COIN_SPOTS = { stage: [12, 52], dining: [11, 50], cove: [12, 6], whall: [1
 // Nine boxes in 3 rows of 3, each 15 wide and 4 tall, joined by ducts. Box n is at VENT_BOX(n).
 const VENT_BOX = n => { const [r, c] = ventPos(n); return [1 + r * 5, 3 + c * 19]; };
 // Short names for the crawlers on the map, and their colors.
-const VENT_TAGS = { tbo: 'TB', bb: 'BB', wfx: 'WF', ned: 'NB', rat: 'RT' };
+const VENT_TAGS = { tbo: 'TB', bb: 'BB', wfx: 'WF', ned: 'NB', rat: 'RT', sct: 'ST' };
 // The vent map as a grid. `G` says who is where (G.tbo.room...), where Withered Chica is stuck
 // (G.wch.stuck) and where the last lure played (G.lureAt).
 function ventGrid() {
@@ -288,6 +288,116 @@ const WALK_LAYOUTS = {
     ]],
   },
 };
+// Flipside (2026-12-15, the owner: "walk through glitched objects to go deeper into flipside"): four
+// layers, one under the other. G is a glitch that takes you a layer DEEPER (to the same spot one layer
+// down, where a g takes you back up). The rooms are on the top three layers; the fourth is a small
+// chamber at the very bottom (where Old Man Consequences waits on a secret route).
+WALK_LAYOUTS.flip = {
+  rooms: [[0, 1, 1, 7, 5], [0, 17, 1, 7, 5], [1, 17, 1, 7, 5], [1, 1, 10, 7, 4], [2, 1, 9, 7, 5], [2, 16, 8, 8, 6], [0, 10, 9, 5, 5]],
+  floors: [[
+    '#########################',
+    '#.......#########.......#',
+    '#.......#########.......#',
+    '#.......................#',
+    '#.......#########...G...#',
+    '#.......#########.......#',
+    '####.#############.######',
+    '#.......................#',
+    '#.......................#',
+    '##########.....##########',
+    '##########.....##########',
+    '##########..P..##########',
+    '##########.....##########',
+    '##########..E..##########',
+    '#########################',
+  ], [
+    '#########################',
+    '#################.......#',
+    '#################.......#',
+    '#################.......#',
+    '#################...g...#',
+    '#################.......#',
+    '#####################.###',
+    '#.......................#',
+    '#.#######################',
+    '#.#######################',
+    '#.......#################',
+    '#.......#################',
+    '#...G...#################',
+    '#.......#################',
+    '#########################',
+  ], [
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '################........#',
+    '#.......########........#',
+    '#.......########........#',
+    '#.......................#',
+    '#...g...########...G....#',
+    '#.......########........#',
+    '#########################',
+  ], [
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '#########################',
+    '###############.......###',
+    '###############.......###',
+    '###############.......###',
+    '###############....g..###',
+    '###############.......###',
+    '#########################',
+  ]],
+};
+
+// ---------- the secret route's hiding places (2026-12-15) ----------
+// Every location has a hiding place for each secret friend it might hold, depending on where it falls in
+// the run (salvage.js decides who is actually there). They're carved into the maps above here, so the
+// maps themselves stay easy to read. `carve` lists [floor, x, y, width, height, letter] boxes to fill:
+//   I  an invisible wall: it looks like a wall but you can walk through it (the White Rabbit, 1st)
+//   L  a locked door: Mendo's quiz wins the key (Nightmarionette, 2nd)
+//   R  rubble you can dig through: hold Salvage on it (Scrap Trap, 3rd, at the rubble locations)
+// `spots` says where each one stands: 1 the White Rabbit, 2 Nightmarionette, 3 Scrap Trap (in the ball
+// pit, at the end of a hidden vent, or behind diggable rubble: the location's own gimmick), 4 Old Man
+// Consequences (Flipside, 4 layers down).
+const SECRET_CARVES = {
+  toys: { carve: [[0, 20, 18, 1, 1, 'I'], [0, 21, 18, 3, 2, '.'], [0, 27, 17, 1, 1, 'L'], [0, 26, 18, 4, 2, '.']],
+    spots: { 1: [0, 22.5, 18.5], 2: [0, 27.5, 18.5], 3: [0, 15.5, 10.5] } },
+  circus: { carve: [[0, 19, 16, 1, 1, 'I'], [0, 20, 15, 4, 2, '.'], [0, 9, 16, 1, 1, 'L'], [0, 5, 15, 4, 2, '.'], [0, 1, 7, 3, 1, 'v']],
+    spots: { 1: [0, 22, 15.5], 2: [0, 6.5, 15.5], 3: [0, 1.5, 7.5] } },
+  pizza: { carve: [[0, 28, 10, 1, 1, 'I'], [0, 29, 9, 1, 3, '.'], [0, 22, 9, 1, 1, 'L'], [0, 22, 7, 3, 2, '.'], [0, 2, 10, 1, 1, 'R'], [0, 1, 9, 1, 3, '.']],
+    spots: { 1: [0, 29.5, 10.5], 2: [0, 23.5, 7.5], 3: [0, 1.5, 10.5] } },
+  frights: { carve: [[0, 18, 18, 1, 1, 'I'], [0, 19, 18, 4, 2, '.'], [0, 10, 18, 1, 1, 'L'], [0, 6, 18, 4, 2, '.'], [0, 15, 6, 3, 1, 'v']],
+    spots: { 1: [0, 21, 18.5], 2: [0, 7.5, 18.5], 3: [0, 17.5, 6.5] } },
+  candys: { carve: [[0, 17, 13, 1, 1, 'I'], [0, 18, 12, 4, 2, '.'], [0, 9, 13, 1, 1, 'L'], [0, 5, 12, 4, 2, '.']],
+    spots: { 1: [0, 20, 12.5], 2: [0, 6.5, 12.5], 3: [0, 13.5, 2.5] } },
+  plex: { carve: [[0, 19, 14, 1, 1, 'I'], [0, 20, 13, 4, 2, '.'], [0, 11, 14, 1, 1, 'L'], [0, 7, 13, 4, 2, '.']],
+    spots: { 1: [0, 22, 13.5], 2: [0, 8.5, 13.5], 3: [0, 26.5, 6.5] } },
+  flip: { carve: [], spots: { 4: [3, 17.5, 11.5] } },
+};
+for (const [id, { carve, spots }] of Object.entries(SECRET_CARVES)) {
+  const L = WALK_LAYOUTS[id];
+  for (const [f, x, y, w, h, ch] of carve) {
+    for (let yy = y; yy < y + h; yy++) {
+      const row = Array.from(L.floors[f][yy]);
+      for (let xx = x; xx < x + w; xx++) row[xx] = ch;
+      L.floors[f][yy] = row.join('');
+    }
+  }
+  L.spots = spots;
+}
+
 const WALK_ENTRANCE = 6;
 const WALK_W = CAM_W, WALK_H = CAM_H;   // the picture: the same size as a camera picture (60 x 16)
 const FOV = 1.05;       // how wide you see, in radians (about 60 degrees)
@@ -302,10 +412,14 @@ const walkLayout = () => WALK_LAYOUTS[runLocation().id];
 function tileAt(x, y, floor = run.walk.floor || 0) {
   const L = walkLayout(), tx = Math.floor(x), ty = Math.floor(y);
   const ch = ((L.floors[floor] || [])[ty] || '')[tx] || '#';
+  // The secret route's locked door opens with Mendo's key, and diggable rubble once it's dug (salvage.js).
+  if (ch === 'L') return run.secret && run.secret.key ? '.' : 'L';
+  if (ch === 'R') return run.walk.dug ? '.' : 'R';
   if (ch !== 'r') return ch;
   return (run.walk.rubble || []).includes(rubbleIndex(L, floor, tx, ty)) ? '%' : '.';
 }
-const isWall = (x, y) => '#%'.includes(tileAt(x, y));
+// Walls you can't walk through. (I, the invisible wall, LOOKS like a wall but isn't one.)
+const isWall = (x, y) => '#%LR'.includes(tileAt(x, y));
 // Every r doorway of a map, as [floor, x, y]; a visit's blocked ones are stored by their number in this list.
 function rubbleSpots(L) {
   const spots = [];
@@ -330,7 +444,8 @@ const roomAt = (x, y, floor = run.walk.floor || 0) => walkLayout().rooms.findInd
 function placeName(locId, x, y) {
   const room = roomAt(x, y);
   if (room >= 0) return WALK_NAMES[locId][room];
-  return { o: 'Ball pit', v: 'In a vent', U: 'Stairs up', D: 'Stairs down' }[tileAt(x, y)] || 'Hallway';
+  if (locId === 'flip' && (run.walk.floor || 0) > 0) return `Flipside, layer ${run.walk.floor + 1}`;
+  return { o: 'Ball pit', v: 'In a vent', U: 'Stairs up', D: 'Stairs down', G: 'A glitch', g: 'A glitch' }[tileAt(x, y)] || 'Hallway';
 }
 // A spot in a room: its middle, or (dx, dy) tiles from the middle (kept inside the room). Returns
 // [x, y, floor].
@@ -356,7 +471,7 @@ function pickRubble(L) {
 function allReachable(L, blocked) {
   const isBlocked = (f, x, y) => {
     const ch = ((L.floors[f] || [])[y] || '')[x] || '#';
-    return ch === '#' || (ch === 'r' && blocked.includes(rubbleIndex(L, f, x, y)));
+    return '#LR'.includes(ch) || (ch === 'r' && blocked.includes(rubbleIndex(L, f, x, y)));   // secret doors don't count
   };
   const [sx, sy, sf] = findTile(L, 'P');
   const seen = new Set(), todo = [[sf, Math.floor(sx), Math.floor(sy)]];
@@ -366,8 +481,8 @@ function allReachable(L, blocked) {
     seen.add(key);
     for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) todo.push([f, x + ax, y + ay]);
     const ch = L.floors[f][y][x];   // stairs lead to the same spot on the next floor
-    if (ch === 'U') todo.push([f + 1, x, y]);
-    if (ch === 'D') todo.push([f - 1, x, y]);
+    if (ch === 'U' || ch === 'G') todo.push([f + 1, x, y]);   // Flipside's glitches work like stairs
+    if (ch === 'D' || ch === 'g') todo.push([f - 1, x, y]);
   }
   const ok = (f, x, y) => seen.has(f + ',' + Math.floor(x) + ',' + Math.floor(y));
   const [ex, ey, ef] = findTile(L, 'E');
@@ -419,7 +534,8 @@ function castRay(x, y, a) {
     let side;
     if (sideX < sideY) { sideX += ddx; mx += stepX; side = 0; } else { sideY += ddy; my += stepY; side = 1; }
     const ch = tileAt(mx + 0.5, my + 0.5);
-    if (ch === '#' || ch === '%') return { dist: side === 0 ? sideX - ddx : sideY - ddy, side, rubble: ch === '%' };
+    // I (an invisible wall) stops the ray too: it's drawn like any wall, which is the whole trick.
+    if ('#%ILR'.includes(ch)) return { dist: side === 0 ? sideX - ddx : sideY - ddy, side, rubble: ch === '%' || ch === 'R', door: ch === 'L' };
   }
   return { dist: 64, side: 0, rubble: false };
 }
@@ -432,7 +548,7 @@ function walkView3d(view) {
   const g = blank(WALK_W, WALK_H), mid = WALK_H / 2, zbuf = [];
   for (let col = 0; col < WALK_W; col++) {
     const ray = view.a - FOV / 2 + FOV * (col + 0.5) / WALK_W;
-    let { dist, side, rubble } = castRay(view.x, view.y, ray);
+    let { dist, side, rubble, door } = castRay(view.x, view.y, ray);
     dist *= Math.cos(ray - view.a);   // straighten the "fish-eye" bend at the edges
     zbuf[col] = dist;
     // In the dark you only make out walls right in front of you; the flashlight shows much further
@@ -443,6 +559,7 @@ function walkView3d(view) {
     let ch = !view.lit ? (dist < 2 ? ':' : '.') : dist < 1.5 ? (side ? '#' : 'H') : dist < 3 ? (side ? '%' : '=') : dist < 5 ? (side ? '+' : '-') : dist < 8 ? ':' : '.';
     let cls = !view.lit ? 'wall3' : dist < 2.5 ? 'wall1' : dist < 5 ? 'wall2' : 'wall3';
     if (rubble && view.lit) { ch = dist < 3 ? '&' : '%'; cls = 'rubble'; }   // a heap of broken parts
+    if (door && view.lit) { ch = side ? '=' : '|'; cls = 'exit'; }        // the secret route's locked door
     if (view.vent && view.lit) ch = side ? '=' : '|';                       // the vent's metal ribs
     for (let r = Math.max(0, top); r <= Math.min(WALK_H - 1, bottom); r++) g[r][col] = { ch, cls };
     // The floor below the wall: dots that get denser closer to you.
@@ -507,7 +624,8 @@ function walkMapHtml(locId, mendoRoom) {
     if (x === youX && y === youY) return '<span class="here">@</span>';
     if (mf === floor && x === Math.floor(mx) && y === Math.floor(my)) return '<span class="c-end">$</span>';
     const ch = tileAt(x + 0.5, y + 0.5, floor);
-    return ch === '#' ? '<span class="dim">#</span>' : ch === '%' ? '<span class="rubble">%</span>'
+    return ch === '#' || ch === 'I' ? '<span class="dim">#</span>' : ch === '%' || ch === 'R' ? '<span class="rubble">%</span>'
+      : ch === 'L' ? '<span class="exit">+</span>' : ch === 'G' || ch === 'g' ? '<span class="c-rwq">*</span>'
       : ch === 'o' ? '<span class="acc-pink">o</span>' : ch === 'v' ? '<span class="dim">:</span>'
       : ch === 'U' ? '<span class="here">^</span>' : ch === 'D' ? '<span class="here">v</span>'
       : ch === 'E' ? '<span class="exit">E</span>' : ' ';

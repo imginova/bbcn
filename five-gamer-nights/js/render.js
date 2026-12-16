@@ -22,7 +22,7 @@ const bar = (filled, total) => '[' + '|'.repeat(filled) + '.'.repeat(total - fil
 function renderGame(now) {
   // ----- HUD: which night, clock, power, usage -----
   $('nightTag').textContent = mode === 'run' ? `NIGHT ${nightNo}` : mode === 'story' ? `NIGHT ${nightNo} · REPLAY` : 'CUSTOM NIGHT';
-  $('clock').textContent = clockLabel(G.t);
+  $('clock').textContent = G.night6 ? '??:?? AM' : clockLabel(G.t);   // Night 6 has no clock to watch (threats3.js)
   const p = Math.max(0, Math.ceil(G.power));
   const pw = $('pw');
   pw.textContent = G.powerOut ? 'OUT' : p + '%';
@@ -39,6 +39,7 @@ function renderGame(now) {
   // The caption strip (say() in threats.js) and the beartrap's SNAP!
   const cap = G.caption && G.t < G.caption.until ? G.caption : null;
   setHtml($('caption'), cap ? `<b class="c-${cap.id}">${cap.name}:</b> "${Array.from(cap.text).map(esc).join('')}"` : '');
+  render3();   // the rabbit timer, the timeline meter and the overlays (below, threats3.js)
   $('snap').hidden = G.t >= G.snapUntil;
   $('snap').textContent = `SNAP! The beartrap caught ${G.snapWho}!`;
   // Lolbit over the whole view (threats.js, style.css): it hides everything and blocks clicks under it.
@@ -125,6 +126,7 @@ function renderOffice() {
 
 // The second three locations' animatronics in the office (threats2.js has their rules).
 function drawSalvageOffice2(g) {
+  drawOffice3(g);   // the Angel swooping in (below, threats3.js)
   // Monty's window, on the left wall (over the left poster), with Monty pressed against it.
   if (G.mty.level > 0) {
     WINDOW_ART.forEach((text, i) => write(g, WINDOW_SPOT[0] + i, WINDOW_SPOT[1], text, 'dim'));
@@ -243,6 +245,10 @@ function doorGrid(side) {
   // The salvage locations' door visitors: Withered Freddy trying to get in, Endo-01 in the "window".
   if (G.wfr.side === side) inDoorway(g, side, 1, 1, SPRITES.wfr.door, 'c-wfr');
   // Endo-01 is short (9 rows), so he starts at row 6 and his feet reach the doorway's floor (row 14).
+  // Watermelon Chica blocking a doorway, and the Angel glaring in one (threats3.js).
+  if (G.wmc.side === side) inDoorway(g, side, 3, 1, SPRITES.wmc.door, 'c-wmc');
+  const K = G.ang.attack;
+  if (K && K.type === 'glare' && K.side === side) inDoorway(g, side, 3, 1, SPRITES.ang.door, 'c-ang');
   if (G.end.step === 4 && G.end.side === side) inDoorway(g, side, 6, 1, SPRITES.end.door, 'c-end');
   // Ballora's music coming from this side: one note per step closer (for playing without sound).
   if (G.bal.side === side) for (let i = 0; i < G.bal.step; i++) write(g, 3 + i * 3, 2 + (i % 2) * 5, 'd~', 'c-bal');
@@ -344,6 +350,7 @@ function drawSalvageCams(g, room, now) {
 function drawSalvageCams2(g, room) {
   const halls = { whall: 'L', ehall: 'R' };
   const place = (look, cls, col, nudge) => halls[room] ? inHall(g, room, 1, look, cls, nudge) : sprite(g, 3, col, look, cls);
+  drawCams3(g, room, place);   // Toy Foxy, Virtua Freddy's glitch, Nightmarionette, a timeline crack (below)
   // Blank in the dining area, with his scribbles: the more ink, the more of him is scribbled over. Each
   // cell gets a fixed "dirt" number, so the same cells stay scribbled instead of flickering.
   const B = G.blk;
@@ -451,9 +458,84 @@ function renderFeed(now) {
     b.setAttribute('aria-current', String(b.dataset.room === room));
     const here = b.dataset.room;
     const box = here === 'prize' && boxLow();
-    const alert = here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN;
+    const alert = (here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN)
+      || G.tfx.room === here || (G.ang.attack && G.ang.attack.type === 'crack' && G.ang.attack.room === here);   // threats3.js
     const warn = b.querySelector('.mw');
     warn.textContent = (box ? ' ♪!' : '') + (alert ? ' !' : '');
     warn.className = 'mw' + (box || alert ? ' warn' : '');
+  }
+}
+
+// ---------- the 2026-12-15 update (threats3.js) ----------
+// In the office: the Angel swooping in (she's drawn over everything).
+function drawOffice3(g) {
+  const K = G.ang.attack;
+  if (K && K.type === 'swoop') sprite(g, 3, 6, SPRITES.ang.office, 'c-ang');
+}
+// On the cameras: Toy Foxy, Virtua Freddy's glitch, Nightmarionette (closer with each stage) and a crack in
+// the timeline. `place` puts someone in a room (a hall gets them standing in it).
+function drawCams3(g, room, place) {
+  if (G.tfx.room === room) place(SPRITES.tfx.cam, 'c-tfx', 38, 14);
+  const V = G.vfr;
+  if (V.room === room) sprite(g, V.r, V.c, SPRITES.vfr.off, 'c-vfr');
+  const N = G.nmr;
+  if (N.level > 0 && N.room === room) {
+    sprite(g, 3, 6 + N.stage * 3, SPRITES.nmr.cam, 'c-nmr');
+    write(g, 14, 2, 'STAGE ' + '#'.repeat(N.stage) + '.'.repeat(NMR_STAGES - N.stage), 'c-nmr');
+  }
+  const K = G.ang.attack;
+  if (K && K.type === 'crack' && K.room === room) {
+    for (let i = 0; i < 9; i++) write(g, 2 + i, 20 + (i % 3) * 2 + i, '/', 'c-ang blink');
+    write(g, 13, 20, ' TIMELINE CRACKED: SHOCK IT! ', 'c-ang blink');
+  }
+}
+// Everything that isn't drawn into a picture: the rabbit timer and the timeline meter in the HUD, the
+// blackout, the rainbow, the halo and the fishing game.
+function render3() {
+  const W = G.wrb;
+  $('rabbit').hidden = W.level === 0;
+  if (W.level > 0) {
+    $('rabbitTime').textContent = Math.max(0, Math.ceil(W.time)) + 's';
+    $('rabbitTime').classList.toggle('low', W.time < 10);
+  }
+  $('tlMeter').hidden = !G.night6;
+  if (G.night6) {
+    $('tl').textContent = Math.floor(G.tl) + '%';
+    $('tlBar').textContent = bar(Math.floor(G.tl / 10), 10);
+  }
+  // RWQFSFASXC: the view goes black, except a hole where the flashlight points (style.css).
+  const dark = rwqDarkNow() && !G.powerOut;
+  $('blackout').hidden = !dark;
+  if (dark) {
+    $('blackout').classList.toggle('lit', flashOn() && !!aim.where);
+    $('blackout').style.setProperty('--bx', aim.x + 'px');
+    $('blackout').style.setProperty('--by', aim.y + 'px');
+  }
+  // Chica's Magic Rainbow, chasing the pointer.
+  const C = G.cmr;
+  $('rainbow').hidden = !C.on;
+  if (C.on) {
+    setHtml($('rainbow'), toHtml(spriteGrid(SPRITES.cmr.chase, 'c-cmr')));
+    $('rainbow').style.left = C.x + 'px';
+    $('rainbow').style.top = C.y + 'px';
+  }
+  // The Angel's halo, flying from the edge toward the middle of the view.
+  const K = G.ang.attack;
+  const halo = K && K.type === 'halo';
+  $('halo').hidden = !halo;
+  if (halo) {
+    const p = Math.min(1, haloProgress());
+    setHtml($('haloArt'), toHtml(spriteGrid(SPRITES.ang.halo, 'c-ang')));
+    $('halo').style.left = (K.from === 'L' ? 5 + 40 * p : 95 - 40 * p) + '%';
+    $('halo').style.top = (10 + 35 * p) + '%';
+  }
+  // Old Man Consequences' fishing game: the line, the fish (><>) and the catch zone [ ].
+  const O = G.omc;
+  $('fishing').hidden = !O.up;
+  if (O.up) {
+    const W2 = 30, fish = Math.round(O.fishX * (W2 - 1));
+    const line = Array.from({ length: W2 }, (_, i) => i === fish ? '<span class="c-omc">&gt;&lt;&gt;</span>'.slice(0) : (i / W2 >= OMC_ZONE[0] && i / W2 <= OMC_ZONE[1] ? '<span class="acc-green">=</span>' : '~'));
+    $('fishLine').innerHTML = line.join('') + `  ${Math.max(0, Math.ceil(O.until - G.t))}s`;
+    $('fishLeft').textContent = OMC_FISH - O.caught;
   }
 }

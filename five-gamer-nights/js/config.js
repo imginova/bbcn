@@ -151,6 +151,9 @@ const VENT_CRAWLERS = {
   // masked"): `shy` means a lure makes him scurry one room AWAY from it instead of towards it, and like
   // Nedd Bear the mask does nothing (`noMask`), so out of the vent means he gets you.
   rat: { every: [5, 2.5], heat: 0.4, lure: 0.9, noMask: true, shy: true },
+  // Scrap Trap (the secret route, 2026-12-15): the owner: "isn't affected by mask or lure, only heater".
+  // `back` means the heater makes him crawl BACK a room each move instead of forward.
+  sct: { every: [6, 3], heat: 0, lure: 0, noMask: true, back: true },
 };
 const BB_STEAL = 0.5;         // chance BB runs off with your flashlight instead of getting you
 const BB_STEAL_TIME = 2 * HOUR_SECONDS;   // "a few hours": 2 in-game hours without a flashlight
@@ -289,6 +292,67 @@ const SNM_STAGES = 3;
 const SNM_FLASH = 1.0;
 // Security: seconds between it switching your camera.
 const secWait = level => byLevel(level, 40, 12) * rand(0.8, 1.2);
+
+// ---------- Flipside (threats3.js, 2026-12-15) ----------
+// The owner set what each one does; every number here is Claude's first guess.
+// RWQFSFASXC: seconds between blackouts, and how long the screen stays dark.
+const rwqWait = level => byLevel(level, 40, 15) * rand(0.8, 1.2);
+const rwqDark = level => byLevel(level, 6, 10);
+// Toy Foxy: seconds between visits, and seconds to shock her before she moves in. TFX_SHOCKS shocks to send
+// her off.
+const tfxWait = level => byLevel(level, 38, 14) * rand(0.8, 1.2);
+const tfxTime = level => byLevel(level, 9, 5.5);
+const TFX_SHOCKS = 3;
+// Watermelon Chica: seconds between visits; she needs the door shut WMC_CLOSES times (it bounces back up),
+// each within her reaction window.
+const wmcWait = level => byLevel(level, 40, 16) * rand(0.8, 1.2);
+const WMC_CLOSES = 3;
+// Virtua Freddy: seconds between glitches, and how long you have to find and click one.
+const vfrWait = level => byLevel(level, 32, 12) * rand(0.8, 1.2);
+const vfrTime = level => byLevel(level, 40, 20);
+// Chica's Magic Rainbow: seconds between visits, her speed chasing the mouse (pixels a second), how long
+// she chases before giving up, and how close counts as caught (pixels).
+const cmrWait = level => byLevel(level, 45, 18) * rand(0.8, 1.2);
+const cmrSpeed = level => byLevel(level, 130, 230);
+const CMR_STAY = 10;
+const CMR_CATCH = 18;
+// Mal-hare: how long the camera picture takes to come through (seconds of static).
+const mhrDelay = level => byLevel(level, 0.5, 1.3);
+
+// ---------- the secret route's hidden friends (threats3.js) ----------
+// The White Rabbit: the timer's start and cap (the owner: "30-50 seconds depending on ai level"), and
+// how much one token adds (the owner: 5 seconds).
+const wrbCap = level => byLevel(level, 50, 30);
+const WRB_ADD = 5;
+const WRB_COST = 1;           // tokens per deposit
+// Nightmarionette: seconds on his camera before he moves up a stage, how many stages before he gets you
+// (the owner: 5), and seconds between him moving to another camera.
+const nmrHold = level => byLevel(level, 3, 1.6);
+const NMR_STAGES = 5;
+const NMR_MOVE = 25;
+// Old Man Consequences: seconds between fishing games, how long you have, how many fish to catch, and how
+// long everything stays switched off if you don't.
+const omcWait = level => byLevel(level, 45, 22) * rand(0.8, 1.2);
+const OMC_TIME = 12;
+const OMC_FISH = 3;
+const OMC_LOCK = 8;
+// Their level on a night of the run: like a salvaged animatronic's (SALVAGE_LEVEL + SALVAGE_RISE a night).
+
+// ---------- Night 6: the Angel (threats3.js) ----------
+// The timeline meter fills by itself (TL_RATE % a second: about 4 minutes from empty) and a little more
+// each time you fend something off (TL_FEND). A timeline crack you don't seal takes TL_CRACK off.
+const TL_RATE = 100 / 240;
+const TL_FEND = 2;
+const TL_CRACK = 15;
+// The Angel: seconds between her attacks (shorter as the meter fills), and how long you get against each.
+const angWait = progress => byLevel(Math.round(1 + 19 * progress), 14, 7) * rand(0.8, 1.2);
+const ANG_CHARGE = 3.5;       // double door charge: shut BOTH doors before this runs out
+const ANG_SWOOP = 2.5;        // office swoop: get the mask on within this...
+const ANG_SWOOP_HOLD = 1.5;   // ...and keep it on this long
+const ANG_GLARE = 4;          // doorway glare: this long to light her up...
+const ANG_GLARE_LIGHT = 1.4;  // ...for this long in all
+const ANG_HALO = 3;           // halo throw: seconds before it reaches the middle
+const ANG_CRACK = 8;          // timeline crack: seconds to shock the cracked camera
 
 // ---------- the run's nights (salvage.js) ----------
 // Levels on the run's nights: the band at that story night's own levels, and everyone you've

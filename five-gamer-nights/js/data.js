@@ -265,6 +265,66 @@ const SECURITY = {
   desc: 'It\'s been breached: every so often it switches the camera you\'re watching to the one next door. Annoying, never deadly.',
 };
 
+// Flipside (2026-12-15): the owner's 7th location, a glitched world you go deeper into. Its rules are in
+// threats3.js. Prices are Claude's (the owner: "you pick them").
+const RWQ = {
+  id: 'rwq', name: 'RWQFSFASXC', where: 'THE WHOLE SCREEN', price: 14,   // Claude's price
+  desc: 'Every so often the screen goes dark for a while: use the flashlight to see. He never gets you himself, but everyone else might.',
+};
+const TOY_FOXY = {
+  id: 'tfx', name: 'Toy Foxy', where: 'A HALL, THEN YOUR OFFICE', price: 12,   // Claude's price
+  desc: 'Turns up on a camera next to your office (a ! shows on its map button). Shock her: she runs to another camera. Shock her there, and once more, and she leaves. Too slow and she comes in.',
+  how: 'pounced on you',
+};
+const WATERMELON_CHICA = {
+  id: 'wmc', name: 'Watermelon Chica', where: 'EITHER DOOR', price: 10,   // Claude's price
+  desc: 'Stands in a doorway and blocks the door: every time you shut it, it bounces back up. Shut it 3 times and she gives up. Too slow and she gets you.',
+};
+const VIRTUA_FREDDY = {
+  id: 'vfr', name: 'Virtua Freddy', where: 'ANY CAMERA', price: 16,   // Claude's price
+  desc: 'Every so often something on one of the cameras looks off. Find it and click it to make it disappear. Leave it long enough and he gets you.',
+  how: 'glitched out of the cameras',
+};
+const MAGIC_RAINBOW = {
+  id: 'cmr', name: 'Chica\'s Magic Rainbow', where: 'ANYWHERE', price: 11,   // Claude's price
+  desc: 'Sometimes appears (on the cameras or in the office) and chases your mouse, a little slower than you can move it. If she catches it, she gets you. Keep away until she gives up.',
+  how: 'caught your cursor',
+};
+const MALHARE = {
+  id: 'mhr', name: 'Mal-hare', where: 'THE CAMERAS', price: 9,   // Claude's price
+  desc: 'Slows the cameras down: every time you raise the monitor or switch camera, the picture takes a moment to come through. Never deadly.',
+};
+
+// The secret route's four hidden friends (2026-12-15, the owner's design, see "The secret route" in
+// CLAUDE.md). They're NOT in SETUP: they never show up on the custom night or in challenges, only on a
+// run where you found them (salvage.js). Their rules are in threats3.js.
+const WHITE_RABBIT = {
+  id: 'wrb', name: 'The White Rabbit', where: 'YOUR CLOCK',
+  desc: 'A keeper of time. A timer runs on your screen: when it reaches 0, he gets you. Click it to put a token in: +5 seconds.',
+  how: 'ran out of time for you',
+};
+const NIGHTMARIONETTE = {
+  id: 'nmr', name: 'Nightmarionette', where: 'ONE CAMERA',
+  desc: 'Hides on one of the cameras. Stay on his camera a few seconds and he comes a stage closer; leave it in time and nothing happens. Five stages and he gets you.',
+  how: 'pulled your strings',
+};
+const SCRAP_TRAP = {
+  id: 'sct', name: 'Scrap Trap', where: 'THE VENTS',
+  desc: 'Crawls through the vents toward you. The mask and lures do nothing: only the heater drives him back.',
+  how: 'climbed out of your vent',
+};
+const OLD_MAN = {
+  id: 'omc', name: 'Old Man Consequences', where: 'OVER YOUR SCREEN',
+  desc: 'Every so often his fishing game pops up: catch the fish in time, or everything you have switches off for a while.',
+};
+const SECRETS = [WHITE_RABBIT, NIGHTMARIONETTE, SCRAP_TRAP, OLD_MAN];
+// The Angel: only on Night 6, at the end of a secret route.
+const ANGEL = {
+  id: 'ang', name: 'The Angel', where: 'EVERYWHERE',
+  desc: 'Keeps time the way it is. Fill the timeline meter to make a new one without Freddy\'s, while she attacks you in every way she can.',
+  how: 'kept time the way it is',
+};
+
 // Everything with a level, in the order of the saved `levels` list.
 // NEW CHARACTERS GO AT THE END, so levels saved by older versions still line up.
 const SETUP = [FREDDY, BONNIE, CHICA, FOXY, PUPPET,
@@ -273,11 +333,12 @@ const SETUP = [FREDDY, BONNIE, CHICA, FOXY, PUPPET,
   WITHERED_FREDDY, WITHERED_BONNIE, WITHERED_CHICA, WITHERED_FOXY, ENDO, GOLDEN_FREDDY,
   SPRINGTRAP, SHADOW_FREDDY, PHANTOM_CHICA, JJ, PHANTOM_FOXY, NEDD_BEAR,
   CANDY, CINDY, BLANK, THE_RAT, CHESTER, PENGUIN,
-  GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY];
+  GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY,
+  RWQ, TOY_FOXY, WATERMELON_CHICA, VIRTUA_FREDDY, MAGIC_RAINBOW, MALHARE];
 // The band: the five who are there every night (the story nights only ever use them).
 const BAND = [FREDDY, BONNIE, CHICA, FOXY, PUPPET];
 // Look a character up by its id: byId.tfr is TOY_FREDDY.
-const byId = Object.fromEntries(SETUP.map(c => [c.id, c]));
+const byId = Object.fromEntries([...SETUP, ...SECRETS, ANGEL].map(c => [c.id, c]));
 
 // The salvage locations (on request, 2026-12-02; three more on 2026-12-14). A run visits RUN_LOCATIONS of
 // them, picked at random, one before each of Nights 2 to 5 (salvage.js). Each is also a group on the title
@@ -289,6 +350,8 @@ const LOCATIONS = [
   { id: 'frights', name: 'Fazbear\'s Fright', members: [SPRINGTRAP, SHADOW_FREDDY, PHANTOM_CHICA, JJ, PHANTOM_FOXY, NEDD_BEAR] },
   { id: 'candys', name: 'Candy\'s Burgers and Fries', members: [CANDY, CINDY, BLANK, THE_RAT, CHESTER, PENGUIN] },
   { id: 'plex', name: 'Mega Pizzaplex', members: [GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY] },
+  // Flipside (2026-12-15): never a run's first location, and always the last on a secret route (salvage.js).
+  { id: 'flip', name: 'Flipside', members: [RWQ, TOY_FOXY, WATERMELON_CHICA, VIRTUA_FREDDY, MAGIC_RAINBOW, MALHARE] },
 ];
 // How many locations one run visits: one before each of Nights 2, 3, 4 and 5 (on request, 2026-12-14:
 // "4 random, before Nights 2-5"). With six locations, every run is a different mix.
@@ -336,6 +399,18 @@ const SALVAGE_TEXT = {
   rxy: 'A grey glam wolf with silver hair, a keytar and a trophy that says FASTEST. She hates it when you\'re looking.',
   snm: 'A daycare robot with a sun for a face. Lights off, and its face turns into a moon.',
   sec: 'A robot with a camera for a head, a red body and wires where its hands should be. It keeps changing the channel.',
+  // Flipside (2026-12-15)
+  rwq: 'A shape made of scrambled letters. The lights dim a little every time you look at it.',
+  tfx: 'A shiny white and pink fox, crouched like she\'s about to pounce. Her tail is still wagging.',
+  wmc: 'Chica, but her head is a watermelon with seeds for teeth. She\'s leaning on the door frame like she owns it.',
+  vfr: 'A Freddy made of flat, old 3D shapes, flickering at the edges. Something about him looks off.',
+  cmr: 'A tiny rainbow Chica with sparkles in her eyes. Her eyes follow your hand, wherever it goes.',
+  mhr: 'A tall, grinning rabbit mask on a crooked body. Your camera footage of her is always a little late.',
+  // The secret route's hidden friends (salvage.js): found, not salvaged.
+  wrb: 'A white rabbit in a waistcoat, holding a pocket watch. It\'s ticking. Loudly.',
+  nmr: 'A tall, thin nightmare of a puppet, all claws and stripes. It\'s been waiting behind that door a long time.',
+  sct: 'A heap of scrap shaped like a rabbit, wires for whiskers. It squeezed into the dark on purpose.',
+  omc: 'An old man in a little boat, fishing at the bottom of everything. "Took you long enough."',
 };
 
 // The groups the characters belong to, shown as a heading over their faces on the title and over
@@ -414,23 +489,25 @@ const PRESETS = [
   { name: 'Superstar daycare', v: 1, levels: everyone(12, LOCATIONS[5].members) },
   { name: 'Phantom zone', v: 1, levels: lv({ sfr: 15, pch: 15, jj: 15, pfx: 15, gfr: 15 }) },
   { name: 'Don\'t look away', v: 1, levels: lv({ chs: 15, rxy: 15, end: 15, pen: 15 }) },
+  { name: 'Flip side', v: 1, levels: everyone(12, LOCATIONS[6].members) },   // Flipside (2026-12-15)
   { name: '5/20', v: 1, levels: everyone(20, BAND) },
   // Steps between 5/20 (100 points) and Everyone at 10 (410), added on request 2026-12-15 ("decrease the
   // gap", "mainly from 5/20 to everyone at 10"), about 50 points apart.
   { name: 'Old friends', v: 1, levels: everyone(14, [...BAND, ...LOCATIONS[0].members]) },                       // 154
-  { name: 'Everyone at 5', v: 2, levels: everyone(5) },                                                          // 205
+  { name: 'Everyone at 5', v: 3, levels: everyone(5) },                                                          // 205
   { name: 'Old and new', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[2].members]) }, // 255
   { name: 'After hours', v: 2, levels: everyone(17, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members]) }, // 306
   { name: 'The first week', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[1].members, ...LOCATIONS[2].members]) }, // 345
   // The Everyone ones and All 20 now include the 18 new animatronics too, so they got harder: v3 / v2.
   // Every challenge with the Rat went up one more version when he was reworked into a vent crawler
   // (2026-12-15): Burger time, Everyone at 5, After hours, Everyone at 10, New crowd, Everyone at 15,
-  // Last call and All 20.
-  { name: 'Everyone at 10', v: 4, levels: everyone(10) },
-  { name: 'New crowd', v: 2, levels: higher(everyone(10), everyone(15, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members])) }, // 500
-  { name: 'Everyone at 15', v: 4, levels: everyone(15) },
-  { name: 'Last call', v: 2, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
-  { name: 'All 20', v: 3, levels: everyone(20) },
+  // Last call and All 20. Then once more when Flipside added six characters (2026-12-15): Everyone at
+  // 5, 10 and 15, New crowd, Last call and All 20.
+  { name: 'Everyone at 10', v: 5, levels: everyone(10) },
+  { name: 'New crowd', v: 3, levels: higher(everyone(10), everyone(15, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members])) }, // 500
+  { name: 'Everyone at 15', v: 5, levels: everyone(15) },
+  { name: 'Last call', v: 3, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
+  { name: 'All 20', v: 4, levels: everyone(20) },
 ];
 
 // One line of flavour text per challenge, shown under the list when it's picked.
@@ -450,7 +527,7 @@ const FLAVOR = {
   'Don\'t look away': 'Watch them, or they move. Watch too long, and the Penguin minds.',
   '5/20': 'The band, at their worst. GG.',
   'Old friends': 'The band and the toys, catching up after hours.',
-  'Everyone at 5': 'All forty-one of them, barely awake. Barely.',
+  'Everyone at 5': 'All forty-seven of them, barely awake. Barely.',
   'Old and new': 'The originals, the shiny new models and the worn-out old ones, all on one shift.',
   'After hours': 'The Fright, Candy\'s and the Pizzaplex, all at once and all wide awake.',
   'The first week': 'Everyone from the first three locations, plus the band. Remember them?',
@@ -458,7 +535,8 @@ const FLAVOR = {
   'Last call': 'Everyone at 17, and the band at full volume.',
   'Everyone at 10': 'Every single one of them, half awake.',
   'Everyone at 15': 'Nobody is taking it easy now.',
-  'All 20': 'All forty-one. Good luck.',
+  'All 20': 'All forty-seven. Good luck.',
+  'Flip side': 'Nothing on this side is quite right. Least of all them.',
 };
 
 // ---------- SP characters (custom night only) ----------

@@ -511,6 +511,15 @@ const sfx = (() => {
     stomp(side, step = 1) { const pan = panOf(side) * (0.5 + step * 0.15); tone(60, 0.3, { type: 'sine', vol: 0.25 + step * 0.1, pan }); noise(0.15, { vol: 0.2 + step * 0.08, freq: 400, pan }); },
     // Washing Blank: a quick scrub.
     scrub() { noise(0.15, { vol: 0.08, freq: 3000, type: 'highpass' }); },
+    // ----- the 2026-12-15 update (threats3.js) -----
+    // A digital glitch: a burst of chopped-up noise (RWQFSFASXC, Virtua Freddy, a timeline crack).
+    glitch() { for (const d of [0, 0.07, 0.15]) { noise(0.05, { vol: 0.25, freq: 2000 + Math.random() * 3000, type: 'bandpass', delay: d }); tone(80 + Math.random() * 400, 0.05, { type: 'square', vol: 0.08, delay: d }); } },
+    // Chica's Magic Rainbow: a rising twinkle.
+    sparkle() { [880, 1175, 1568, 2093].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.07, delay: i * 0.06 })); },
+    // Old Man Consequences' fishing: a splash.
+    splash() { noise(0.35, { vol: 0.3, freq: 1200 }); tone(300, 0.2, { type: 'sine', vol: 0.08, slide: -180 }); },
+    // The Angel: a high, cold chord before each attack.
+    angel() { [523, 659, 784, 1047].forEach(f => tone(f, 0.9, { type: 'sine', vol: 0.05 })); noise(0.6, { vol: 0.08, freq: 6000, type: 'highpass' }); },
     // The Rat: a sharp squeak.
     squeak() { tone(2400, 0.08, { type: 'square', vol: 0.06, slide: 600 }); tone(2600, 0.06, { type: 'square', vol: 0.05, delay: 0.1 }); },
     // Chester: a banjo twang, louder the closer he is (`near` from 0 to 1).

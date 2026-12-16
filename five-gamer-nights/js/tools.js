@@ -42,7 +42,7 @@ function newTools() {
 }
 
 // Is the VENTS tab part of tonight? Only with someone in the vents.
-const ventsOn = () => ['tbo', 'bb', 'wfx', 'wch', 'ned', 'rat'].some(id => G[id] && G[id].level > 0);
+const ventsOn = () => ['tbo', 'bb', 'wfx', 'wch', 'ned', 'rat', 'sct'].some(id => G[id] && G[id].level > 0);
 // Is the fan jammed by Withered Chica stuck in a vent?
 const fanJammed = () => G.wch && G.wch.level > 0 && G.wch.stuck >= 0;
 
@@ -73,6 +73,8 @@ function earn(kind = 'fend') {
   const base = kind === 'coin' ? COIN_VALUE : FEND_VALUE;
   const up = kind === 'coin' ? hasUpgrade('collector') : hasUpgrade('bearchange');
   G.tokens += base * (up ? UPGRADE_MUL : 1);
+  // Night 6 (threats3.js): every animatronic you fend off fills the timeline meter a little more.
+  if (G.night6 && kind === 'fend') G.tl = Math.min(100, G.tl + TL_FEND);
   dirty = true;
 }
 // Click on a camera's coin (from clickFeed below).
@@ -242,6 +244,7 @@ function clickFeed(r, c) {
   if (!ready() || !G.cam) return;
   if (G.tab === 'vents') { const room = ventAt(r, c); if (room >= 0) clickVent(room); return; }
   if (G.tab !== 'cams' || performance.now() < G.staticUntil) return;
+  if (clickFeed3(r, c)) return;   // Virtua Freddy's glitch (threats3.js)
   if (G.camRoom === 'arcade' && clickArcade(r, c)) return;   // arcade.js
   const coin = G.coin;
   if (coin && coin.room === G.camRoom) {
