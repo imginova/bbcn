@@ -143,7 +143,7 @@ function beartrap(c, dark) {
 function setTab(tab) {
   if (!ready()) return;
   if (tab === 'vents' && !ventsOn()) { sfx.deny(); return; }
-  if (!G.cam) { if (!powered() || G.mask || locked('cam')) { sfx.deny(); return; } G.cam = true; }
+  if (!G.cam) { if (!powered() || G.mask || G.back || locked('cam')) { sfx.deny(); return; } G.cam = true; }   // not turned around (G.back)
   G.tab = tab;
   sfx.cam();
   dirty = true;

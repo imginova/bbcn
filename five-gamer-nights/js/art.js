@@ -907,3 +907,29 @@ const SCREEN_SPOT = [8, 14];       // the monitor's screen: 9 characters wide
 
 // The office for this moment, as a grid (without visitors: render.js adds those).
 const officeGrid = () => grid(OFFICE_ART, 36);
+
+// The BACK of the office (turn around: G.back in game.js; added 2026-12-15 on request, "add turning
+// around like fb3 and draft night"). Same size as the front: a boarded-up window on the left, a cork
+// board of kids' drawings on the right, a low shelf on each side, and a gap in the middle where Blank
+// stands (BLK_SPOT; render.js draws him and his scribbles). For now he's the only one back here; more
+// are coming in a later update, so leave room.
+const BACK_ART = art(String.raw`
+____________________________________
+ .------.                 .--------.
+ |######|                 | ~~  *  |
+ |=|  |=|                 |  <3  @ |
+ |######|                 | THANKS |
+ '------'                 '--------'
+
+
+
+
+ ________                 ________
+|________|               |________|
+ ||    ||                 ||    ||
+ ||    ||                 ||    ||
+. . . . . . . . . . . . . . . . . .
+ . . . . . . . . . . . . . . . . . .`);
+const BLK_SPOT = [3, 8];           // Blank's top-left corner at the back (SPRITES.blk.body, 16 wide counting its indent, 11 tall)
+const CRAYON_SPOT = [10, 25];      // his box of crayons, on the right-hand shelf
+const backGrid = () => grid(BACK_ART, 36);

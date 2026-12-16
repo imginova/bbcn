@@ -60,7 +60,7 @@ function newThreats2() {
     // Candy's Burgers and Fries
     cdy: { level: L(CANDY), timer: cdyWait(L(CANDY)) },
     cnd: { level: L(CINDY), timer: cndWait(L(CINDY)), side: null, step: 0, stepT: 0, deadline: 0 },
-    blk: { level: L(BLANK), ink: 0, scrubT: 0 },
+    blk: { level: L(BLANK), ink: 0, marks: [], scrubT: 0 },   // his scribbles: see updateBlank
     chs: { level: L(CHESTER), step: 0, timer: CHS_INTERVAL * rand(0.7, 1.3), deadline: 0 },
     pen: { level: L(PENGUIN), use: { L: 0, R: 0, cam: 0, flash: 0, fan: 0, mask: 0 }, warned: {} },
     // The Mega Pizzaplex
@@ -274,21 +274,52 @@ function updateCindy(dt) {
 
 // ---------- Blank ----------
 // The owner: "will slowly color on himself and you have to wash him off, if he scribbles on himself too
-// much you die". He stands in the dining area (CAM 2). G.blk.ink goes from 0 to 100; hold Wash (or W) on
-// CAM 2 to clean him (washHeld is set by input.js).
-let washHeld = false;
-const washing = () => washHeld && onCam('dining') && G.tab === 'cams' && G.blk.level > 0;
+// much you die". Since the turn-around (2026-12-15, on request "the only one there right now should be
+// blank, blank should also have a mini to wash him off") he stands BEHIND you, at the back of the office,
+// not on CAM 2. He draws one scribble at a time (G.blk.marks: { r, c, ink }, a row and column on his
+// drawing, and how much of it there is, up to BLK_MARK). Turn around and rub each one off with the
+// mouse held down (rubBlank, called by input.js). G.blk.ink is all of them added up; 100 = he gets you.
+// BLK_SPOTS: every place a 3-wide scribble fits on him (three cells of his drawing in a row, none blank).
+const BLK_SPOTS = SPRITES.blk.body.flatMap((line, r) => Array.from(line).map((ch, c) => [r, c])
+  .filter(([, c]) => line.slice(c, c + 3).length === 3 && !line.slice(c, c + 3).includes(' ')));
+// Is that spot free? Two scribbles on the same row may not overlap.
+const blkFree = (r, c) => !G.blk.marks.some(m => m.r === r && Math.abs(m.c - c) < 4);
 function updateBlank(dt) {
   const B = G.blk;
   if (B.level === 0) return;
-  if (washing()) {
-    B.ink = Math.max(0, B.ink - BLK_WASH * dt);
-    B.scrubT -= dt;
-    if (B.scrubT <= 0) { sfx.scrub(); B.scrubT = 0.35; }
-  } else {
-    B.ink += blkInk(B.level) * dt;
-    if (B.ink >= 100) { lose(BLANK); return; }
+  // He keeps drawing his newest scribble until it's finished, then starts another somewhere else.
+  let m = B.marks.find(x => x.drawing);
+  if (!m) {
+    const spots = BLK_SPOTS.filter(([r, c]) => blkFree(r, c));
+    const [r, c] = spots.length ? pick(spots) : pick(BLK_SPOTS);
+    m = { r, c, ink: 0, drawing: true, crayon: Math.floor(Math.random() * 4) };
+    B.marks.push(m);
   }
+  m.ink += blkInk(B.level) * dt;
+  if (m.ink >= BLK_MARK) { m.ink = BLK_MARK; m.drawing = false; }
+  B.ink = B.marks.reduce((sum, x) => sum + x.ink, 0);
+  if (B.ink >= 100 - 1e-9) { lose(BLANK); return; }
+  B.scrubT -= dt;
+  dirty = true;
+}
+// The pointer, held down, moved `moved` characters and is now at row r, column c of the back of the
+// office. Every scribble it's over loses BLK_RUB for each character moved; a scribble rubbed down to
+// nothing is gone (and if it was the one he was drawing, he starts a new one).
+function rubBlank(r, c, moved) {
+  const B = G.blk;
+  if (!ready() || !G.back || B.level === 0 || G.powerOut) return;
+  const [r0, c0] = BLK_SPOT;
+  let hit = false;
+  for (const m of B.marks) {
+    // "Over it" is a little generous: the row above or below, or a column either side, still counts.
+    if (Math.abs(r - (r0 + m.r)) > 1 || c < c0 + m.c - 1.5 || c > c0 + m.c + 3.5) continue;
+    m.ink -= BLK_RUB * Math.min(moved, 3);   // at most 3 per move, so a jump across the screen isn't a scrub
+    hit = true;
+  }
+  if (!hit) return;
+  B.marks = B.marks.filter(m => m.ink > 0);
+  B.ink = B.marks.reduce((sum, x) => sum + x.ink, 0);
+  if (B.scrubT <= 0) { sfx.scrub(); B.scrubT = 0.35; }
   dirty = true;
 }
 
@@ -334,7 +365,7 @@ const maskNeeded = () => G.fre.inside || G.wbo.inside || G.gfr.inside || G.mty.a
 const lightNeeded = () => foxyLit() || sfrLit() || snmLit() || (G.pfx.phase === 'door' && doorLit(G.pfx.side));
 // Is the monitor doing something you have to keep watching?
 const camNeeded = () => onCam(CHS_ROUTE[G.chs.step]) && G.chs.level > 0 ||
-  (G.rxy.level > 0 && onCam(rxyRoom(G.rxy))) || washing() || (G.camRoom === 'arcade' && G.arc && G.arc.game);
+  (G.rxy.level > 0 && onCam(rxyRoom(G.rxy))) || (G.camRoom === 'arcade' && G.arc && G.arc.game);
 function penExempt(thing) {
   if (thing === 'L' || thing === 'R') return doorBusy(thing);
   if (thing === 'mask') return maskNeeded();
@@ -551,7 +582,7 @@ function sendAway2(id) {
     case 'pfx': S.phase = 'wait'; S.timer = pfxWait(S.level); break;
     case 'cdy': S.timer = cdyWait(S.level); break;
     case 'cnd': S.side = null; S.step = 0; S.timer = cndWait(S.level); break;
-    case 'blk': S.ink = 0; break;
+    case 'blk': S.ink = 0; S.marks = []; break;
     case 'chs': S.step = 0; S.timer = CHS_INTERVAL; break;
     case 'pen': for (const k of Object.keys(S.use)) S.use[k] = 0; break;
     case 'gfd': S.room = null; S.timer = gfdWait(S.level); break;

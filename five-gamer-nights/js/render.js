@@ -75,8 +75,13 @@ function renderGame(now) {
   $('btnCam').setAttribute('aria-pressed', String(G.cam));
   $('btnCam').disabled = off;
   // When the music box runs low, a ♪! warning shows on the Camera button (and on CAM 7's map button).
-  $('stCam').textContent = off ? 'NO POWER' : G.mask ? 'MASK ON' : G.cam ? 'UP' : 'DOWN';
+  $('stCam').textContent = off ? 'NO POWER' : G.mask ? 'MASK ON' : G.back ? 'TURNED' : G.cam ? 'UP' : 'DOWN';
   $('camWarn').hidden = !boxLow() || off;
+  // The Turn button: which way you're facing, and a warning when Blank is getting too scribbled.
+  $('btnTurn').classList.toggle('on', G.back);
+  $('btnTurn').setAttribute('aria-pressed', String(G.back));
+  $('stTurn').textContent = G.back ? 'BACK' : 'FRONT';
+  $('turnWarn').hidden = !(G.blk.level > 0 && G.blk.ink >= BLK_WARN && !G.back);
   $('btnFlash').classList.toggle('on', flashOn());
   $('btnFlash').disabled = off;
   $('stFlash').textContent = off ? 'NO POWER' : flashOn() ? 'ON' : 'HOLD';
@@ -114,6 +119,11 @@ const boxLow = () => G.pup.level > 0 && !G.pup.out && G.pup.wind < BOX_LOW;
 // ---------- the office ----------
 function renderOffice() {
   $('office').classList.toggle('dark', G.powerOut);
+  $('office').classList.toggle('back', G.back);
+  // Turned around, the doorways aren't shown at all (like Draft Night); `visibility: hidden` keeps
+  // their space, so the picture in the middle doesn't jump sideways. The door keys still work.
+  for (const side of ['L', 'R']) $('door' + side).style.visibility = G.back ? 'hidden' : '';
+  if (G.back) { renderBack(); return; }
   for (const side of ['L', 'R']) {
     setHtml($('door' + side), toHtml(doorGrid(side)));
     $('door' + side).classList.toggle('lit', doorLit(side) && !G.doors[side]);   // the doorway glows in the light
@@ -121,6 +131,31 @@ function renderOffice() {
   const g = officeGrid();
   if (!G.powerOut) drawVisitors(g);
   if (!G.powerOut) drawSalvageOffice2(g);   // the second three locations (below)
+  setHtml($('officeArt'), toHtml(g));
+}
+
+// The back of the office (turned around: G.back). Blank stands in the middle, with his box of crayons
+// on the shelf, and each of his scribbles (G.blk.marks, threats2.js) drawn on top of him: up to 3
+// characters long, shorter while he's still drawing it or once you've rubbed some of it off.
+const CRAYONS = ['acc-red', 'acc-blue', 'acc-green', 'acc-violet'];
+function renderBack() {
+  const g = backGrid(), B = G.blk;
+  if (B.level > 0) {
+    const [r0, c0] = BLK_SPOT;
+    sprite(g, r0, c0, SPRITES.blk.body, 'c-blk');
+    write(g, ...CRAYON_SPOT, '[', 'dim');
+    CRAYONS.forEach((cls, k) => write(g, CRAYON_SPOT[0], CRAYON_SPOT[1] + 1 + k * 2, '||', cls));
+    write(g, CRAYON_SPOT[0], CRAYON_SPOT[1] + 9, ']', 'dim');
+    for (const m of B.marks) {
+      const len = Math.max(1, Math.ceil(m.ink / BLK_MARK * 3));
+      write(g, r0 + m.r, c0 + m.c, '~%@'.slice(0, len), CRAYONS[m.crayon] + (m.drawing ? ' blink' : ''));
+    }
+    write(g, 1, 12, `INK ${String(Math.round(B.ink)).padStart(3)}%`, B.ink >= BLK_WARN ? 'c-blk blink' : 'dim');
+    // How to clean him, on the empty wall to the right while he has scribbles on.
+    if (B.marks.length) ['hold the', 'mouse and', 'rub off', 'scribbles'].forEach((t, k) => write(g, 6 + k, 26, t, 'dim'));
+  } else {
+    write(g, 7, 11, '(nobody back here)', 'dim');
+  }
   setHtml($('officeArt'), toHtml(g));
 }
 
@@ -351,17 +386,7 @@ function drawSalvageCams2(g, room) {
   const halls = { whall: 'L', ehall: 'R' };
   const place = (look, cls, col, nudge) => halls[room] ? inHall(g, room, 1, look, cls, nudge) : sprite(g, 3, col, look, cls);
   drawCams3(g, room, place);   // Toy Foxy, Virtua Freddy's glitch, Nightmarionette, a timeline crack (below)
-  // Blank in the dining area, with his scribbles: the more ink, the more of him is scribbled over. Each
-  // cell gets a fixed "dirt" number, so the same cells stay scribbled instead of flickering.
-  const B = G.blk;
-  if (room === 'dining' && B.level > 0) {
-    const look = SPRITES.blk.cam, [r0, c0] = [4, 1];
-    sprite(g, r0, c0, look, 'c-blk');
-    look.forEach((text, r) => Array.from(text).forEach((ch, c) => {
-      if (ch !== ' ' && ((r * 37 + c * 61) % 100) < B.ink) g[r0 + r][c0 + c] = { ch: '~%@&'[(r + c) % 4], cls: ['acc-red', 'acc-blue', 'acc-green', 'acc-violet'][(r * 3 + c) % 4] };
-    }));
-    write(g, 15, 2, `INK ${Math.round(B.ink)}%`, B.ink >= BLK_WARN ? 'c-blk blink' : 'dim');
-  }
+  // (Blank used to stand here in the dining area; since the turn-around he's behind you: renderBack.)
   // Glamrock Freddy, charging in the room he picked.
   const F = G.gfd;
   if (F.room === room) { onCamAt(g, room, 2, 34, SPRITES.gfd.cam, 'c-gfd'); write(g, 14, 36, 'CHARGING...', 'c-gfd blink'); }
@@ -442,9 +467,7 @@ function renderFeed(now) {
   $('wind').hidden = !onBox;
   $('shockRow').hidden = !['mng', 'bab', 'spr', 'gfd'].some(id => G[id].level > 0);
   $('btnShock').disabled = !powered() || G.shockCd > 0;
-  // Blank's Wash (on CAM 2) and Glamrock Chica's Pizza (threats2.js).
-  $('washRow').hidden = !(room === 'dining' && G.blk.level > 0);
-  $('btnWash').classList.toggle('on', washing());
+  // Glamrock Chica's Pizza (threats2.js).
   $('pizzaRow').hidden = !(G.gch.level > 0);
   $('btnPizza').disabled = G.pizzaCd > 0;
   if (onBox) {
@@ -453,13 +476,12 @@ function renderFeed(now) {
     $('windBar').classList.toggle('low', w < BOX_LOW);
   }
   // The map: highlight the camera you're on, and show ♪! on CAM 7 when the music box is low.
-  // Also a ! on CAM 2 when Blank is getting too scribbled (threats2.js).
+  // Also a ! where Toy Foxy is, or where the Angel cracked the timeline (threats3.js).
   for (const b of document.querySelectorAll('#map button')) {
     b.setAttribute('aria-current', String(b.dataset.room === room));
     const here = b.dataset.room;
     const box = here === 'prize' && boxLow();
-    const alert = (here === 'dining' && G.blk.level > 0 && G.blk.ink >= BLK_WARN)
-      || G.tfx.room === here || (G.ang.attack && G.ang.attack.type === 'crack' && G.ang.attack.room === here);   // threats3.js
+    const alert = G.tfx.room === here || (G.ang.attack && G.ang.attack.type === 'crack' && G.ang.attack.room === here);   // threats3.js
     const warn = b.querySelector('.mw');
     warn.textContent = (box ? ' ♪!' : '') + (alert ? ' !' : '');
     warn.className = 'mw' + (box || alert ? ' warn' : '');
