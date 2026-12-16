@@ -135,18 +135,23 @@ function updateCrawlers(dt) {
       if (G.over) return;
       continue;
     }
-    const heated = G.heater && !VENT_CRAWLERS[id].noHeat;
-    V.timer -= dt * (heated ? HEATER_PUSH : 1);   // the heater speeds up being pushed back (config.js)
+    // With the heater on they crawl a room BACK every HEATER_PUSH seconds (further from your vent, if they
+    // can), whatever their level, and don't come forward at all; back at the start they just stay put. Their
+    // own countdown waits until the heater goes off. (Not the Rat: `noHeat`.)
+    if (G.heater && !VENT_CRAWLERS[id].noHeat) {
+      V.pushT = (V.pushT || 0) + dt;
+      if (V.pushT < HEATER_PUSH) continue;
+      V.pushT -= HEATER_PUSH;
+      const back = ventNeighbours(V.room).filter(n => ventSteps(n, VENT_END) > ventSteps(V.room, VENT_END));
+      if (back.length) { V.room = pick(back); sfx.ventMove(0.2); dirty = true; }
+      continue;
+    }
+    V.pushT = 0;
+    V.timer -= dt;
     if (V.timer > 0) continue;
     V.timer = crawlWait(id);
-    if (!heated && Math.random() >= moveChance(V.level)) continue;
-    if (heated) {
-      // With the heater on they crawl a room BACK instead (further from your vent, if they can), even from
-      // the room right by your vent. Back at the start they just stay put. (Not the Rat: `noHeat`.)
-      const back = ventNeighbours(V.room).filter(n => ventSteps(n, VENT_END) > ventSteps(V.room, VENT_END));
-      if (back.length) V.room = pick(back);
-      sfx.ventMove(0.2);
-    } else if (V.room === VENT_END) {
+    if (Math.random() >= moveChance(V.level)) continue;
+    if (V.room === VENT_END) {
       // Out of the vent and into your office. The mask does nothing against Nedd Bear (`noMask`).
       if (VENT_CRAWLERS[id].noMask) { lose(byId[id]); return; }
       V.out = true;
