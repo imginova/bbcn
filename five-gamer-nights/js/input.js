@@ -364,8 +364,8 @@ document.addEventListener('keydown', e => {
     if (G.paused) return;
     // Playing one of Toy Freddy's games (arcade.js): the arrows, Enter and Backspace go to the game.
     if (arcadeKey(k)) { e.preventDefault(); return; }
-    // Old Man Consequences' fishing game: Enter reels (threats3.js).
-    if (k === 'Enter' && reelFish()) { e.preventDefault(); return; }
+    // Old Man Consequences' fishing game: the Catch fish key (Enter unless changed) reels (threats3.js).
+    if (act === 'reel' && reelFish()) { e.preventDefault(); return; }
     // Lolbit's box is up: L and O are for typing LOL (threats.js).
     if ((k === 'l' || k === 'o') && G.lol.up) { if (!e.repeat) typeLol(k); return; }
     if (act) e.preventDefault();   // a key with a job here does only that (Space doesn't scroll the page)

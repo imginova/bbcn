@@ -35,6 +35,10 @@ const KEY_ACTIONS = [
   { id: 'tabVents', name: 'VENTS tab', group: 'night', keys: ['v'] },
   { id: 'tabShop', name: 'SHOP tab', group: 'night', keys: ['b'] },
   { id: 'pause', name: 'Pause (Esc works too)', group: 'night', keys: ['p'] },
+  // Old Man Consequences' fishing game (threats3.js). Added on request (2026-12-16, "add catch fish to the
+  // keybinds"). Its default is Enter, the one locked key an action starts with: you can move it to another
+  // key, but nothing else can be given Enter.
+  { id: 'reel', name: 'Catch fish (Old Man)', group: 'night', keys: ['Enter'] },
   { id: 'fwd', name: 'Walk forward', group: 'walk', keys: ['w', 'ArrowUp'] },
   { id: 'back', name: 'Walk back', group: 'walk', keys: ['s', 'ArrowDown'] },
   { id: 'left', name: 'Turn left', group: 'walk', keys: ['a', 'ArrowLeft'] },
@@ -106,7 +110,8 @@ function bindKey(id, k) {
     if (b === a || !keysClash(a, b) || !keyMap[b.id].includes(k)) continue;
     keyMap[b.id] = keyMap[b.id].filter(x => x !== k);
     const taken = KEY_ACTIONS.some(c => c !== b && keysClash(b, c) && keyMap[c.id].includes(old));
-    if (!keyMap[b.id].length && old && !taken) keyMap[b.id] = [old];
+    // (A locked key, like Catch fish's Enter, is never handed on to another action.)
+    if (!keyMap[b.id].length && old && !taken && !KEY_LOCKED.includes(old)) keyMap[b.id] = [old];
     note = ` ${b.name} is now ${keysText(b.id) || 'without a key: pick one'}.`;
   }
   saveKeys();
