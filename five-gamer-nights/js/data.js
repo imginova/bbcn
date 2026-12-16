@@ -414,17 +414,17 @@ const SALVAGE_TEXT = {
   snm: 'A daycare robot with a sun for a face. Lights off, and its face turns into a moon.',
   sec: 'A robot with a camera for a head, a red body and wires where its hands should be. It keeps changing the channel.',
   // Flipside (2026-12-15)
-  rwq: 'A shape made of scrambled letters. The lights dim a little every time you look at it.',
-  tfx: 'A shiny white and pink fox, crouched like she\'s about to pounce. Her tail is still wagging.',
-  wmc: 'Chica, but her head is a watermelon with seeds for teeth. She\'s leaning on the door frame like she owns it.',
-  vfr: 'A Freddy made of flat, old 3D shapes, flickering at the edges. Something about him looks off.',
-  cmr: 'A tiny rainbow Chica with sparkles in her eyes. Her eyes follow your hand, wherever it goes.',
-  mhr: 'A tall, grinning rabbit mask on a crooked body. Your camera footage of her is always a little late.',
+  rwq: 'The shadow of a toy rabbit, pitch black except for two white eyes and a white grin. It flickers when you look at it.',
+  tfx: 'A shiny white fox with a pink muzzle, pink lipstick and a pink bow tie, all in one piece. For now.',
+  wmc: 'Chica, but green and striped like a watermelon rind from her leafy head to her pink feet. She\'s leaning on the door frame like she owns it.',
+  vfr: 'A see-through green hologram of a little Freddy in a top hat, flickering at the edges. Something about him looks off.',
+  cmr: 'A smiling rainbow resting on two little clouds, with rosy cheeks and buck teeth. Its eyes follow your hand, wherever it goes.',
+  mhr: 'A slim golden rabbit in a purple vest and bow tie, grinning with his buck teeth. Your camera footage of him is always a little late.',
   // The secret route's hidden friends (salvage.js): found, not salvaged.
-  wrb: 'A white rabbit in a waistcoat, holding a pocket watch. It\'s ticking. Loudly.',
+  wrb: 'A little white rabbit with hollow black eyes. Somewhere close by, something is ticking. Loudly.',
   nmr: 'A tall, thin nightmare of a puppet, all claws and stripes. It\'s been waiting behind that door a long time.',
-  sct: 'A heap of scrap shaped like a rabbit, wires for whiskers. It squeezed into the dark on purpose.',
-  omc: 'An old man in a little boat, fishing at the bottom of everything. "Took you long enough."',
+  sct: 'A rotten rabbit in a boxy new mask, one arm ending at the elbow and a wire where an ear was. It squeezed into the dark on purpose.',
+  omc: 'A red, crocodile-like old man on the shore of a black lake, holding a fishing rod far bigger than he is. "Took you long enough."',
 };
 
 // The groups the characters belong to, shown as a heading over their faces on the title and over

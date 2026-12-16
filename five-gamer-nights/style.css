@@ -71,18 +71,18 @@
   --c-snm: #ffd23a;   /* Sun & Moon: sunny yellow */
   --c-sec: #b8bcc4;   /* Security: a grey camera robot (its body is red) */
   /* Flipside (2026-12-15) */
-  --c-rwq: #6d5a8c;   /* RWQFSFASXC: a glitched shadow, dark purple-grey */
+  --c-rwq: #6d5a8c;   /* RWQFSFASXC: a shadow with a faint purple edge */
   --c-tfx: #f3eef4;   /* Toy Foxy: shiny white (pink bits) */
-  --c-wmc: #e2525e;   /* Watermelon Chica: watermelon red */
-  --c-vfr: #c98a4b;   /* Virtua Freddy: Freddy brown */
+  --c-wmc: #8fd35e;   /* Watermelon Chica: light melon-rind green (dark green stripes) */
+  --c-vfr: #5cf2a4;   /* Virtua Freddy: a green hologram */
   --c-cmr: #ffe066;   /* Chica's Magic Rainbow: a sunny face (the arch is in rainbow colors) */
-  --c-mhr: #b08cd8;   /* Mal-hare: lavender */
+  --c-mhr: #e2b94d;   /* Mal-hare: golden yellow (Glitchtrap) */
   /* The secret friends and the Angel */
   --c-wrb: #f4f1ea;   /* the White Rabbit: white */
   --c-nmr: #8a7fa6;   /* Nightmarionette: shadowy grey-purple (white mask) */
   --c-sct: #8c8a52;   /* Scrap Trap: burnt olive */
   --c-omc: #d9433b;   /* Old Man Consequences: red */
-  --c-ang: #fff7d6;   /* the Angel: pale gold-white */
+  --c-ang: #5f5a70;   /* the Angel: a black figure (dark grey, so it shows on the dark screen); white wings */
   --gold: #ffd84a;    /* the ✓ on a beaten challenge */
   --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -353,7 +353,7 @@ button:disabled { opacity: .35; cursor: not-allowed; }
   mask-image: radial-gradient(circle at var(--bx) var(--by), transparent 0 70px, #000 95px); }
 /* Chica's Magic Rainbow chasing the pointer, and the Angel's halo (both placed by render3). */
 .rainbow { position: absolute; z-index: 6; margin: 0; transform: translate(-50%, -50%); pointer-events: none; font-size: 15px; }
-.halo { position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 2px 6px; border-color: var(--c-ang); }
+.halo { position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 2px 6px; border-color: #ffc94a; }   /* her halo is gold, even though she is black */
 .halo pre { margin: 0; font-size: 15px; }
 /* Old Man Consequences' fishing game, over the top of the view. */
 .fishing { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 6; background: rgb(8, 6, 20);
