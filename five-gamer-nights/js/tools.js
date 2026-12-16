@@ -209,7 +209,7 @@ function clickVent(room) {
 // ---------- the heater and the fan ----------
 function toggleHeater() {
   if (!ready()) return;
-  if (!powered()) { sfx.deny(); return; }
+  if (!powered()) { sfx.deny(); return; }   // it uses no power, but a power-out still switches everything off
   G.heater = !G.heater;
   sfx.toggle(G.heater);
   dirty = true;

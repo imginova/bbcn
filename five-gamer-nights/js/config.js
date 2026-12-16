@@ -120,13 +120,15 @@ const VENT_MASK_HOLD = 1.5;
 
 // ---------- the heater, the fan and the temperature (tools.js) ----------
 // The temperature is there every night (on request). It creeps up by itself (a stuffy office), faster
-// with the heater on, and the fan cools it down. At TEMP_MAX you pass out. Both use power. On its own
+// with the heater on, and the fan cools it down. At TEMP_MAX you pass out. The fan uses power; the heater
+// doesn't (on request, 2026-12-16, "make the heater not use power"), but it heats twice as fast as it
+// used to ("increase heat faster as a result"), faster than the fan can cool. On its own
 // it only reaches 115° by 6 AM (70 + 0.25 x 180 s), so it can only get you if you run the heater.
 const TEMP_START = 70;        // °F
 const TEMP_MAX = 120;         // pass out at this
 const TEMP_WARN = 100;        // the thermometer turns red from here
 const TEMP_DRIFT = 0.25;      // °F per second it rises by itself
-const HEATER_HEAT = 1.0;      // °F per second the heater adds
+const HEATER_HEAT = 2.0;      // °F per second the heater adds (it was 1.0 while it used power)
 // With the heater on, a vent crawler's countdown runs HEATER_PUSH times as fast, and every time it runs
 // out the crawler is pushed back a room (no chance roll, so even a low-level one goes). On request
 // (2026-12-16, "have the heater work a good amount faster"); before that it pushed them back only at

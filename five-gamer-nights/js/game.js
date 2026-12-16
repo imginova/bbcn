@@ -261,9 +261,10 @@ function wakeUp(hour) {
 }
 
 // How many things are using power right now: the monitor, each closed door, the flashlight, and the
-// heater and the fan (tools.js), plus GFD_UNITS more while Glamrock Freddy is charging (threats2.js).
+// fan (tools.js), plus GFD_UNITS more while Glamrock Freddy is charging (threats2.js). The heater is
+// free since 2026-12-16 (on request), but heats the office up faster (HEATER_HEAT in config.js).
 // true counts as 1 and false as 0 when you add them up.
-const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn() + G.heater + G.fan + (G.gfd && G.gfd.room ? GFD_UNITS : 0);
+const powerUnits = () => G.cam + G.doors.L + G.doors.R + flashOn() + G.fan + (G.gfd && G.gfd.room ? GFD_UNITS : 0);
 
 function updatePower(dt) {
   // The Night mode upgrade (salvage.js) makes the monitor cheaper to run.
