@@ -75,6 +75,8 @@ function migrateUnlocks() {
   for (const p of PRESETS) if (cleared.includes(clearKey(p))) p.levels.forEach((lv, i) => lv && add(SETUP[i].id));
   if (best) (best.levels || []).forEach((lv, i) => lv && SETUP[i] && add(SETUP[i].id));
   if (run) run.salvaged.filter(id => !run.fresh.includes(id)).forEach(add);
+  // Anyone who has seen the secret ending won Night 5 with all four secret friends on it (2026-12-15).
+  if (Number(store.get('secretEndings', 0)) > 0) SECRETS.forEach(c => add(c.id));
   store.set('unlocked', [...unlocked]);
   // Locked ones can't be set on the custom night, so their saved level counts as 0.
   levels = levels.map((lv, i) => isUnlocked(SETUP[i]) ? lv : 0);
@@ -104,10 +106,12 @@ let dirty = true;    // "something changed, redraw now" (render.js also redraws 
 // 'custom'. `nightNo` is the story night's number, and `tonight` holds tonight's levels at 12 AM.
 // `tonightWake` is a story night's level changes by hour (`wake` in NIGHTS); custom nights have none.
 let mode = 'custom', nightNo = 0, tonight = levels, tonightWake = {};
-// The secret route's hidden friends you've found (salvage.js), with tonight's level for each: they're not
-// in SETUP, so they have no place in `tonight`. Only a night of a run sets it (startNight).
+// The secret route's hidden friends you've found (salvage.js), with tonight's level for each: on a run
+// they're never salvaged, so `tonight` has no level for them. Only a night of a run sets it (startNight).
 let tonightSecrets = {};
-const secretLevel = id => tonightSecrets[id] || 0;
+// On a custom night they come from the custom night levels instead, like everyone else (they're at the
+// end of SETUP since 2026-12-15).
+const secretLevel = id => tonightSecrets[id] || (mode === 'custom' ? levelOf(byId[id]) || 0 : 0);
 
 // The flashlight shines while F, the right mouse button or the Flashlight button is held down.
 let flashKey = false, flashMouse = false, flashButton = false;
