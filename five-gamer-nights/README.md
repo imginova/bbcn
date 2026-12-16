@@ -40,7 +40,8 @@ The game is split into files by job. Every file starts with a comment that expla
 | `js/salvage.js` | The run between the nights: the difficulty, walking a location in first person and salvaging, money, Mendo and his shop and quiz, the secret route, the ending |
 | `js/render.js` | Draws the night onto the screen (never changes the rules) |
 | `js/screens.js` | Switching screens, the title with its story nights, the custom night grid, the pause panel, the win and game over screens |
-| `js/input.js` | Mouse and keyboard controls, including aiming the flashlight |
+| `js/keys.js` | Changeable keybinds: which key does what, saving your choices, and the Controls panel |
+| `js/input.js` | Mouse and keyboard controls, including aiming the flashlight and rubbing Blank's scribbles off |
 | `js/main.js` | The game loop and start-up |
 | `voice/` | The original recordings |
 | `tools/build.js` | Builds the public website copy in `dist/` |

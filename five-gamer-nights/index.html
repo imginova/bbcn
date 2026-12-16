@@ -26,8 +26,9 @@
     #scr-setup  custom night: set each character's level
     #scr-game   the night itself (HUD, office or monitor, controls)
     #scr-win    6 AM, you survived
-  plus #scare (jumpscare and game over) and #howto ("How to play"),
-  which cover the whole window.
+  plus #scare (jumpscare and game over), #howto ("How to play") and
+  #keysPanel (Controls: change the keys, keys.js), which cover the
+  whole window.
   =====================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,6 +58,7 @@
         <button id="btnContinue" type="button" class="primary">Start: Night 1 <kbd>Enter</kbd></button>
         <button id="btnPlay" type="button">Custom night</button>
         <button id="btnHowTitle" type="button">How to play <kbd>H</kbd></button>
+        <button id="btnKeysTitle" type="button">Controls</button>
       </div>
       <!-- One button per story night, filled by renderTitle() in screens.js. -->
       <div class="menu nights" id="nightPicker"></div>
@@ -118,9 +120,9 @@
         <div class="cams" id="cams" hidden>
           <!-- The monitor's tabs (tools.js). VENTS only shows on nights with someone in the vents. -->
           <div class="tabs" id="tabs">
-            <button type="button" data-tab="cams">CAMS <kbd>C</kbd></button>
-            <button type="button" data-tab="vents">VENTS <kbd>V</kbd></button>
-            <button type="button" data-tab="shop">SHOP <kbd>B</kbd></button>
+            <button type="button" data-tab="cams">CAMS <kbd data-key="tabCams">C</kbd></button>
+            <button type="button" data-tab="vents">VENTS <kbd data-key="tabVents">V</kbd></button>
+            <button type="button" data-tab="shop">SHOP <kbd data-key="tabShop">B</kbd></button>
           </div>
           <div class="cam-pane" id="camPane">
             <div class="feed">
@@ -128,20 +130,16 @@
               <pre class="art" id="feed"></pre>
               <div class="wind" id="wind" hidden>
                 <span class="bars" id="windBar"></span>
-                <button id="btnWind" type="button">Wind <kbd>W</kbd></button>
+                <button id="btnWind" type="button">Wind <kbd data-key="mask">W</kbd></button>
               </div>
               <div class="wind" id="shockRow" hidden>
                 <span class="dim">Controlled shock: zaps this camera</span>
-                <button id="btnShock" type="button">Shock <kbd>X</kbd></button>
+                <button id="btnShock" type="button">Shock <kbd data-key="shock">X</kbd></button>
               </div>
-              <!-- Blank (CAM 2): hold to wash his scribbles off. Glamrock Chica: a pizza on this camera. -->
-              <div class="wind" id="washRow" hidden>
-                <span class="dim">Blank is scribbling on himself: hold to wash</span>
-                <button id="btnWash" type="button" class="hold">Wash <kbd>W</kbd></button>
-              </div>
+              <!-- Glamrock Chica: a pizza on this camera. -->
               <div class="wind" id="pizzaRow" hidden>
                 <span class="dim">Put a pizza here: lures Glamrock Chica from a camera next to this one</span>
-                <button id="btnPizza" type="button">Pizza <kbd>Z</kbd></button>
+                <button id="btnPizza" type="button">Pizza <kbd data-key="pizza">Z</kbd></button>
               </div>
             </div>
             <!-- Each map button has an empty .mw span for its warning (the music box's ♪!). -->
@@ -194,21 +192,26 @@
       </div>
 
       <div class="controls">
-        <button id="btnL" type="button"><span>Left door<kbd>A</kbd></span><span class="state" id="stL">OPEN</span></button>
-        <button id="btnCam" type="button"><span>Camera<kbd>Space</kbd></span><span class="state"><span id="stCam">DOWN</span><span class="warn" id="camWarn" hidden> · ♪! WIND</span></span></button>
-        <button id="btnR" type="button"><span>Right door<kbd>D</kbd></span><span class="state" id="stR">OPEN</span></button>
-        <button id="btnFlash" type="button" class="hold"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stFlash">HOLD</span></button>
-        <button id="btnMask" type="button"><span>Mask<kbd>W</kbd></span><span class="state" id="stMask">OFF</span></button>
-        <button id="btnHeater" type="button"><span>Heater<kbd>R</kbd></span><span class="state" id="stHeater">OFF</span></button>
-        <button id="btnFan" type="button"><span>Fan<kbd>E</kbd></span><span class="state" id="stFan">OFF</span></button>
+        <button id="btnL" type="button"><span>Left door<kbd data-key="doorL">A</kbd></span><span class="state" id="stL">OPEN</span></button>
+        <button id="btnCam" type="button"><span>Camera<kbd data-key="cam">Space</kbd></span><span class="state"><span id="stCam">DOWN</span><span class="warn" id="camWarn" hidden> · ♪! WIND</span></span></button>
+        <button id="btnR" type="button"><span>Right door<kbd data-key="doorR">D</kbd></span><span class="state" id="stR">OPEN</span></button>
+        <button id="btnFlash" type="button" class="hold"><span>Flashlight<kbd data-key="flash">F</kbd></span><span class="state" id="stFlash">HOLD</span></button>
+        <button id="btnMask" type="button"><span>Mask<kbd data-key="mask">W</kbd></span><span class="state" id="stMask">OFF</span></button>
+        <button id="btnHeater" type="button"><span>Heater<kbd data-key="heater">R</kbd></span><span class="state" id="stHeater">OFF</span></button>
+        <button id="btnFan" type="button"><span>Fan<kbd data-key="fan">E</kbd></span><span class="state" id="stFan">OFF</span></button>
+        <!-- Turn around to the back of the office (toggleTurn in game.js). The warning shows when Blank,
+             back there, is getting too scribbled. -->
+        <button id="btnTurn" type="button"><span>Turn around<kbd data-key="turn">Shift</kbd></span><span class="state"><span id="stTurn">FRONT</span><span class="warn" id="turnWarn" hidden> · BLANK!</span></span></button>
       </div>
-      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–9 and 0 cameras · W: mask in the office, wind on CAM 7 · C / V / B: camera, vent and shop tabs · X shock · Z pizza · R heater · E fan · P pauses · M sound</p>
+      <!-- The keys in [data-key] spans are filled in by labelKeys() (keys.js), so they show the keys picked in Controls. -->
+      <p class="keys hint">Hold <span data-key="flash">F</span> or the right mouse button to shine the flashlight where the mouse points (office, doorways and cameras) · 1–9 and 0 cameras · <span data-key="mask">W</span>: mask in the office, wind on CAM 7 · <span data-key="tabCams">C</span> / <span data-key="tabVents">V</span> / <span data-key="tabShop">B</span>: camera, vent and shop tabs · <span data-key="shock">X</span> shock · <span data-key="pizza">Z</span> pizza · <span data-key="heater">R</span> heater · <span data-key="fan">E</span> fan · <span data-key="turn">Shift</span> turns around · <span data-key="pause">P</span> pauses · <span data-key="mute">M</span> sound</p>
 
       <div class="overlay" id="pause" hidden>
         <h2>PAUSED</h2>
         <div class="menu">
-          <button id="btnResume" type="button" class="primary">Resume <kbd>P</kbd></button>
+          <button id="btnResume" type="button" class="primary">Resume <kbd data-key="pause">P</kbd></button>
           <button id="btnHowPause" type="button">How to play</button>
+          <button id="btnKeysPause" type="button">Controls</button>
           <button id="btnQuit" type="button">Quit to setup</button>
         </div>
         <!-- Who is on tonight, filled by showPause() in screens.js. -->
@@ -231,18 +234,18 @@
       </div>
       <p class="who-box walk-note" id="walkNote"></p>
       <div class="controls walk-controls">
-        <button id="go-up" type="button" class="hold"><span>Forward<kbd>W ↑</kbd></span></button>
-        <button id="go-left" type="button" class="hold"><span>Turn left<kbd>A ←</kbd></span></button>
-        <button id="go-right" type="button" class="hold"><span>Turn right<kbd>D →</kbd></span></button>
-        <button id="go-down" type="button" class="hold"><span>Back<kbd>S ↓</kbd></span></button>
-        <button id="btnWalkLight" type="button"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stWalkLight">OFF</span></button>
-        <button id="btnSalvageHold" type="button" class="hold"><span>Salvage<kbd>G</kbd></span><span class="state" id="stSalvage">HOLD</span></button>
-        <button id="btnMendo" type="button"><span>Mendo shop<kbd>T</kbd></span><span class="state">FACE MENDO</span></button>
-        <button id="btnLeave" type="button"><span>Leave<kbd>L</kbd></span><span class="state">AT THE EXIT</span></button>
+        <button id="go-up" type="button" class="hold"><span>Forward<kbd data-key="fwd">W ↑</kbd></span></button>
+        <button id="go-left" type="button" class="hold"><span>Turn left<kbd data-key="left">A ←</kbd></span></button>
+        <button id="go-right" type="button" class="hold"><span>Turn right<kbd data-key="right">D →</kbd></span></button>
+        <button id="go-down" type="button" class="hold"><span>Back<kbd data-key="back">S ↓</kbd></span></button>
+        <button id="btnWalkLight" type="button"><span>Flashlight<kbd data-key="walkLight">F</kbd></span><span class="state" id="stWalkLight">OFF</span></button>
+        <button id="btnSalvageHold" type="button" class="hold"><span>Salvage<kbd data-key="salvage">G</kbd></span><span class="state" id="stSalvage">HOLD</span></button>
+        <button id="btnMendo" type="button"><span>Mendo shop<kbd data-key="mendo">T</kbd></span><span class="state">FACE MENDO</span></button>
+        <button id="btnLeave" type="button"><span>Leave<kbd data-key="leave">L</kbd></span><span class="state">AT THE EXIT</span></button>
         <button id="btnWalkTitle" type="button"><span>Title<kbd>Esc</kbd></span><span class="state">SAVED</span></button>
       </div>
       <p class="keys" id="walkMsg"></p>
-      <p class="keys hint">W / S or ↑ / ↓ walk · A / D or ← / → turn · Q / E step sideways · F turns the flashlight on and off (or hold the right mouse button) · walk right up to an animatronic and hold G to salvage it · T at Mendo to shop · L at the EXIT once you've met the quota</p>
+      <p class="keys hint"><span data-key="fwd">W ↑</span> and <span data-key="back">S ↓</span> walk · <span data-key="left">A ←</span> and <span data-key="right">D →</span> turn · <span data-key="sideL">Q</span> / <span data-key="sideR">E</span> step sideways · <span data-key="walkLight">F</span> turns the flashlight on and off (or hold the right mouse button) · walk right up to an animatronic and hold <span data-key="salvage">G</span> to salvage it · <span data-key="mendo">T</span> at Mendo to shop · <span data-key="leave">L</span> at the EXIT once you've met the quota</p>
     </section>
 
     <!-- SALVAGE: Mendos shop, opened by walking up to him in a location (salvage.js). -->
@@ -300,41 +303,58 @@
     <div class="hints" id="secretHints" hidden></div>
     <ul id="howtoList">
       <li>Survive from 12 AM to 6 AM. Each hour lasts 30 real seconds. Story mode is Nights 1 to 5, each a little harder, and each night gets busier as the hours pass: some of them only wake up later. The custom night lets you set everyone's level yourself.</li>
+      <li>Press <b data-key="turn">Shift</b> (or Turn around) to face the back of the office. Turned around you can still use the doors, the mask and the flashlight, but not the monitor, and you can't see the doorways.</li>
       <li>The monitor, each closed door and the flashlight each use the same amount of power. The mask is free. If the power runs out, everything shuts off and Freddy finds you in the dark.</li>
-      <li>The flashlight lights up the area around your mouse pointer (hold F or the right mouse button). It works in the office, in the doorways and on the cameras. The doorways are dark: without the light you only see glowing eyes.</li>
+      <li>The flashlight lights up the area around your mouse pointer (hold <b data-key="flash">F</b> or the right mouse button). It works in the office, in the doorways and on the cameras. The doorways are dark: without the light you only see glowing eyes.</li>
       <li><b class="c-fre">Freddy</b> walks down either hall and laughs each time he moves: the side of the laugh is the door he's heading to, and the louder it is, the closer he is. A shut door only <b>slows him down</b> (you'll hear him rattling it). Once he's in your office, put the mask on and keep it on until he leaves.</li>
       <li><b class="c-bon">Bonnie</b> comes to the left door. Shut it and keep it shut until you hear him bonk off: he's stubborn, so that takes a few seconds. Open up too soon and he's still standing there.</li>
       <li><b class="c-chi">Chica</b> comes down the east hall to the right door, but sometimes she fakes you out and crosses over to the LEFT door. Watch the cameras and listen to which side her steps come from.</li>
       <li><b class="c-fox">Foxy</b> gets ready in Pirate Cove (CAM 3), one stage at a time. Keep the flashlight on the cove to push him back one stage at a time. If he runs you hear him the whole way, and you can see him rushing in the left doorway at the end: shut the left door before the running stops. His bang costs some power.</li>
-      <li><b class="c-pup">The Puppet</b> waits in the music box on CAM 7. One tap of Wind (or W) fills it. A ♪! on the Camera button and on CAM 7's map button means it's getting low.</li>
+      <li><b class="c-pup">The Puppet</b> waits in the music box on CAM 7. One tap of Wind (or <b data-key="mask">W</b>) fills it. A ♪! on the Camera button and on CAM 7's map button means it's getting low.</li>
       <li>Freddy, Bonnie and Chica start on the stage (CAM 1), and stay there on nights they're switched off. Others start in their own rooms: Backstage (CAM 8), the Kitchen (CAM 9) and the Party Room (CAM 10).</li>
       <li><b>SP characters</b> (custom night only): some cards have an <b>SP</b> switch in the corner. It turns on that character's supercharged version, which changes the whole night: SP Bonnet never stops walking, SP Shadow Freddy stays all night, SP Endo-01 makes everyone in the halls look like him, SP BB keeps your flashlight, SP Toy Freddy wants all four arcade scores beaten, SP Ballora turns all sound off and SP Lolbit switches on three more characters every hour. Point at a card to read what its SP does. SP adds no points.</li>
-      <li><b>Salvaging, between the nights.</b> Before Nights 2, 3, 4 and 5 you visit a wrecked location: four of the six, picked at random for each run. You walk around it in first person: W / S or the up and down arrows walk, A / D or left and right turn, Q / E step sideways. Turn the flashlight on (F) to see, walk right up to an animatronic and hold Salvage (G) to take it (1, 2 or 3 per location, by difficulty: no more, no less), then walk back to the EXIT and press L. Every location has its own layout and its own way of getting around: <b>ball pits</b> are slow to wade through, <b>vents</b> are slow and cramped, <b>rubble</b> blocks different doorways each visit, and the Pizzaplex has <b>stairs</b> up to a second floor. You're paid their price the moment you salvage them, and everyone you salvage joins your nights from then on. <b>Mendo</b> waits in one room of each location (marked $ on the map): walk up to him and press T to spend your money on upgrades. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens once you finish a whole run. <b>New run</b> on the title starts the run over from Night 1 without touching the rest of your progress.</li>
+      <li><b>Salvaging, between the nights.</b> Before Nights 2, 3, 4 and 5 you visit a wrecked location: four of the six, picked at random for each run. You walk around it in first person: <b data-key="fwd">W ↑</b> and <b data-key="back">S ↓</b> walk, <b data-key="left">A ←</b> and <b data-key="right">D →</b> turn, <b data-key="sideL">Q</b> / <b data-key="sideR">E</b> step sideways. Turn the flashlight on (<b data-key="walkLight">F</b>) to see, walk right up to an animatronic and hold Salvage (<b data-key="salvage">G</b>) to take it (1, 2 or 3 per location, by difficulty: no more, no less), then walk back to the EXIT and press <b data-key="leave">L</b>. Every location has its own layout and its own way of getting around: <b>ball pits</b> are slow to wade through, <b>vents</b> are slow and cramped, <b>rubble</b> blocks different doorways each visit, and the Pizzaplex has <b>stairs</b> up to a second floor. You're paid their price the moment you salvage them, and everyone you salvage joins your nights from then on. <b>Mendo</b> waits in one room of each location (marked $ on the map): walk up to him and press <b data-key="mendo">T</b> to spend your money on upgrades. The Night buttons on the title replay a night you've beaten with just the band. The custom night opens once you finish a whole run. <b>New run</b> on the title starts the run over from Night 1 without touching the rest of your progress.</li>
       <li><b>Tokens:</b> pick up coins on the cameras and send animatronics away to earn them. Spend them in the SHOP tab: battery packs, a beartrap that catches the next one to get you, and death coins (pick one animatronic and they're gone for the rest of the night). On the run, winning a night also pays you money: $1 for every 2 tokens you didn't spend and $1 for every 10% of power left.</li>
-      <li><b>The vents:</b> click a vent on the VENTS tab to play an audio lure there and pull crawlers away (except the Rat, who runs <i>away</i> from the sound, so play it on your side of him). The heater (R) slows them but warms you up; the fan (E) cools you down. Get too hot and you pass out. If something comes out of your vent, put the mask on (it does nothing against Nedd Bear or the Rat: keep them out with lures).</li>
-      <li><b>The controlled shock</b> (X) zaps the camera you're looking at: it stops Mangle and a charging Glamrock Freddy, and pushes Circus Baby and Springtrap back.</li>
+      <li><b>The vents:</b> click a vent on the VENTS tab to play an audio lure there and pull crawlers away (except the Rat, who runs <i>away</i> from the sound, so play it on your side of him). The heater (<b data-key="heater">R</b>) slows them but warms you up; the fan (<b data-key="fan">E</b>) cools you down. Get too hot and you pass out. If something comes out of your vent, put the mask on (it does nothing against Nedd Bear or the Rat: keep them out with lures).</li>
+      <li><b>The controlled shock</b> (<b data-key="shock">X</b>) zaps the camera you're looking at: it stops Mangle and a charging Glamrock Freddy, and pushes Circus Baby and Springtrap back.</li>
       <li><b>Jolts:</b> Phantom Chica, Phantom Foxy, JJ and the Penguin don't end the night. They jump at you or play a trick, and then something stops working for a few seconds (its button says JAMMED).</li>
-      <li><b>Blank</b> (CAM 2): hold Wash or W on his camera to clean his scribbles off. <b>Glamrock Chica</b>: go to a camera next to hers and press Pizza (Z) to lure her there.</li>
+      <li><b>Blank</b> stands behind you, scribbling on himself: turn around (<b data-key="turn">Shift</b>) and hold the mouse button down while you rub over each scribble to wipe it off. If he covers himself, he gets you. <b>Glamrock Chica</b>: go to a camera next to hers and press Pizza (<b data-key="pizza">Z</b>) to lure her there.</li>
     </ul>
     <div class="table-wrap">
       <table>
-        <tr><td>Left / right door</td><td>A / D, or click the door or its button</td></tr>
-        <tr><td>Monitor up / down</td><td>Space or S, or the Camera button</td></tr>
+        <tr><td>Left / right door</td><td><b data-key="doorL">A</b> / <b data-key="doorR">D</b>, or click the door or its button</td></tr>
+        <tr><td>Monitor up / down</td><td><b data-key="cam">Space / S</b>, or the Camera button</td></tr>
+        <tr><td>Turn around</td><td><b data-key="turn">Shift</b>, or the Turn around button (not with the monitor up)</td></tr>
         <tr><td>Pick a camera</td><td>1 to 9 (0 for CAM 10), or click a room on the map</td></tr>
-        <tr><td>Flashlight</td><td>Hold F or the right mouse button (or hold the Flashlight button) and point with the mouse</td></tr>
-        <tr><td>Mask</td><td>W in the office, or the Mask button (not with the monitor up)</td></tr>
-        <tr><td>Wind the music box</td><td>W or the Wind button while on CAM 7</td></tr>
-        <tr><td>Monitor tabs</td><td>C cameras, V vents, B shop (or click the tab)</td></tr>
-        <tr><td>Shock, heater, fan</td><td>X, R, E (or their buttons)</td></tr>
+        <tr><td>Flashlight</td><td>Hold <b data-key="flash">F</b> or the right mouse button (or hold the Flashlight button) and point with the mouse</td></tr>
+        <tr><td>Mask</td><td><b data-key="mask">W</b> in the office, or the Mask button (not with the monitor up)</td></tr>
+        <tr><td>Wind the music box</td><td><b data-key="mask">W</b> or the Wind button while on CAM 7</td></tr>
+        <tr><td>Monitor tabs</td><td><b data-key="tabCams">C</b> cameras, <b data-key="tabVents">V</b> vents, <b data-key="tabShop">B</b> shop (or click the tab)</td></tr>
+        <tr><td>Shock, heater, fan</td><td><b data-key="shock">X</b>, <b data-key="heater">R</b>, <b data-key="fan">E</b> (or their buttons)</td></tr>
         <tr><td>Toy Freddy's games (CAM 6)</td><td>Click a cabinet; Enter, the up arrow or a click to play; left/right to steer; Backspace stops</td></tr>
         <tr><td>Lolbit</td><td>Type L, O, L</td></tr>
         <tr><td>Toy Chica's cupcakes, Bonnet</td><td>Click them in the office</td></tr>
-        <tr><td>Pause</td><td>P or Esc</td></tr>
-        <tr><td>Sound</td><td>M, or the button at the top</td></tr>
+        <tr><td>Pause</td><td><b data-key="pause">P</b> or Esc</td></tr>
+        <tr><td>Sound</td><td><b data-key="mute">M</b>, or the button at the top</td></tr>
+        <tr><td>Change the keys</td><td>The Controls button on the title or in the pause menu</td></tr>
         <tr><td>Voices</td><td>The Voices button at the top switches the voice lines off (Freddy laughs a made-up "ho-ho-ho" instead)</td></tr>
       </table>
     </div>
     <div class="menu"><button id="btnHowClose" type="button" class="primary">Got it <kbd>Esc</kbd></button></div>
+  </div>
+</div>
+
+<!-- CONTROLS: change the keys (keys.js). Click a key, then press the new one. -->
+<div id="keysPanel" hidden>
+  <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+    <h2 id="keysTitle">CONTROLS</h2>
+    <p class="dim">Click a key, then press the key you want instead (Esc cancels). A key can only do one job at a time: taking one that's in use swaps the two. The number keys (cameras), Enter, Esc and H always keep their jobs.</p>
+    <p class="keys" id="keysMsg" aria-live="polite"></p>
+    <div id="keysList"></div>
+    <div class="menu">
+      <button id="btnKeysClose" type="button" class="primary">Done</button>
+      <button id="btnKeysReset" type="button">Reset to defaults</button>
+    </div>
   </div>
 </div>
 
@@ -362,5 +382,6 @@
 <script src="js/salvage.js"></script>  <!-- the run: walking the locations, salvaging, the Mendo shop -->
 <script src="js/render.js"></script>   <!-- draws the night onto the screen -->
 <script src="js/screens.js"></script>  <!-- switching screens, title, custom night, how to play -->
+<script src="js/keys.js"></script>     <!-- changeable keybinds: which key does what, and the Controls panel -->
 <script src="js/input.js"></script>    <!-- mouse and keyboard controls -->
 <script src="js/main.js"></script>     <!-- the game loop, and starting everything up -->

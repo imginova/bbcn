@@ -283,6 +283,8 @@ const sfx = (() => {
     stat() { noise(0.3, { vol: 0.09, freq: 2600, type: 'highpass' }); },   // camera static
     // Putting the mask on (muffled thump) or taking it off (lighter click).
     mask(on) { on ? noise(0.15, { vol: 0.35, freq: 300 }) : tone(600, 0.05, { vol: 0.08 }); },
+    // Turning around in your chair: a short creak of the chair and a swish.
+    turn() { tone(260, 0.12, { type: 'triangle', vol: 0.06, slide: 80 }); noise(0.18, { vol: 0.06, freq: 900 }); },
 
     // ----- doors -----
     // Something ran into a shut door and gave up: a cartoon BONK. It starts a moment after the door
@@ -509,7 +511,7 @@ const sfx = (() => {
     meow() { tone(700, 0.12, { type: 'triangle', vol: 0.12, slide: 300 }); tone(1000, 0.2, { type: 'triangle', vol: 0.1, slide: -400, delay: 0.12 }); },
     // Cindy's footsteps: "decently loud", heavier and louder each step, from her side.
     stomp(side, step = 1) { const pan = panOf(side) * (0.5 + step * 0.15); tone(60, 0.3, { type: 'sine', vol: 0.25 + step * 0.1, pan }); noise(0.15, { vol: 0.2 + step * 0.08, freq: 400, pan }); },
-    // Washing Blank: a quick scrub.
+    // Rubbing a scribble off Blank: a quick scrub.
     scrub() { noise(0.15, { vol: 0.08, freq: 3000, type: 'highpass' }); },
     // ----- the 2026-12-15 update (threats3.js) -----
     // A digital glitch: a burst of chopped-up noise (RWQFSFASXC, Virtua Freddy, a timeline crack).

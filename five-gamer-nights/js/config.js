@@ -252,10 +252,13 @@ const cdyWait = level => byLevel(level, 45, 20) * rand(0.85, 1.15);
 // Cindy: seconds between her trips, and between her steps once she's coming (3 steps to your door).
 const cndWait = level => byLevel(level, 35, 14) * rand(0.8, 1.2);
 const cndStep = level => byLevel(level, 3, 2);
-// Blank: how fast he scribbles on himself (% per second), and how fast Wash cleans him (% per second).
+// Blank (behind you since the turn-around, 2026-12-15): how fast he scribbles on himself (% per second).
+// Each scribble is worth up to BLK_MARK %, so 100 / BLK_MARK full scribbles get you. Rubbing over a
+// scribble with the mouse held down wipes BLK_RUB % off it for every character the pointer travels.
 const blkInk = level => byLevel(level, 1.2, 3.2);
-const BLK_WASH = 30;
-const BLK_WARN = 60;          // from here his map button warns you
+const BLK_MARK = 10;
+const BLK_RUB = 1.5;
+const BLK_WARN = 60;          // from here the Turn button warns you
 // (The Rat is a vent crawler since 2026-12-15: his numbers are in VENT_CRAWLERS.)
 // Chester: seconds between his chances to move a room closer (he hurries: shorter than Chica's).
 const CHS_INTERVAL = 4.5;

@@ -73,6 +73,7 @@ function boot() {
   buildSetup();
   renderMute();
   renderVoices();
+  labelKeys();   // every key label on the page shows the keys picked in Controls (keys.js)
   show('title');
 }
 boot();

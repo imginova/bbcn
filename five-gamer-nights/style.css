@@ -306,6 +306,10 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 /* After a power-out everything goes dark. */
 .office.dark { color: var(--faint); }
 .office.dark .door, .office.dark .dim { color: #15122a; }
+/* Turned around (the back of the office): dragging over the picture rubs Blank's scribbles off, so on a
+   phone a finger dragging there must not scroll the page (touch-action: none), and the pointer is a hand. */
+.office.back #officeArt { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.office.back #officeArt:active { cursor: grabbing; }
 
 /* The flashlight: a soft circle of light centred on the pointer (--x and --y, set by render.js).
    radial-gradient draws a circle that's bright in the middle and fades out to nothing.
@@ -473,6 +477,14 @@ button.reset.danger { color: var(--danger); border-color: var(--danger); }
 @keyframes shake { 0% { transform: translate(0,0) } 25% { transform: translate(-7px,4px) } 50% { transform: translate(6px,-5px) } 75% { transform: translate(-4px,-4px) } }
 
 /* ---------- help ---------- */
+/* The Controls panel (keys.js) sits on top of the page like How to play: one row per action, its name
+   on the left and a button with its key on the right (lit up while it waits for the new key). */
+#keysPanel { position: fixed; inset: 0; z-index: 41; background: rgba(7,6,13,.94); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.key-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 16px; margin-bottom: 8px; }
+.key-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 4px 0; font-size: 13px; }
+.key-row button { min-width: 92px; padding: 3px 8px; }
+.key-row button.on { border-color: var(--fg); background: var(--fg-soft); }
 #howto { position: fixed; inset: 0; z-index: 40; background: rgba(7,6,13,.94); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto;
   padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .howto-card { max-width: 640px; width: 100%; border: 1px solid var(--line); background: var(--panel); padding: 22px; display: flex; flex-direction: column; gap: 14px; }

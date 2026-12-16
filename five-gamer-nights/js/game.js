@@ -129,10 +129,11 @@ const inBeam = (r, c) => {
   const dx = (aim.c - c) / BEAM_COLS, dy = (aim.r - r) / BEAM_ROWS;
   return dx * dx + dy * dy <= 1;
 };
-// Is the flashlight shining on row r, column c of the office?
-const beamOn = (r, c) => flashOn() && !G.cam && aim.where === 'office' && inBeam(r, c);
+// Is the flashlight shining on row r, column c of the office? (Not while turned around: then the
+// picture is the back of the office, G.back.)
+const beamOn = (r, c) => flashOn() && !G.cam && !G.back && aim.where === 'office' && inBeam(r, c);
 // Is the flashlight shining into doorway `side` ('L' or 'R')? Anywhere over the doorway counts.
-const doorLit = side => flashOn() && !G.cam && aim.where === 'door' + side;
+const doorLit = side => flashOn() && !G.cam && !G.back && aim.where === 'door' + side;
 // Are you looking at camera `room` right now?
 const onCam = room => G.cam && G.camRoom === room;
 
@@ -160,6 +161,7 @@ function newGame() {
     cam: false,                    // is the monitor raised?
     camRoom: 'stage',              // which camera you are looking at
     mask: false,                   // are you wearing the mask?
+    back: false,                   // turned around to face the back of the office? (toggleTurn)
     powerOut: false, outTimer: 0,
     over: false, paused: false,
     staticUntil: 0,                // camera shows static until this time (milliseconds)
@@ -505,6 +507,7 @@ function powerOutStart() {
   G.doors.L = G.doors.R = false;
   G.cam = false;
   G.mask = false;
+  G.back = false;   // facing the front again, to see what comes in the dark
   G.outTimer = rand(...POWER_OUT_WAIT);   // ...POWER_OUT_WAIT spreads the [lowest, highest] pair into rand(lowest, highest)
   G.fre.inside = false;
   G.heater = G.fan = false;
@@ -536,8 +539,8 @@ function toggleDoor(side) {
 // Raise or lower the monitor.
 function toggleCam() {
   if (!ready()) return;
-  // No monitor without power, or with the mask on, or while it's knocked out (locked, threats2.js).
-  if (!powered() || G.mask || (!G.cam && locked('cam'))) { sfx.deny(); return; }
+  // No monitor without power, with the mask on, turned around, or while it's knocked out (locked, threats2.js).
+  if (!powered() || G.mask || G.back || (!G.cam && locked('cam'))) { sfx.deny(); return; }
   G.cam = !G.cam;
   sfx.cam();
   if (G.cam) { camStatic(0.2); malhareDelay(); }   // Mal-hare slows the picture down (threats3.js)
@@ -548,7 +551,7 @@ function toggleCam() {
 // Jump to a camera (raising the monitor first if needed).
 function setCam(room) {
   if (!ready()) return;
-  if (!powered() || G.mask || locked('cam')) { sfx.deny(); return; }
+  if (!powered() || G.mask || G.back || locked('cam')) { sfx.deny(); return; }
   G.cam = true;
   G.camRoom = room;
   G.tab = 'cams';   // picking a camera always shows the CAMS tab (tools.js)
@@ -565,6 +568,18 @@ function toggleMask() {
   if (G.cam || (!G.mask && locked('mask'))) { sfx.deny(); return; }
   G.mask = !G.mask;
   sfx.mask(G.mask);
+  dirty = true;
+}
+
+// Turn around to face the back of the office, or turn back to the front (G.back). On request
+// (2026-12-15, "add turning around like fb3 and draft night"): Shift or the Turn button. Not with the
+// monitor up or in a power-out. Turned around, the doors, the mask and the flashlight still work, but
+// the monitor can't go up and you can't see (or click, or shine the light on) the front of the office.
+function toggleTurn() {
+  if (!ready()) return;
+  if (G.cam || G.powerOut) { sfx.deny(); return; }
+  G.back = !G.back;
+  sfx.turn();
   dirty = true;
 }
 

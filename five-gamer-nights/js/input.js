@@ -78,9 +78,10 @@ $('shopList').addEventListener('click', e => {
 $('lolbit').addEventListener('pointerdown', e => { e.stopPropagation(); sfx.deny(); });
 
 // ---------- the salvage walk screen and the Mendo shop (salvage.js) ----------
-// The keys that walk (held), and the same as on-screen buttons for the mouse or a phone.
-const WALK_KEYS = { w: 'fwd', ArrowUp: 'fwd', s: 'back', ArrowDown: 'back', a: 'left', ArrowLeft: 'left',
-  d: 'right', ArrowRight: 'right', q: 'sideL', e: 'sideR' };
+// The moves that walk while their key is held (their keys are in keys.js, with the same names), and the
+// same as on-screen buttons for the mouse or a phone. walkMove(k) is the move key k does, or null.
+const WALK_MOVES = ['fwd', 'back', 'left', 'right', 'sideL', 'sideR'];
+const walkMove = k => { const id = keyAction(k, 'walk'); return WALK_MOVES.includes(id) ? id : null; };
 onClick('btnMendo', talkToMendo);
 onClick('btnLeave', leaveLocation);
 onClick('btnWalkTitle', () => { stopWalking(); show('title'); });
@@ -93,9 +94,9 @@ function holdButton(id, set) {
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 holdButton('btnSalvageHold', setSalvageHeld);
-// Blank's Wash button (held) and Glamrock Chica's Pizza button, on the monitor (threats2.js).
-holdButton('btnWash', on => { washHeld = on; });
+// Glamrock Chica's Pizza button, on the monitor (threats2.js), and the Turn around button (game.js).
 onClick('btnPizza', placePizza);
+onClick('btnTurn', toggleTurn);
 // The 2026-12-15 update (threats3.js): the White Rabbit's timer, the Angel's halo, Old Man Consequences' reel.
 onClick('rabbit', feedRabbit);
 onClick('btnReel', reelFish);
@@ -161,11 +162,22 @@ view.addEventListener('pointerdown', updateAim);   // on a phone there's no "mov
 view.addEventListener('pointerleave', () => { aim.where = null; });
 // A left click (or a tap) on the pictures: coins, vents and the arcade on the monitor; Toy Chica's
 // cupcakes and Bonnet's nose in the office (tools.js). It runs after updateAim above, so `aim` is fresh.
+// Turned around (G.back), the office picture is the back of the office, so clicks there aren't for the front.
 view.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   const r = Math.round(aim.r), c = Math.round(aim.c);
   if (aim.where === 'feed') clickFeed(r, c);
-  else if (aim.where === 'office') clickOffice(r, c);
+  else if (aim.where === 'office' && !(G && G.back)) clickOffice(r, c);
+});
+
+// Rubbing Blank's scribbles off at the back of the office (threats2.js): while the left mouse button
+// (or a finger) is held down, every move over the picture counts, by how many characters it travelled.
+// e.buttons is a set of bits for the buttons held right now; & 1 picks out the left one.
+let rubFrom = null;   // where the last move was, as { r, c }, or null when not rubbing
+view.addEventListener('pointermove', e => {
+  if (!(e.buttons & 1) || aim.where !== 'office' || !G || !G.back) { rubFrom = null; return; }
+  if (rubFrom) rubBlank(aim.r, aim.c, Math.hypot(aim.r - rubFrom.r, (aim.c - rubFrom.c) / 2));   // a character is about twice as tall as it is wide
+  rubFrom = { r: aim.r, c: aim.c };
 });
 
 // The flashlight shines while the RIGHT mouse button is held down over the view (or F, or the
@@ -258,18 +270,51 @@ $('presets').addEventListener('click', e => {
 // Clicking the dark area around the How to play panel closes it.
 $('howto').addEventListener('click', e => { if (e.target.id === 'howto') closeHowto(); });
 
+// ---------- the Controls panel (keys.js) ----------
+onClick('btnKeysTitle', openKeys);
+onClick('btnKeysPause', openKeys);
+onClick('btnKeysClose', closeKeys);
+onClick('btnKeysReset', resetKeys);
+// One listener for every key button in the list: data-bind="doorL" says which action it is.
+$('keysList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-bind]');
+  if (b) { sfx.init(); startBinding(b.dataset.bind); }
+});
+$('keysPanel').addEventListener('click', e => { if (e.target.id === 'keysPanel') closeKeys(); });
+
 // ---------- keyboard ----------
 // One listener for every key press. What a key does depends on which screen is showing.
 // e.key is the key's name: 'a', 'Enter', ' ' (Space), 'ArrowUp', ...
 // e.preventDefault() stops the browser's own reaction (like Space scrolling the page).
+// Which key does what during a night and on the walk screen can be changed in Controls, so those keys
+// are looked up in keys.js (keyAction) instead of written here. Menus keep their fixed keys.
+// What each night action does (the names are KEY_ACTIONS' ids in keys.js):
+const NIGHT_KEYS = {
+  doorL: () => toggleDoor('L'), doorR: () => toggleDoor('R'), cam: toggleCam,
+  turn: toggleTurn,   // turn around to the back of the office, or back to the front
+  // The mask key does two jobs: on the monitor it winds the music box (on CAM 7); in the office it puts
+  // the mask on or takes it off. That works because the mask can't be worn with the monitor up.
+  mask: () => { if (G.cam) windBox(); else toggleMask(); },
+  // The salvage locations' tools (tools.js): the monitor's tabs, the shock, the heater and the fan.
+  tabCams: () => setTab('cams'), tabVents: () => setTab('vents'), tabShop: () => setTab('shop'),
+  shock: shockCamera, pizza: placePizza,   // Glamrock Chica's pizza lure (threats2.js)
+  heater: toggleHeater, fan: toggleFan,
+};
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;   // leave shortcuts like Ctrl+R alone
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;   // 'A' and 'a' do the same thing
+  // The Controls panel is waiting for a new key: this press is it, whatever it is (keys.js).
+  if (bindingFor) { e.preventDefault(); if (!e.repeat) keyForBinding(k); return; }
   // Let a focused button handle its own Space/Enter.
   if ((k === ' ' || k === 'Enter') && e.target instanceof HTMLButtonElement) return;
   sfx.init();
-  if (k === 'm') { toggleMute(); return; }
+  if (keyAction(k, 'all') === 'mute') { toggleMute(); return; }
 
+  // The Controls panel is open: Esc closes it.
+  if (!$('keysPanel').hidden) {
+    if (k === 'Escape') { e.preventDefault(); closeKeys(); }
+    return;
+  }
   // The How to play panel is open: only Esc / Enter (close it) do anything.
   if (!$('howto').hidden) {
     if (k === 'Escape' || k === 'Enter') { e.preventDefault(); closeHowto(); }
@@ -290,12 +335,12 @@ document.addEventListener('keydown', e => {
 
   } else if (currentScreen === 'walk') {
     // Walking around a salvage location in first person (salvage.js): movement keys count while held.
-    const move = WALK_KEYS[k];
+    const move = walkMove(k), act = keyAction(k, 'walk');
     if (move) { e.preventDefault(); setWalkHeld(move, true); }
-    else if (k === 'f') { if (!e.repeat) toggleWalkLight(); }
-    else if (k === 'g') { if (!e.repeat) setSalvageHeld(true); }
-    else if (k === 't' || k === 'Enter') { e.preventDefault(); talkToMendo(); }
-    else if (k === 'l') leaveLocation();
+    else if (act === 'walkLight') { if (!e.repeat) toggleWalkLight(); }
+    else if (act === 'salvage') { if (!e.repeat) setSalvageHeld(true); }
+    else if (act === 'mendo' || k === 'Enter') { e.preventDefault(); talkToMendo(); }
+    else if (act === 'leave') leaveLocation();
     else if (k === 'Escape') { stopWalking(); show('title'); }
     else if (k === 'h') { stopWalking(); openHowto(); }
 
@@ -314,7 +359,8 @@ document.addEventListener('keydown', e => {
     else if (k === 'h') openHowto();
 
   } else if (currentScreen === 'game' && G && !G.over) {
-    if (k === 'p' || k === 'Escape') { setPaused(!G.paused); return; }
+    const act = keyAction(k, 'night');
+    if (act === 'pause' || k === 'Escape') { setPaused(!G.paused); return; }
     if (G.paused) return;
     // Playing one of Toy Freddy's games (arcade.js): the arrows, Enter and Backspace go to the game.
     if (arcadeKey(k)) { e.preventDefault(); return; }
@@ -322,28 +368,14 @@ document.addEventListener('keydown', e => {
     if (k === 'Enter' && reelFish()) { e.preventDefault(); return; }
     // Lolbit's box is up: L and O are for typing LOL (threats.js).
     if ((k === 'l' || k === 'o') && G.lol.up) { if (!e.repeat) typeLol(k); return; }
+    if (act) e.preventDefault();   // a key with a job here does only that (Space doesn't scroll the page)
+    if (act === 'flash') { flashKey = true; return; }   // held: released in keyup below
     // e.repeat is true for the extra presses a held-down key sends; most keys ignore those, so
-    // holding A doesn't slam the door open and shut over and over.
-    if (k === 'f') { flashKey = true; return; }          // held: released in keyup below
-    // On CAM 2 with Blank around, W is held to wash him (threats2.js); released in keyup below.
-    if (k === 'w' && G.cam && G.camRoom === 'dining' && G.blk.level > 0) { washHeld = true; return; }
-    if (e.repeat) { if (k === ' ') e.preventDefault(); return; }
-    if (k === 'a') toggleDoor('L');
-    else if (k === 'd') toggleDoor('R');
-    else if (k === ' ' || k === 's') { e.preventDefault(); toggleCam(); }
-    // W does two jobs: on the monitor it winds the music box (on CAM 7); in the office it puts the
-    // mask on or takes it off. That works because the mask can't be worn with the monitor up.
-    else if (k === 'w') { if (G.cam) windBox(); else toggleMask(); }
+    // holding the door key doesn't slam the door open and shut over and over.
+    if (e.repeat) return;
+    if (NIGHT_KEYS[act]) NIGHT_KEYS[act]();
     // 1 to 9 pick a camera, and 0 is CAM 10. /^[0-9]$/ means "exactly one digit".
     else if (/^[0-9]$/.test(k)) setCam(CAM_ORDER[k === '0' ? 9 : Number(k) - 1]);
-    // The salvage locations' tools (tools.js): the monitor's tabs, the shock, the heater and the fan.
-    else if (k === 'c') setTab('cams');
-    else if (k === 'v') setTab('vents');
-    else if (k === 'b') setTab('shop');
-    else if (k === 'x') shockCamera();
-    else if (k === 'z') placePizza();   // Glamrock Chica's pizza lure (threats2.js)
-    else if (k === 'r') toggleHeater();
-    else if (k === 'e') toggleFan();
     else if (k === 'h') openHowto();
 
   } else if (currentScreen === 'win') {
@@ -352,14 +384,14 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// Letting go of F switches the flashlight off; letting go of G stops salvaging, and of a movement key
-// stops that movement (on the walk screen).
+// Letting go of the flashlight key switches it off; letting go of the salvage key stops salvaging, and
+// of a movement key stops that movement (on the walk screen).
 document.addEventListener('keyup', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k === 'f') flashKey = false;
-  if (k === 'w') washHeld = false;
-  if (k === 'g') setSalvageHeld(false);
-  if (WALK_KEYS[k]) setWalkHeld(WALK_KEYS[k], false);
+  if (isKey(k, 'flash')) flashKey = false;
+  if (isKey(k, 'salvage')) setSalvageHeld(false);
+  const move = walkMove(k);
+  if (move) setWalkHeld(move, false);
 });
 
 // If the window loses focus (you clicked another window or alt-tabbed away), pause the night so
@@ -367,7 +399,6 @@ document.addEventListener('keyup', e => {
 // seen being released, so let go of the flashlight.
 window.addEventListener('blur', () => {
   flashKey = flashMouse = flashButton = false;
-  washHeld = false;
   stopWalking();   // keys held on the walk screen would never be seen being released
   if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);
 });

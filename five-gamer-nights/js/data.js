@@ -217,8 +217,9 @@ const CINDY = {
   desc: 'Walks to one of your doors with loud footsteps from that side. When she\'s in the doorway, shut that door on her.',
 };
 const BLANK = {
-  id: 'blk', name: 'Blank', where: 'DINING AREA (CAM 2)', price: 10,   // Claude's price
-  desc: 'Stands in the dining area, slowly scribbling all over himself. Go to CAM 2 and hold Wash (or W) to clean him off. If he covers himself completely, he gets you.',
+  id: 'blk', name: 'Blank', where: 'BEHIND YOU', price: 10,   // Claude's price
+  // Moved from CAM 2 to the back of the office with the turn-around (2026-12-15).
+  desc: 'Stands behind you, slowly scribbling all over himself. Turn around (Shift) and hold the mouse button down while you rub over each scribble to wipe it off. If he covers himself completely, he gets you.',
   how: 'finished his drawing',
 };
 const THE_RAT = {
@@ -490,7 +491,7 @@ const PRESETS = [
   { name: 'Vent party', v: 1, levels: lv({ tbo: 15, bb: 15, wch: 15, wfx: 15 }) },
   // The second three locations (2026-12-14), each at 12, then two mixes.
   { name: 'Fright night', v: 1, levels: everyone(12, LOCATIONS[3].members) },
-  { name: 'Burger time', v: 2, levels: everyone(12, LOCATIONS[4].members) },
+  { name: 'Burger time', v: 3, levels: everyone(12, LOCATIONS[4].members) },
   { name: 'Superstar daycare', v: 1, levels: everyone(12, LOCATIONS[5].members) },
   { name: 'Phantom zone', v: 1, levels: lv({ sfr: 15, pch: 15, jj: 15, pfx: 15, gfr: 15 }) },
   { name: 'Don\'t look away', v: 1, levels: lv({ chs: 15, rxy: 15, end: 15, pen: 15 }) },
@@ -499,20 +500,22 @@ const PRESETS = [
   // Steps between 5/20 (100 points) and Everyone at 10 (410), added on request 2026-12-15 ("decrease the
   // gap", "mainly from 5/20 to everyone at 10"), about 50 points apart.
   { name: 'Old friends', v: 1, levels: everyone(14, [...BAND, ...LOCATIONS[0].members]) },                       // 154
-  { name: 'Everyone at 5', v: 3, levels: everyone(5) },                                                          // 205
+  { name: 'Everyone at 5', v: 4, levels: everyone(5) },                                                          // 205
   { name: 'Old and new', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[2].members]) }, // 255
-  { name: 'After hours', v: 2, levels: everyone(17, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members]) }, // 306
+  { name: 'After hours', v: 3, levels: everyone(17, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members]) }, // 306
   { name: 'The first week', v: 1, levels: everyone(15, [...BAND, ...LOCATIONS[0].members, ...LOCATIONS[1].members, ...LOCATIONS[2].members]) }, // 345
   // The Everyone ones and All 20 now include the 18 new animatronics too, so they got harder: v3 / v2.
   // Every challenge with the Rat went up one more version when he was reworked into a vent crawler
   // (2026-12-15): Burger time, Everyone at 5, After hours, Everyone at 10, New crowd, Everyone at 15,
   // Last call and All 20. Then once more when Flipside added six characters (2026-12-15): Everyone at
   // 5, 10 and 15, New crowd, Last call and All 20.
-  { name: 'Everyone at 10', v: 5, levels: everyone(10) },
-  { name: 'New crowd', v: 3, levels: higher(everyone(10), everyone(15, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members])) }, // 500
-  { name: 'Everyone at 15', v: 5, levels: everyone(15) },
-  { name: 'Last call', v: 3, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
-  { name: 'All 20', v: 4, levels: everyone(20) },
+  // And once more when Blank moved behind you with the turn-around (2026-12-15): Burger time,
+  // Everyone at 5, After hours, Everyone at 10, New crowd, Everyone at 15, Last call and All 20.
+  { name: 'Everyone at 10', v: 6, levels: everyone(10) },
+  { name: 'New crowd', v: 4, levels: higher(everyone(10), everyone(15, [...LOCATIONS[3].members, ...LOCATIONS[4].members, ...LOCATIONS[5].members])) }, // 500
+  { name: 'Everyone at 15', v: 6, levels: everyone(15) },
+  { name: 'Last call', v: 4, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
+  { name: 'All 20', v: 5, levels: everyone(20) },
 ];
 
 // One line of flavour text per challenge, shown under the list when it's picked.

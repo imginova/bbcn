@@ -390,7 +390,7 @@ function updateBonnet(dt) {
   // Dodging: if the pointer is close, she hops to the other row (not more often than every BNT_DODGE).
   B.dodgeT -= dt;
   const col = bonnetCol(B);
-  if (B.dodgeT <= 0 && aim.where === 'office' && !G.cam && Math.abs(aim.c - (col + 2)) < 4 && Math.abs(aim.r - B.row) < 2) {
+  if (B.dodgeT <= 0 && aim.where === 'office' && !G.cam && !G.back && Math.abs(aim.c - (col + 2)) < 4 && Math.abs(aim.r - B.row) < 2) {
     B.row = B.row === BNT_ROWS[0] ? BNT_ROWS[1] : BNT_ROWS[0];
     B.dodgeT = BNT_DODGE;
   }
