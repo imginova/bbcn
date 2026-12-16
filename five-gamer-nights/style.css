@@ -319,6 +319,9 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 /* Wearing the mask: a dark mask covers the whole view, and you only see (and can only click)
    through its two eye holes. The holes let clicks through; the mask itself blocks them. */
 .mask-view { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+/* Shadow Freddy's darkness: black over the whole view, more see-through the less dark it is (render.js
+   sets the opacity). Same layer as the flashlight but earlier in the page, so the light shows on top. */
+.sfr-dark { position: absolute; inset: 0; z-index: 1; background: #000; pointer-events: none; transition: opacity .2s; }
 .mask-view svg { display: block; width: 100%; height: 100%; pointer-events: none; }
 .mask-view path { fill: #0c0a17; stroke: var(--dim); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: visiblePainted; }
 

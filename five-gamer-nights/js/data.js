@@ -184,8 +184,8 @@ const SPRINGTRAP = {
   how: 'climbed out of the hall',
 };
 const SHADOW_FREDDY = {
-  id: 'sfr', name: 'Shadow Freddy', where: 'YOUR OFFICE', price: 15,   // Claude's price
-  desc: 'Sometimes he slumps in your office, and darkness creeps in from the edges of the view. Shine the flashlight on him to push the darkness back until he fades. If it covers everything, he gets you.',
+  id: 'sfr', name: 'Shadow Freddy', where: 'THE DARK', price: 15,   // Claude's price
+  desc: 'You never see him: the whole screen just starts getting darker. Shine the flashlight anywhere to push the darkness back until he fades. If it goes completely dark, he gets you.',
   how: 'swallowed you in the dark',
 };
 const PHANTOM_CHICA = {
@@ -571,7 +571,7 @@ const FLAVOR = {
 // aren't in this game (Ballora for Music Man, Lolbit for LolzHax).
 const SP = {
   bnt: 'Boop her nose and she instantly starts walking across again from the other side.',
-  sfr: 'He\'s in your office all night long: the dark never stops creeping in, and he never leaves.',
+  sfr: 'He\'s there all night long: the dark never stops creeping in, and he never leaves.',
   end: 'Everyone walking the halls looks like Endo-01 on the cameras.',
   bb: 'He sits in your office all night, holding your flashlight. No light tonight.',
   tfr: 'Beat his high score on all four arcade games, not just one.',

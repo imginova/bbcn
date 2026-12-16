@@ -109,9 +109,13 @@ function updateSpringtrap(dt) {
 
 // ---------- Shadow Freddy ----------
 // The owner: "darkness will start to cover the screen and you need to shine the light to stop the
-// darkness". He slumps in your office; G.sfr.dark goes from 0 (none) to 1 (the whole view is dark).
-// The flashlight on him pushes it back, and once it's all gone, so is he.
-const sfrLit = () => G.sfr.here && [1, 3, 5].some(r => [3, 7, 10].some(c => beamOn(SFR_SPOT[0] + r, SFR_SPOT[1] + c)));
+// darkness". G.sfr.dark goes from 0 (none) to 1 (the whole screen is dark). Since 2026-12-16 (on
+// request: "have shadow freddy not appear in the office, makes the screen darker, and shining the
+// flashlight in general makes him go away") you never see him: the whole screen just gets darker
+// (#sfrDark, render.js), and shining the flashlight ANYWHERE (office, doorways or cameras) pushes the
+// dark back; once it's all gone, so is he. (Until then he slumped on the right of the office, the dark ate
+// the office from the edges in, and only the light on him worked.)
+const sfrLit = () => G.sfr.here && flashOn();
 function updateShadowFreddy(dt) {
   const S = G.sfr;
   if (S.level === 0) return;

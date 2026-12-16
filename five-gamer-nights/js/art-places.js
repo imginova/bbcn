@@ -19,7 +19,7 @@ const WBO_SPOT = [3, 1];            // Withered Bonnie, standing on the left
 const CPT_SPOT = [8, 28];           // Cupcake.toy, sitting on the right of the desk
 const TIMER_SPOT = [11, 3];         // Funtime Foxy's SHOWTIME countdown, on the front of the desk
 // The second three locations (2026-12-14, threats2.js):
-const SFR_SPOT = [3, 22];           // Shadow Freddy, slumped on the right (14 wide, 9 tall)
+const SFR_SPOT = [3, 22];           // where Shadow Freddy slumped in the office (unused since 2026-12-16: he's only darkness now)
 const PCH_SPOT = [2, 10];           // Phantom Chica, standing behind the desk (16 wide, 10 tall)
 const SHADOW_CUP = '{@}';           // her shadow cupcakes (they use CUPCAKE_SPOTS too)
 const JJ_SPOT = [13, 13];           // JJ's eyes, peeking out from under the desk (10 wide, 2 tall)
@@ -385,13 +385,17 @@ const SECRET_CARVES = {
   // Under the two side rooms you can only crawl to.
   circus: { carve: [[0, 24, 13, 1, 1, 'I'], [0, 23, 14, 3, 2, '.'], [0, 4, 13, 1, 1, 'L'], [0, 3, 14, 3, 2, '.'], [0, 1, 7, 3, 1, 'v']],
     spots: { 1: [0, 24.5, 14.8], 2: [0, 4.5, 14.8], 3: [0, 1.5, 7.5] } },
-  // (Already away from the entrance.)
-  pizza: { carve: [[0, 28, 10, 1, 1, 'I'], [0, 29, 9, 1, 3, '.'], [0, 22, 9, 1, 1, 'L'], [0, 22, 7, 3, 2, '.'], [0, 2, 10, 1, 1, 'R'], [0, 1, 9, 1, 3, '.']],
-    spots: { 1: [0, 29.5, 10.5], 2: [0, 23.5, 7.5], 3: [0, 1.5, 10.5] } },
-  // Off the two narrow halls up the sides; Scrap Trap down a branch of the Vent Maze, behind rubble.
-  frights: { carve: [[0, 4, 8, 1, 1, 'I'], [0, 5, 7, 3, 2, '.'], [0, 24, 8, 1, 1, 'L'], [0, 21, 7, 3, 2, '.'],
-    [0, 15, 6, 2, 1, 'v'], [0, 17, 6, 1, 1, 'R'], [0, 18, 6, 2, 1, 'v']],
-    spots: { 1: [0, 6.5, 7.5], 2: [0, 22.5, 7.5], 3: [0, 19.3, 6.5] } },
+  // Every hiding place must be sealed: no floor next to it except its own I, L or R tile, or you could
+  // just walk in (2026-12-16: the owner found the Fright's Rabbit standing in the open; the Pizza's and the
+  // Fright's locked doors leaked too).
+  // The Rabbit off the east hall, Scrap Trap and the locked door off the west hall.
+  pizza: { carve: [[0, 28, 9, 1, 1, 'I'], [0, 29, 8, 1, 3, '.'], [0, 2, 13, 1, 1, 'L'], [0, 1, 13, 1, 1, '.'], [0, 2, 10, 1, 1, 'R'], [0, 1, 9, 1, 3, '.']],
+    spots: { 1: [0, 29.5, 9.5], 2: [0, 1.5, 13.5], 3: [0, 1.5, 10.5] } },
+  // The Rabbit behind the Vent Maze's bottom wall, the locked door in the ceiling of the vent from the Vent
+  // Maze to the Puppet Display, and Scrap Trap down a branch of the vent under the Vent Maze, behind rubble.
+  frights: { carve: [[0, 17, 5, 1, 1, 'I'], [0, 16, 6, 3, 2, '.'], [0, 19, 2, 1, 1, 'L'], [0, 19, 1, 2, 1, '.'],
+    [0, 12, 7, 2, 1, 'v'], [0, 11, 7, 1, 1, 'R'], [0, 9, 7, 2, 1, 'v']],
+    spots: { 1: [0, 17.5, 6.9], 2: [0, 19.7, 1.5], 3: [0, 9.6, 7.5] } },
   // Under the Workshop and the room across from it.
   candys: { carve: [[0, 23, 10, 1, 1, 'I'], [0, 22, 11, 3, 2, '.'], [0, 3, 10, 1, 1, 'L'], [0, 2, 11, 3, 2, '.']],
     spots: { 1: [0, 23.5, 12], 2: [0, 3.5, 12], 3: [0, 13.5, 2.5] } },

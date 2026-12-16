@@ -40,6 +40,10 @@ function renderGame(now) {
   const cap = G.caption && G.t < G.caption.until ? G.caption : null;
   setHtml($('caption'), cap ? `<b class="c-${cap.id}">${cap.name}:</b> "${Array.from(cap.text).map(esc).join('')}"` : '');
   render3();   // the rabbit timer, the timeline meter and the overlays (below, threats3.js)
+  // Shadow Freddy (threats2.js): the whole screen, office or cameras, gets darker as G.sfr.dark rises. It
+  // never quite reaches black (0.96), so the flashlight still shows on top of it.
+  $('sfrDark').hidden = !G.sfr.here || G.powerOut;
+  $('sfrDark').style.opacity = Math.min(0.96, G.sfr.dark).toFixed(2);
   $('snap').hidden = G.t >= G.snapUntil;
   $('snap').textContent = `SNAP! The beartrap caught ${G.snapWho}!`;
   // Lolbit over the whole view (threats.js, style.css): it hides everything and blocks clicks under it.
@@ -180,22 +184,7 @@ function drawSalvageOffice2(g) {
     const s = Math.max(0, Math.ceil(G.cdy.timer));
     write(g, ...CANDY_SPOT, `CANDY ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, s <= 5 ? 'c-cdy blink' : 'c-cdy');
   }
-  // Shadow Freddy: the darkness eats the view from the edges in (S.dark is how much), and he sits on the
-  // right, drawn on top of it so you can always find him with the light.
-  const S = G.sfr;
-  if (S.here) {
-    const h = g.length, w = g[0].length;
-    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
-      // How far this cell is from the middle: 0 in the middle, 1 at the corners.
-      const dx = (c - w / 2) / (w / 2), dy = (r - h / 2) / (h / 2);
-      if (Math.sqrt(dx * dx + dy * dy) / Math.SQRT2 > 1 - S.dark) g[r][c] = { ch: ' ', cls: '' };
-    }
-    if (sfrLit()) sprite(g, ...SFR_SPOT, SPRITES.sfr.office, 'c-sfr lit-up');
-    else {
-      sprite(g, ...SFR_SPOT, [...SPRITES.sfr.office], 'c-sfr');
-      for (const [er, ec] of SPRITES.sfr.office.eyes.at) write(g, SFR_SPOT[0] + er, SFR_SPOT[1] + ec, 'O', 'acc-white door-eyes');
-    }
-  }
+  // (Shadow Freddy isn't drawn in the office any more: he only darkens the whole screen, renderGame.)
 }
 
 // Is the flashlight on Freddy while he's in your office? Anywhere down the middle of him counts.
