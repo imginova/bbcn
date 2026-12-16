@@ -42,7 +42,7 @@ function newThreats() {
     // Nedd Bear (Fazbear's Fright) crawls the vents too, so he's set up here with the other crawlers.
     ned: crawler(NEDD_BEAR),
     rat: crawler(THE_RAT),         // a vent crawler since 2026-12-15 (VENT_CRAWLERS in config.js)
-    sct: { ...crawler(SCRAP_TRAP), level: secretLevel('sct') },   // the secret route (threats3.js); not in SETUP
+    sct: { ...crawler(SCRAP_TRAP), level: secretLevel('sct') },   // the secret route (threats3.js); secretLevel in game.js
   });
   // Start everyone's countdowns.
   for (const id of Object.keys(VENT_CRAWLERS)) G[id].timer = crawlWait(id);

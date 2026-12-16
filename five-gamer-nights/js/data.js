@@ -335,7 +335,15 @@ const SETUP = [FREDDY, BONNIE, CHICA, FOXY, PUPPET,
   SPRINGTRAP, SHADOW_FREDDY, PHANTOM_CHICA, JJ, PHANTOM_FOXY, NEDD_BEAR,
   CANDY, CINDY, BLANK, THE_RAT, CHESTER, PENGUIN,
   GLAMROCK_FREDDY, MONTY, GLAMROCK_CHICA, ROXY, SUN_MOON, SECURITY,
-  RWQ, TOY_FOXY, WATERMELON_CHICA, VIRTUA_FREDDY, MAGIC_RAINBOW, MALHARE];
+  RWQ, TOY_FOXY, WATERMELON_CHICA, VIRTUA_FREDDY, MAGIC_RAINBOW, MALHARE,
+  // The secret friends joined the custom night on request (2026-12-15, "have the secret ending guys unlock
+  // in custom night"). Like everyone else, each one unlocks once you win a night with them on it, so in
+  // practice on a secret route run. They're still never salvaged, and on a run their level comes from
+  // runSecretLevels (salvage.js), not from the story nights.
+  ...SECRETS];
+// Everyone except the secret friends: who the "Everyone at" challenges and All 20 mean (they were made
+// before the friends could be on a custom night, and must stay the same so their ✓s still count).
+const MAIN_CAST = SETUP.filter(c => !SECRETS.includes(c));
 // The band: the five who are there every night (the story nights only ever use them).
 const BAND = [FREDDY, BONNIE, CHICA, FOXY, PUPPET];
 // Look a character up by its id: byId.tfr is TOY_FREDDY.
@@ -429,8 +437,8 @@ const GROUPS = [
 
 // lv({ fre: 10, bon: 5 }) turns a list of levels by id into the full list, with 0 for everyone else.
 const lv = levelsById => SETUP.map(c => levelsById[c.id] || 0);
-// The same level for everyone in a list (all of SETUP if no list is given).
-const everyone = (level, who = SETUP) => lv(Object.fromEntries(who.map(c => [c.id, level])));
+// The same level for everyone in a list (everyone but the secret friends, MAIN_CAST, if no list is given).
+const everyone = (level, who = MAIN_CAST) => lv(Object.fromEntries(who.map(c => [c.id, level])));
 // Two level lists combined: each character gets the higher of its two levels. higher(everyone(10),
 // everyone(20, BAND)) is everyone at 10 except the band at 20.
 const higher = (a, b) => a.map((level, i) => Math.max(level, b[i]));
@@ -478,7 +486,7 @@ const NIGHTS = [
 // harder than the main game because it is for after you beat the game") every challenge is harder than
 // Night 5. That made Warm-up, Band practice, Pirate's life, Bear hug and the Everyone ones v2; 5/20 (the
 // band at 20) didn't change, so it kept v1 and its ✓.
-// The list is in rough order of difficulty, easiest first, and All 20 must stay last (the maximum).
+// The list is in rough order of difficulty, easiest first, and the last one must stay the maximum (Down the rabbit hole since 2026-12-15; All 20 before that).
 // No two challenges may have exactly the same levels, or the second could never be matched.
 const PRESETS = [
   { name: 'Warm-up', v: 2, levels: everyone(12, BAND) },
@@ -516,6 +524,9 @@ const PRESETS = [
   { name: 'Everyone at 15', v: 6, levels: everyone(15) },
   { name: 'Last call', v: 4, levels: higher(everyone(17), everyone(20, BAND)) },                                // 712
   { name: 'All 20', v: 5, levels: everyone(20) },
+  // The new maximum (2026-12-15): All 20 plus the four secret friends at 20. It stays locked until all
+  // four are unlocked, like any challenge with someone locked in it.
+  { name: 'Down the rabbit hole', v: 1, levels: everyone(20, SETUP) },
 ];
 
 // One line of flavour text per challenge, shown under the list when it's picked.
@@ -544,6 +555,7 @@ const FLAVOR = {
   'Everyone at 10': 'Every single one of them, half awake.',
   'Everyone at 15': 'Nobody is taking it easy now.',
   'All 20': 'All forty-seven. Good luck.',
+  'Down the rabbit hole': 'Everyone, at their worst, and four friends who were never supposed to be found.',
   'Flip side': 'Nothing on this side is quite right. Least of all them.',
 };
 

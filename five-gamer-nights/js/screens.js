@@ -82,13 +82,13 @@ const titleContinue = () => continueRun();
 
 // The pause panel also lists who is on right now (level above 0), as small cards, at their level right
 // now (on story nights some wake up or get busier later). Pointing at one shows how it works in
-// #pauseInfo underneath, like the custom night screen does. The secret route's friends and the Angel
-// (not in SETUP) are listed too when they're on (on request, 2026-12-15).
+// #pauseInfo underneath, like the custom night screen does. The secret route's friends (in SETUP since
+// they joined the custom night) and the Angel (not in SETUP) are listed too when they're on (2026-12-15).
 function showPause(visible) {
   $('pause').hidden = !visible;
   if (!visible) return;
   const levelNow = c => (G[c.id] || {}).level || 0;
-  const on = [...SETUP, ...SECRETS, ANGEL].filter(c => levelNow(c) > 0);
+  const on = [...SETUP, ANGEL].filter(c => levelNow(c) > 0);   // SETUP has the secret friends too
   $('pauseRoster').innerHTML = on.length
     ? on.map(c => `<div class="mini-card" data-id="${c.id}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${levelNow(c)}</span></div>`).join('')
     : '<p class="dim">Nobody is on tonight.</p>';
@@ -106,6 +106,7 @@ function whoHtml(i, secret = false) {
     const loc = LOCATIONS.find(l => l.members.includes(c));
     return '<b>???</b> <span class="dim">· LOCKED</span><br>' + (loc
       ? `Salvage them at <b>${loc.name}</b> and survive the night after to unlock them here.`
+      : SECRETS.includes(c) ? 'A secret. Find them on a run and survive the night after to unlock them here.'
       : 'Beat a story night with them in it to unlock them here.');
   }
   return `<b class="c-${c.id}">${c.name.toUpperCase()}</b> <span class="dim">· ${c.where}${c.price ? ' · salvage $' + c.price : ''}</span><br>${c.desc}` +
@@ -239,7 +240,10 @@ function buildSetup() {
     </div>`;
   };
   // Each group (GROUPS in data.js) gets its name as a heading across the grid, then its cards.
-  $('rows').innerHTML = GROUPS.map(g => `<p class="group-name">${g.name}</p>` + g.members.map(card).join('')).join('');
+  // The secret friends come last, in a group of their own (not in GROUPS, so the title doesn't show them);
+  // its name stays ??? until one of them is unlocked, so it doesn't give the secret away.
+  const secretGroup = { name: SECRETS.some(isUnlocked) ? 'Secret friends' : '???', members: SECRETS };
+  $('rows').innerHTML = [...GROUPS, secretGroup].map(g => `<p class="group-name">${g.name}</p>` + g.members.map(card).join('')).join('');
   // The challenge buttons, each with the points it's worth. The empty <span class="tick"> gets its ✓
   // in renderSetup() once that challenge is beaten.
   $('presets').innerHTML = '<span class="lab" id="presetsLab">Challenges</span>' +
@@ -377,7 +381,7 @@ function closeHowto() { $('howto').hidden = true; }
 const SECRET_HINTS = [
   'In your <b>first</b> location, one wall isn\'t really there. Something white is waiting behind it, and it\'s late.',
   'In your <b>second</b>, find a locked door. Then ask Mendo: he loves a quiz, and he has the key.',
-  'In your <b>third</b>, the place\'s own trick is hiding someone: deep in a ball pit, at the end of a vent, or behind rubble that gives way.',
+  'In your <b>third</b>, the place\'s own trick is hiding someone: deep in a ball pit, at the end of a vent, behind rubble that gives way, or up stairs nobody uses. Some places use two tricks at once.',
   'Your last stop is always <b>Flipside</b>. Walk through the glitches, four layers down. An old man is fishing there.',
   'Miss one and the trail goes cold. Find all four, survive Night 5... and keep going.',
 ];

@@ -368,22 +368,38 @@ WALK_LAYOUTS.flip = {
 //   I  an invisible wall: it looks like a wall but you can walk through it (the White Rabbit, 1st)
 //   L  a locked door: Mendo's quiz wins the key (Nightmarionette, 2nd)
 //   R  rubble you can dig through: hold Salvage on it (Scrap Trap, 3rd, at the rubble locations)
-// `spots` says where each one stands: 1 the White Rabbit, 2 Nightmarionette, 3 Scrap Trap (in the ball
-// pit, at the end of a hidden vent, or behind diggable rubble: the location's own gimmick), 4 Old Man
+// `spots` says where each one stands: 1 the White Rabbit, 2 Nightmarionette, 3 Scrap Trap, 4 Old Man
 // Consequences (Flipside, 4 layers down).
+// Moved on request (2026-12-15, "not just the entrance"): the Rabbit's wall and Nightmarionette's door
+// used to sit right beside the entrance in five of the maps; now each is off a side hall or a far room,
+// never in the entrance. Scrap Trap always takes the location's gimmick to reach (on request, "find a way
+// that each gimmick could be used to find scraptrap"): buried in the ball pit (New Freddy's, Candy's),
+// at the end of a side vent (Circus Baby's), behind diggable rubble (Freddy Fazbear's Pizza), down a
+// side vent AND behind rubble (Fazbear's Fright has both gimmicks), and across the Daycare ball pit and
+// up a hidden staircase (the Pizzaplex has both). U on floor 0 and D on floor 1 at the same spot make a
+// staircase, like the Atrium's.
 const SECRET_CARVES = {
-  toys: { carve: [[0, 20, 18, 1, 1, 'I'], [0, 21, 18, 3, 2, '.'], [0, 27, 17, 1, 1, 'L'], [0, 26, 18, 4, 2, '.']],
-    spots: { 1: [0, 22.5, 18.5], 2: [0, 27.5, 18.5], 3: [0, 15.5, 10.5] } },
-  circus: { carve: [[0, 19, 16, 1, 1, 'I'], [0, 20, 15, 4, 2, '.'], [0, 9, 16, 1, 1, 'L'], [0, 5, 15, 4, 2, '.'], [0, 1, 7, 3, 1, 'v']],
-    spots: { 1: [0, 22, 15.5], 2: [0, 6.5, 15.5], 3: [0, 1.5, 7.5] } },
+  // Off the side halls by the ball pit: the Rabbit east, the locked door west.
+  toys: { carve: [[0, 28, 10, 1, 1, 'I'], [0, 29, 9, 1, 3, '.'], [0, 2, 10, 1, 1, 'L'], [0, 1, 9, 1, 3, '.']],
+    spots: { 1: [0, 29.5, 10.5], 2: [0, 1.5, 10.5], 3: [0, 15.5, 10.5] } },
+  // Under the two side rooms you can only crawl to.
+  circus: { carve: [[0, 24, 13, 1, 1, 'I'], [0, 23, 14, 3, 2, '.'], [0, 4, 13, 1, 1, 'L'], [0, 3, 14, 3, 2, '.'], [0, 1, 7, 3, 1, 'v']],
+    spots: { 1: [0, 24.5, 14.8], 2: [0, 4.5, 14.8], 3: [0, 1.5, 7.5] } },
+  // (Already away from the entrance.)
   pizza: { carve: [[0, 28, 10, 1, 1, 'I'], [0, 29, 9, 1, 3, '.'], [0, 22, 9, 1, 1, 'L'], [0, 22, 7, 3, 2, '.'], [0, 2, 10, 1, 1, 'R'], [0, 1, 9, 1, 3, '.']],
     spots: { 1: [0, 29.5, 10.5], 2: [0, 23.5, 7.5], 3: [0, 1.5, 10.5] } },
-  frights: { carve: [[0, 18, 18, 1, 1, 'I'], [0, 19, 18, 4, 2, '.'], [0, 10, 18, 1, 1, 'L'], [0, 6, 18, 4, 2, '.'], [0, 15, 6, 3, 1, 'v']],
-    spots: { 1: [0, 21, 18.5], 2: [0, 7.5, 18.5], 3: [0, 17.5, 6.5] } },
-  candys: { carve: [[0, 17, 13, 1, 1, 'I'], [0, 18, 12, 4, 2, '.'], [0, 9, 13, 1, 1, 'L'], [0, 5, 12, 4, 2, '.']],
-    spots: { 1: [0, 20, 12.5], 2: [0, 6.5, 12.5], 3: [0, 13.5, 2.5] } },
-  plex: { carve: [[0, 19, 14, 1, 1, 'I'], [0, 20, 13, 4, 2, '.'], [0, 11, 14, 1, 1, 'L'], [0, 7, 13, 4, 2, '.']],
-    spots: { 1: [0, 22, 13.5], 2: [0, 8.5, 13.5], 3: [0, 26.5, 6.5] } },
+  // Off the two narrow halls up the sides; Scrap Trap down a branch of the Vent Maze, behind rubble.
+  frights: { carve: [[0, 4, 8, 1, 1, 'I'], [0, 5, 7, 3, 2, '.'], [0, 24, 8, 1, 1, 'L'], [0, 21, 7, 3, 2, '.'],
+    [0, 15, 6, 2, 1, 'v'], [0, 17, 6, 1, 1, 'R'], [0, 18, 6, 2, 1, 'v']],
+    spots: { 1: [0, 6.5, 7.5], 2: [0, 22.5, 7.5], 3: [0, 19.3, 6.5] } },
+  // Under the Workshop and the room across from it.
+  candys: { carve: [[0, 23, 10, 1, 1, 'I'], [0, 22, 11, 3, 2, '.'], [0, 3, 10, 1, 1, 'L'], [0, 2, 11, 3, 2, '.']],
+    spots: { 1: [0, 23.5, 12], 2: [0, 3.5, 12], 3: [0, 13.5, 2.5] } },
+  // The Rabbit under the West Arcade, the locked door upstairs, and Scrap Trap up the Daycare's hidden stairs.
+  plex: { carve: [[0, 3, 10, 1, 1, 'I'], [0, 2, 11, 3, 2, '.'], [1, 3, 10, 1, 1, 'L'], [1, 2, 11, 3, 2, '.'],
+    // (A short passage south out of the Daycare, then the stairs, so upstairs they only lead to his room.)
+    [0, 26, 10, 2, 1, '.'], [0, 26, 11, 2, 1, 'U'], [1, 26, 11, 2, 1, 'D'], [1, 25, 12, 4, 2, '.']],
+    spots: { 1: [0, 3.5, 12], 2: [1, 3.5, 12], 3: [1, 26.5, 13] } },
   flip: { carve: [], spots: { 4: [3, 17.5, 11.5] } },
 };
 for (const [id, { carve, spots }] of Object.entries(SECRET_CARVES)) {
