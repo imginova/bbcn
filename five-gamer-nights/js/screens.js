@@ -82,14 +82,15 @@ const titleContinue = () => continueRun();
 
 // The pause panel also lists who is on right now (level above 0), as small cards, at their level right
 // now (on story nights some wake up or get busier later). Pointing at one shows how it works in
-// #pauseInfo underneath, like the custom night screen does.
+// #pauseInfo underneath, like the custom night screen does. The secret route's friends and the Angel
+// (not in SETUP) are listed too when they're on (on request, 2026-12-15).
 function showPause(visible) {
   $('pause').hidden = !visible;
   if (!visible) return;
-  const levelNow = c => G[c.id].level;
-  const on = SETUP.map((c, i) => ({ c, i })).filter(({ c }) => levelNow(c) > 0);
+  const levelNow = c => (G[c.id] || {}).level || 0;
+  const on = [...SETUP, ...SECRETS, ANGEL].filter(c => levelNow(c) > 0);
   $('pauseRoster').innerHTML = on.length
-    ? on.map(({ c, i }) => `<div class="mini-card" data-i="${i}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${levelNow(c)}</span></div>`).join('')
+    ? on.map(c => `<div class="mini-card" data-id="${c.id}">${iconHtml(c)}<b>${c.name}</b><span class="lvtag">LV ${levelNow(c)}</span></div>`).join('')
     : '<p class="dim">Nobody is on tonight.</p>';
   $('pauseInfo').innerHTML = on.length ? '<span class="dim">Point at someone to see how they work.</span>' : '';
   $('btnQuit').textContent = mode === 'custom' ? 'Quit to setup' : 'Quit to title';
@@ -98,8 +99,9 @@ function showPause(visible) {
 // The text that explains one character: name, where it comes from, how to stop it and its kill tally.
 // Used by the info box on the custom night screen and on the pause panel.
 // On the custom night screen a locked one stays a secret: just how to unlock it.
+// `i` is a place in SETUP, or an id (the pause panel uses ids, so it can show the secret friends too).
 function whoHtml(i, secret = false) {
-  const c = SETUP[i], n = kills[c.id] || 0;
+  const c = typeof i === 'number' ? SETUP[i] : byId[i], n = kills[c.id] || 0;
   if (secret && !isUnlocked(c)) {
     const loc = LOCATIONS.find(l => l.members.includes(c));
     return '<b>???</b> <span class="dim">· LOCKED</span><br>' + (loc
