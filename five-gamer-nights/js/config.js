@@ -139,21 +139,22 @@ const SHOCK_COOLDOWN = 1.5;   // seconds
 // Toy Freddy: his high score on each arcade game, from level 1 to level 20 (arcade.js has the games).
 const TFR_SCORES = { lock: [3, 9], flappy: [3, 12], drive: [10, 30], knife: [8, 24] };
 // Toy Bonnie, BB and Withered Foxy crawl the vents. `every` is seconds between their chances to move
-// (at level 1 and level 20), `heat` how much the heater slows them (0.6 = 60% longer between moves),
-// `lure` the chance an audio lure pulls them over.
+// (at level 1 and level 20), `lure` the chance an audio lure pulls them over. With the heater on, every
+// one of them crawls a room BACK each move instead of forward (on request, 2026-12-15, "have the heater
+// push back vent animatronics"; it used to only slow them down, by a `heat` each, and only Scrap Trap
+// was pushed back).
 const VENT_CRAWLERS = {
-  tbo: { every: [7, 4], heat: 0.6, lure: 0.5 },
-  bb: { every: [10, 6], heat: 0.15, lure: 0.4 },
-  wfx: { every: [4, 2], heat: 0.5, lure: 0.95 },
+  tbo: { every: [7, 4], lure: 0.5 },
+  bb: { every: [10, 6], lure: 0.4 },
+  wfx: { every: [4, 2], lure: 0.95 },
   // Nedd Bear (2026-12-14): fast, and the mask does nothing (`noMask`), but lures almost always work.
-  ned: { every: [3.5, 1.8], heat: 0.3, lure: 0.98, noMask: true },
+  ned: { every: [3.5, 1.8], lure: 0.98, noMask: true },
   // The Rat (reworked 2026-12-15, on request: "vent animatronic that goes away from the lure and can't be
   // masked"): `shy` means a lure makes him scurry one room AWAY from it instead of towards it, and like
   // Nedd Bear the mask does nothing (`noMask`), so out of the vent means he gets you.
-  rat: { every: [5, 2.5], heat: 0.4, lure: 0.9, noMask: true, shy: true },
+  rat: { every: [5, 2.5], lure: 0.9, noMask: true, shy: true },
   // Scrap Trap (the secret route, 2026-12-15): the owner: "isn't affected by mask or lure, only heater".
-  // `back` means the heater makes him crawl BACK a room each move instead of forward.
-  sct: { every: [6, 3], heat: 0, lure: 0, noMask: true, back: true },
+  sct: { every: [6, 3], lure: 0, noMask: true },
 };
 const BB_STEAL = 0.5;         // chance BB runs off with your flashlight instead of getting you
 const BB_STEAL_TIME = 2 * HOUR_SECONDS;   // "a few hours": 2 in-game hours without a flashlight

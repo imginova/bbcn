@@ -7,7 +7,7 @@
                   someone away), spent in the SHOP tab on the monitor
      the shop     a battery pack, and the beartrap (an extra life)
      the vents    a 3 x 3 map on the VENTS tab, with the audio lure
-     heat         the heater (slows vent crawlers), the fan, and the
+     heat         the heater (pushes vent crawlers back), the fan, and the
                   temperature (too hot and you pass out)
      the shock    the controlled shock: zaps the camera you're on
 

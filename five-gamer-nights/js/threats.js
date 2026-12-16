@@ -135,14 +135,13 @@ function updateCrawlers(dt) {
       if (G.over) return;
       continue;
     }
-    // The heater makes them slower: their countdown runs 1 / (1 + heat) as fast.
-    V.timer -= dt / (G.heater ? 1 + VENT_CRAWLERS[id].heat : 1);
+    V.timer -= dt;
     if (V.timer > 0) continue;
     V.timer = crawlWait(id);
     if (Math.random() >= moveChance(V.level)) continue;
-    if (VENT_CRAWLERS[id].back && G.heater) {
-      // Scrap Trap (`back`): with the heater on he crawls a room BACK instead (up or left, if he can),
-      // even from your vent.
+    if (G.heater) {
+      // With the heater on they crawl a room BACK instead (further from your vent, if they can), even from
+      // the room right by your vent. Back at the start they just stay put.
       const back = ventNeighbours(V.room).filter(n => ventSteps(n, VENT_END) > ventSteps(V.room, VENT_END));
       if (back.length) V.room = pick(back);
       sfx.ventMove(0.2);

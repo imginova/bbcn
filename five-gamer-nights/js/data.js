@@ -77,7 +77,7 @@ const TOY_FREDDY = {
 };
 const TOY_BONNIE = {
   id: 'tbo', name: 'Toy Bonnie', where: 'THE VENTS', price: 7,
-  desc: 'Crawls through the vents at a medium speed; the heater slows him down. Lure him away with sounds. If he reaches your office vent, put the mask on until he leaves.',
+  desc: 'Crawls through the vents at a medium speed. Lure him away with sounds, or turn the heater on to drive him back. If he reaches your office vent, put the mask on until he leaves.',
   how: 'climbed out of the vent',
 };
 const TOY_CHICA = {
@@ -105,7 +105,7 @@ const CUPCAKE_LINES = [
 ];
 const BB = {
   id: 'bb', name: 'BB', where: 'THE VENTS', price: 8,
-  desc: 'A little gremlin child. Crawls the vents slowly, and the heater hardly bothers him. When he pops out of your vent, put the mask on quickly, or he might get you, or just run off with your flashlight for a couple of hours.',
+  desc: 'A little gremlin child. Crawls the vents slowly, and the heater drives him back. When he pops out of your vent, put the mask on quickly, or he might get you, or just run off with your flashlight for a couple of hours.',
   how: 'got out of the vent',
 };
 const MANGLE = {
