@@ -61,4 +61,5 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 // to `at20` at level 20. Most difficulty settings in config.js are made with it, for example
 // byLevel(level, 6, 3.5) is 6 seconds at level 1, 3.5 seconds at level 20, and in between for
 // the levels in between. (level - 1) / 19 goes from 0 at level 1 to 1 at level 20.
-const byLevel = (level, at1, at20) => at1 + (at20 - at1) * (level - 1) / 19;
+// The level goes through playLevel first (config.js: every level plays a bit easier than it says).
+const byLevel = (level, at1, at20) => at1 + (at20 - at1) * (playLevel(level) - 1) / 19;
