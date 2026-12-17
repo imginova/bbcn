@@ -29,8 +29,16 @@ const MAX_LEVEL = 20;
 // Used whenever we load or change a level, so a bad value can never sneak in.
 const clampLevel = n => Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, Math.round(Number(n) || MIN_LEVEL)));
 
-// A character at level L gets a chance to act every so often, and each chance works L times in 20.
-const moveChance = level => level / 20;
+// Every level plays a bit easier than it says: a character at level L acts like one at L x LEVEL_SCALE
+// (on request, 2026-12-16, "can you nerf everyone a bit": level 20 plays like 17, level 10 like 8.5).
+// byLevel (helpers.js) and moveChance both go through playLevel, so this one number nerfs everyone. The
+// cards, the score and the challenges still use the real levels, so no ✓ changes.
+const LEVEL_SCALE = 0.85;
+const playLevel = level => level * LEVEL_SCALE;
+
+// A character at level L gets a chance to act every so often, and each chance works L times in 20
+// (well, playLevel(L) times: see above).
+const moveChance = level => playLevel(level) / 20;
 
 // Seconds you get to react once something is at your door or in your office
 // (shut the door, put on the mask...): 4.0 s at level 1 down to 2.9 s at level 20.
@@ -169,7 +177,7 @@ const BB_STEAL = 0.5;         // chance BB runs off with your flashlight instead
 const BB_STEAL_TIME = 2 * HOUR_SECONDS;   // "a few hours": 2 in-game hours without a flashlight
 // Toy Chica's cupcakes: how often they turn up, how many, and how long you get to click them all.
 const tchWait = level => byLevel(level, 45, 18) * rand(0.8, 1.2);
-const tchCount = level => level >= 14 ? 3 : level >= 7 ? 2 : 1;
+const tchCount = level => playLevel(level) >= 14 ? 3 : playLevel(level) >= 7 ? 2 : 1;
 const tchTime = (level, cups) => 2 + cups * byLevel(level, 2.2, 1.4);
 // Cupcake.toy's voice clips: seconds between them.
 const cptWait = level => byLevel(level, 40, 14) * rand(0.7, 1.3);
@@ -244,7 +252,7 @@ const SFR_PUSH = 0.35;
 // Phantom Chica: the chance she's there each time you put the monitor down, how many shadow cupcakes
 // (1 to 3, more at higher levels) and how long you get to click them.
 const pchChance = level => byLevel(level, 0.08, 0.3);
-const pchCount = level => level >= 14 ? 3 : level >= 7 ? 2 : 1;
+const pchCount = level => playLevel(level) >= 14 ? 3 : playLevel(level) >= 7 ? 2 : 1;
 const pchTime = (level, cups) => 2 + cups * byLevel(level, 2.2, 1.4);
 // JJ: seconds between her hiding under the desk, and how long until she gets bored.
 const jjWait = level => byLevel(level, 45, 18) * rand(0.8, 1.2);
