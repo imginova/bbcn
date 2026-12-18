@@ -82,6 +82,11 @@ const ACTIONS = {
     const type = el.dataset.type;
     doAction(type, type === 'campaign' ? undefined : targetId);
   },
+  say(el) {
+    if (S.cur.actionsLeft <= 0) return;
+    doAction('say', targetId, { key: el.dataset.key, about: aboutId === null ? undefined : aboutId });
+  },
+  reply(el) { replyEncounter(Number(el.dataset.i)); },
   leaveAlliance() { doFreeAction('leave'); },
   inviteYes() { doFreeAction('accept'); },
   inviteNo() { doFreeAction('decline'); },
@@ -152,8 +157,13 @@ $('createForm').addEventListener('submit', e => e.preventDefault());
 $('setupForm').addEventListener('input', readSetup);
 $('setupForm').addEventListener('change', readSetup);
 $('setupForm').addEventListener('submit', e => e.preventDefault());
-// The social "With:" list lives inside #showBody, which is redrawn, so listen on the body.
-$('showBody').addEventListener('change', e => { if (e.target.id === 'actTarget') targetId = Number(e.target.value); });
+// The social "With:" and "Gossip about:" lists live inside #showBody, which is
+// redrawn, so listen on the body. Picking someone new redraws (their
+// personality shows next to the list).
+$('showBody').addEventListener('change', e => {
+  if (e.target.id === 'actTarget') { targetId = Number(e.target.value); renderShow(); }
+  if (e.target.id === 'actAbout') aboutId = Number(e.target.value);
+});
 
 // ----- Keys -----
 // Turns a key into one of the mini-game's key names.

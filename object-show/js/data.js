@@ -53,6 +53,23 @@ const PERSONALITIES = {
 };
 const PERSONALITY_ORDER = Object.keys(PERSONALITIES);
 
+// How the viewers at home feel about each personality, before anything
+// even happens: [love, hate, how they'd describe it]. Viewer votes are
+// mostly about personality and behavior, not challenge results (viewers.js).
+// Dramatic and chaotic objects are "great TV": loved AND hated.
+const VIEWER_APPEAL = {
+  friendly: [22, 4, 'everyone\'s friend'],
+  sneaky:   [8, 16, 'a schemer'],
+  dramatic: [24, 20, 'great TV, love them or hate them'],
+  shy:      [14, 2, 'quiet and sweet'],
+  leader:   [14, 10, 'bossy but dependable'],
+  goofy:    [26, 5, 'the funny one'],
+  hothead:  [16, 18, 'a ticking time bomb'],
+  knowall:  [6, 20, 'an annoying know-it-all'],
+  loyal:    [20, 4, 'loyal to the end'],
+  chaotic:  [22, 16, 'pure chaos'],
+};
+
 // Catchphrases computer objects can get, by personality.
 const CATCHPHRASES = {
   friendly: ['Group hug!', 'We got this, team!', 'Everyone\'s a winner to me!'],
@@ -322,6 +339,55 @@ const TYPE_PHRASES = [
 // What objects chat about, and the mean things they say in drama.
 const TALK_TOPICS = ['snacks', 'the last challenge', 'who might go home', 'their favorite color', 'the host\'s haircut', 'life in the junk drawer', 'strategy', 'old cartoons', 'the weather', 'being recycled', 'their dreams', 'the best way to bounce'];
 const INSULTS = ['"You\'re just dead weight!"', '"Nobody even likes you."', '"You only won by luck."', '"Get out of my spotlight!"', '"You\'re so last episode."', '"Even a paperclip is smarter than you."', '"I\'d vote for you to leave."', '"Nice try, nobody."'];
+
+// ----- Dialogue: what you can say when you talk to someone -----
+// `base` is how much more they like you when it goes well. Each personality
+// multiplies it (REACTIONS below): 1.5 means they love that kind of line, 0.5
+// means meh, below 0 means it annoys them. `you` are lines you might say;
+// {topic}, {about} and {object} are filled in when you say them.
+const DIALOGUE = {
+  smalltalk:  { name: 'Small talk',     hint: 'Safe, small gain',               base: 6,  you: ['So... how about {topic}?', 'Crazy day, huh? Anyway, {topic}...', 'Can we talk about {topic} for a sec?'] },
+  compliment: { name: 'Compliment',     hint: 'Most objects like it',           base: 10, you: ['You were amazing in that last challenge!', 'Honestly? You\'re the coolest one here.', 'Has anyone told you you\'re a really great {object}?'] },
+  joke:       { name: 'Tell a joke',    hint: 'Goofy and chaotic ones love it', base: 12, you: [] }, // lines come from JOKES
+  advice:     { name: 'Ask for advice', hint: 'Leaders and know-it-alls love it', base: 9, you: ['How do you stay so calm out there?', 'Any tips for the next challenge?', 'What would you do if you were me?'] },
+  strategy:   { name: 'Talk strategy',  hint: 'Learn who they\'re after',       base: 8,  you: ['So... who do you think should go next?', 'Let\'s be real. Who\'s the biggest threat here?', 'If you had to vote right now, who would it be?'] },
+  gossip:     { name: 'Gossip',         hint: 'Bond over someone (risky!)',     base: 11, you: ['Can you believe what {about} did?', 'Is it just me, or is {about} kind of annoying?', 'Don\'t tell anyone, but I don\'t trust {about}.'] },
+  apologize:  { name: 'Apologize',      hint: 'Fixes it if they\'re mad at you', base: 0, you: ['Hey... I\'m sorry about before.', 'I was out of line. My bad.', 'Can we start over?'] },
+  brag:       { name: 'Brag',           hint: '+fans, but most find it annoying', base: 6, you: ['Did you see me out there? I\'m kind of a big deal.', 'Face it, I\'m winning this whole thing.', 'My fans are going to LOVE this episode.'] },
+};
+const DIALOGUE_ORDER = Object.keys(DIALOGUE);
+
+const JOKES = [
+  'Why did the eraser quit? It got rubbed the wrong way!',
+  'What do you call a sad cup? A tea-r jerker!',
+  'Why was the calculator so good at the show? It could always count on its friends!',
+  'Why did the pencil win? It was the only one with a point!',
+  'What did the stapler say to the paper? "I think we should stick together."',
+  'Why don\'t rocks ever lose? They take everything for granite!',
+  'Why did the lamp leave the party? It was feeling a little light-headed!',
+];
+
+// How each personality reacts to each kind of line (anything missing is 1).
+const REACTIONS = {
+  friendly: { compliment: 1.3, joke: 1.2, advice: 1.1, strategy: 0.6, gossip: 0.4, brag: 0.4 },
+  sneaky:   { compliment: 0.6, joke: 0.7, advice: 0.9, strategy: 1.6, gossip: 1.4, brag: -0.4 },
+  dramatic: { compliment: 1.6, joke: 0.8, advice: 0.7, strategy: 0.7, gossip: 1.6, brag: -0.6 },
+  shy:      { compliment: 1.2, joke: 0.9, advice: 1.2, strategy: 0.5, gossip: 0.3, brag: -0.5 },
+  leader:   { compliment: 0.9, joke: 0.7, advice: 1.4, strategy: 1.5, gossip: 0.5, brag: -0.3 },
+  goofy:    { compliment: 1.0, joke: 1.7, advice: 0.6, strategy: 0.3, gossip: 0.9, brag: 0.6 },
+  hothead:  { compliment: 1.1, joke: 0.8, advice: 0.6, strategy: 0.9, gossip: 1.2, brag: -0.8 },
+  knowall:  { compliment: 0.8, joke: -0.4, advice: 1.7, strategy: 1.2, gossip: 0.7, brag: -0.8 },
+  loyal:    { compliment: 1.1, joke: 1.0, advice: 1.0, strategy: 1.0, gossip: -0.5, brag: 0.3 },
+  chaotic:  { compliment: 0.8, joke: 1.4, advice: 0.5, strategy: 0.8, gossip: 1.5, brag: 1.0 },
+};
+
+// What they say back, by how it went.
+const REPLIES = {
+  love: ['"Ha! I like you."', '"You get me. You really get me."', '"Okay, you\'re officially cool."', '"Best thing I\'ve heard all day!"'],
+  like: ['"Heh, nice."', '"Thanks, that\'s sweet."', '"Fair point."', '"Yeah, I can see that."'],
+  meh:  ['"Uh-huh."', '"Okay...?"', '"Sure. Whatever."', '"Mm."'],
+  hate: ['"Ugh. Please stop."', '"Was that supposed to be funny?"', '"Wow. No."', '"Can you not?"'],
+};
 
 // Where eliminated objects go, and what they say on the way.
 const BIN = 'the Recycle Bin';

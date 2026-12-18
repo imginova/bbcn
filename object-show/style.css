@@ -190,6 +190,13 @@ input.sym-input { width: 3.2em; text-align: center; font-size: 20px; padding: 4p
 .action-grid .btn::before, .action-grid .btn::after { content: none; }
 .act-hint { font-size: 11px; color: var(--dim); margin-top: 4px; text-transform: none; letter-spacing: 0; font-weight: 400; display: block; }
 .target-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.about-row { margin-top: 8px; font-size: 12px; }
+.sub-label { font-family: var(--f-display); color: var(--dim); letter-spacing: 0.12em; font-size: 12px; margin-top: 14px; }
+/* Confessionals: a little "recording" tag in front of each clip. */
+.conf { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.conf .rec { color: var(--onair); font-size: 11px; margin-right: 4px; }
+/* Why the viewers voted that way (under each name on the reveal). */
+.why-row { grid-column: 1 / -1; font-size: 12px; color: var(--fg); }
 .target-row select { flex: 1; min-width: 0; max-width: 360px; }
 
 .board { width: 100%; border-collapse: collapse; font-size: 13px; }
