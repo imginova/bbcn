@@ -75,10 +75,16 @@ jobs:
         run: |
           node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
 
-      # Build all eight games, and put the other seven inside the site's dist/ folder, so they go online at
+      # And for Object Show Simulator (make an object and survive a season of an object show), in its own folder too.
+      - name: Syntax check (Object Show Simulator)
+        working-directory: object-show
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # Build all nine games, and put the other eight inside the site's dist/ folder, so they go online at
       # .../bbcn/ascii-fnaf/, .../bbcn/ascii-fnaf-2/, .../bbcn/ascii-fnaf-simulator/,
-      # .../bbcn/ascii-draft-night/, .../bbcn/five-gamer-nights/, .../bbcn/freddnomalees/ and
-      # .../bbcn/frednomalies-sit-survive/ next to
+      # .../bbcn/ascii-draft-night/, .../bbcn/five-gamer-nights/, .../bbcn/freddnomalees/,
+      # .../bbcn/frednomalies-sit-survive/ and .../bbcn/object-show/ next to
       # Bare Bones Custom Night.
       - name: Build the site
         run: |
@@ -97,6 +103,8 @@ jobs:
           cp -r freddnomalees/dist dist/freddnomalees
           node frednomalies-sit-survive/tools/build.js
           cp -r frednomalies-sit-survive/dist dist/frednomalies-sit-survive
+          node object-show/tools/build.js
+          cp -r object-show/dist dist/object-show
 
       - uses: actions/upload-pages-artifact@v3
         with:

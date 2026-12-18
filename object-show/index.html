@@ -1,0 +1,212 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Object Show Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<!--
+  =====================================================================
+  index.html: the page STRUCTURE (what is on the screen).
+
+  Object Show Simulator: make your own object, then compete in a
+  season of an object show (think "battle for a prize" cartoons where
+  every contestant is a pencil, a ball, a cup...). Challenges are
+  mini-games you play; between them you make friends, allies and
+  enemies; then someone gets voted into the Recycle Bin.
+
+  This file only lists the pieces of the page. How they look lives in
+  style.css, and what they do lives in the js/ folder (loaded at the
+  very bottom, in order).
+
+  There is no <!doctype>, <html>, <head> or <body> here on purpose:
+  tools/build.js wraps the page in those for the website, and the
+  Claude Artifact publisher adds them too. The <meta charset> line at
+  the very top makes symbols like ✎ show correctly when you
+  double-click this file to open it.
+
+  Screens (only one is visible at a time; the others are `hidden`):
+    #scr-title   title screen
+    #scr-create  "Your object": name, symbol, stats and the rest
+    #scr-setup   season settings and the cast
+    #scr-show    the season itself (screens.js fills #showBody)
+    #scr-mg      a mini-game being played
+  plus the overlays #inspect (a contestant's card) and #howto.
+  =====================================================================
+-->
+<div id="app">
+  <header class="topbar">
+    <span class="logo">OBJECT SHOW <span class="logo-sim">SIMULATOR</span></span>
+    <span id="topInfo" class="top-info"></span>
+    <span class="onair"><span class="dot">●</span> ON AIR</span>
+  </header>
+
+  <main class="stage">
+    <!-- ===== Title ===== -->
+    <section id="scr-title" class="screen">
+      <pre class="ascii logo-art" aria-label="Object Show Simulator">
+  ___   ___     _  ___   ___  _____
+ / _ \ | _ ) _ | || __| / __||_   _|
+| (_) || _ \| || || _| | (__   | |
+ \___/ |___/ \__/ |___| \___|  |_|
+
+     ___  _  _   ___  __      __
+    / __|| || | / _ \ \ \    / /
+    \__ \| __ || (_) | \ \/\/ /
+    |___/|_||_| \___/   \_/\_/</pre>
+      <div class="cast-strip" id="titleStrip" aria-hidden="true"></div>
+      <p class="tagline">Make an object. Win challenges. Make friends. Stay out of the Recycle Bin.</p>
+      <div class="btn-row">
+        <button class="btn big" data-act="newGame">New season</button>
+        <button class="btn big" data-act="continue" id="btnContinue" hidden>Continue</button>
+        <button class="btn" data-act="howto">How to play</button>
+      </div>
+      <p class="records" id="records"></p>
+    </section>
+
+    <!-- ===== Your object ===== -->
+    <section id="scr-create" class="screen" hidden>
+      <h2 class="screen-title">YOUR OBJECT</h2>
+      <div class="create-grid">
+        <form class="form" id="createForm" autocomplete="off">
+          <label class="field">Name <input id="meName" maxlength="16" placeholder="Sparky"></label>
+          <label class="field">What object are you? <input id="meObject" maxlength="20" placeholder="Lightbulb"></label>
+          <div class="field">
+            <span>Symbol <span class="hint">(type any one character, or pick one)</span></span>
+            <div class="sym-row"><input id="meSym" class="sym-input" maxlength="2"><div id="symPicks" class="sym-picks"></div></div>
+          </div>
+          <div class="field"><span>Color</span><div id="meColors" class="swatches"></div></div>
+          <label class="field">Personality <select id="mePers"></select></label>
+          <div class="field"><span>Stats <span class="hint">(1 to 10 each)</span></span><div id="meStats" class="stat-sliders"></div></div>
+          <div class="two-col">
+            <label class="field">Strength (+2) <select id="meGood"></select></label>
+            <label class="field">Weakness (-2) <select id="meBad"></select></label>
+          </div>
+          <div class="field"><span>Traits <span class="hint">(up to 3: they decide who likes you)</span></span><div id="meTags" class="tag-picks"></div></div>
+          <label class="field">Catchphrase <input id="meCatch" maxlength="40" placeholder="Let's light this up!"></label>
+          <label class="field">Bio <textarea id="meBio" maxlength="200" rows="3" placeholder="A little about your object..."></textarea></label>
+        </form>
+        <div class="preview-col">
+          <div class="label">PREVIEW</div>
+          <div id="mePreview" class="card"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" data-act="toTitle">Back</button>
+        <button class="btn big" data-act="toSetup">Next: the season</button>
+      </div>
+    </section>
+
+    <!-- ===== Season setup ===== -->
+    <section id="scr-setup" class="screen" hidden>
+      <h2 class="screen-title">SEASON SETUP</h2>
+      <div class="setup-grid">
+        <form class="form" id="setupForm" autocomplete="off">
+          <label class="field">Contestants: <b id="setSizeVal"></b> <span class="hint">(you included)</span>
+            <input type="range" id="setSize" min="12" max="50" step="1">
+          </label>
+          <div class="field"><span>Format</span>
+            <div class="radios" id="setFormat">
+              <label><input type="radio" name="format" value="solo"> Every object for itself</label>
+              <label><input type="radio" name="format" value="teams"> Teams, then merge</label>
+            </div>
+          </div>
+          <div class="two-col" id="teamFields">
+            <label class="field">Teams <select id="setTeams"><option>2</option><option>3</option><option>4</option></select></label>
+            <label class="field">Merge at <select id="setMerge"></select></label>
+          </div>
+          <label class="field" id="upField">Up for elimination each episode <select id="setUp"></select></label>
+          <div class="field"><span>Elimination vote <span class="hint">(the host can switch it before any vote)</span></span>
+            <div class="radios" id="setMode"></div>
+          </div>
+          <div class="two-col">
+            <label class="field">Rejoins <select id="setRejoins"><option value="0">None</option><option value="1">1</option><option value="2">2</option></select></label>
+            <label class="field">Rejoin by <select id="setRejoinType"><option value="challenge">Challenge</option><option value="vote">Vote</option><option value="random">Random</option></select></label>
+          </div>
+        </form>
+        <div class="cast-col">
+          <div class="label-row"><span class="label">THE CAST</span><button class="btn small" data-act="rerollCast">Re-roll cast</button></div>
+          <div id="setupCast" class="setup-cast"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" data-act="toCreate">Back</button>
+        <button class="btn big" data-act="startSeason">Start the season</button>
+      </div>
+    </section>
+
+    <!-- ===== The season ===== -->
+    <section id="scr-show" class="screen" hidden>
+      <div class="show-layout">
+        <div id="showBody" class="show-body"></div>
+        <aside id="castPanel" class="cast-panel"></aside>
+      </div>
+    </section>
+
+    <!-- ===== A mini-game ===== -->
+    <section id="scr-mg" class="screen" hidden>
+      <div class="mg-head">
+        <span id="mgTitle" class="mg-title"></span>
+        <span id="mgStat" class="mg-stat"></span>
+      </div>
+      <p id="mgHelp" class="mg-help"></p>
+      <div class="mg-layout">
+        <div class="mg-screen">
+          <pre id="mgView" class="mg-view"></pre>
+          <div id="mgCount" class="mg-count" hidden></div>
+          <div id="mgDone" class="mg-done" hidden></div>
+        </div>
+        <div id="mgSide" class="mg-side"></div>
+      </div>
+      <input id="mgType" class="mg-type" hidden autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type here...">
+      <div id="mgPads" class="mg-pads"></div>
+    </section>
+  </main>
+</div>
+
+<!-- A contestant's card (click anyone in the cast list) -->
+<div id="inspect" class="overlay" hidden>
+  <div class="overlay-box">
+    <div id="inspectBody"></div>
+    <div class="btn-row"><button class="btn" data-act="closeInspect">Close</button></div>
+  </div>
+</div>
+
+<!-- How to play -->
+<div id="howto" class="overlay" hidden>
+  <div class="overlay-box howto">
+    <h2 class="screen-title">HOW TO PLAY</h2>
+    <p><b>1. Make your object.</b> Pick a name, a symbol, stats from 1 to 10, a strength (+2 in that mini-game) and a weakness (-2). Your traits decide who likes you from the start: fire and paper don't mix, Lock loves Key...</p>
+    <p><b>2. Each episode</b> starts with gossip, then you get <b>2 social moves</b>:</p>
+    <ul>
+      <li><b>Talk</b>: they like you more (Charm helps).</li>
+      <li><b>Ally</b>: allies vote together in contestant votes. They have to like you first.</li>
+      <li><b>Drama</b>: they hate you, but the viewers love a fight (+fans, +haters).</li>
+      <li><b>Campaign</b>: post a "vote for me" video (+fans).</li>
+    </ul>
+    <p><b>3. The challenge</b> is a mini-game you play. Your stat for that game makes it easier. Lowest scores (or the losing team) are up for elimination.</p>
+    <p><b>4. The vote</b>, picked on setup and switchable by the host before each vote:</p>
+    <ul>
+      <li><b>Vote to save</b>: viewers save their favorites. Only <b>fans</b> matter.</li>
+      <li><b>Contestant vote</b>: the objects vote someone out, and you vote too. Friends and alliances matter.</li>
+      <li><b>Viewer vote to eliminate</b>: viewers vote out who they can't stand. <b>Haters</b> matter most.</li>
+    </ul>
+    <p><b>5. Out?</b> The season keeps going in fast-forward until a <b>rejoin</b>. If it's a challenge, you play it; if it's a vote, you find out if you're back.</p>
+    <p><b>Controls:</b> arrow keys or WASD to move, Space or Enter for GO, 1-4 for quiz answers. On a phone, use the buttons under the game.</p>
+    <div class="btn-row"><button class="btn" data-act="closeHowto">Got it</button></div>
+  </div>
+</div>
+
+<!-- The scripts, in load order (later files use things from earlier ones). -->
+<script src="js/helpers.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/season.js"></script>
+<script src="js/votes.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
