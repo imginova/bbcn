@@ -1,0 +1,51 @@
+# Object Show Simulator
+
+Make your own object, then try to win a season of an object show. Every contestant is an everyday object (Pencil, Rock, Toaster, Rubber Duck...) drawn as one colored symbol. Each episode you make friends and enemies, play a mini-game challenge, and then a vote sends someone to the Recycle Bin. Last object standing wins.
+
+## Playing it
+
+- **On your computer:** double-click `index.html`.
+- **Online:** https://imginova.github.io/bbcn/object-show/ (once it's merged), or the private Claude link in `CLAUDE.md`.
+
+## How a season goes
+
+1. **Your object:** name, symbol, color, personality, five stats (1-10), a strength (+2) and a weakness (-2), up to 3 traits (they decide who likes you at the start), a catchphrase and a bio.
+2. **Season setup:** 12 to 50 contestants, every object for itself or teams that merge later, how many are up for elimination, the vote type, and rejoins.
+3. **Each episode:** gossip, then 2 social moves (Talk, Ally, Drama, Campaign), then a mini-game, then the vote.
+4. **Votes:** *vote to save* (fans matter), *contestant vote* (friendships and alliances matter, and you vote too), *viewer vote to eliminate* (haters matter). The host can switch it before any vote.
+5. **Out?** The season fast-forwards until a rejoin, where you can win your way back.
+
+## The mini-games
+
+| Name | Stat | What you do |
+|---|---|---|
+| Bullseye | Luck | Stop a moving marker in the zone |
+| Spelling Bee | Speed | Type phrases faster than the others |
+| Recall | Smarts | Repeat a growing list of arrows |
+| Tower Climb | Strength | Mash to climb |
+| Falling Junk | Speed | Dodge falling junk |
+| King of the Platform | Strength | Shove everyone off a shrinking platform (2D) |
+| Obstacle Course | Speed | Race to the finish, shoving people (2D) |
+| Pop Quiz | Smarts | Five quick questions |
+| Talent Show | Charm | Hit the notes to the beat |
+
+## How the code is organized
+
+Every file starts with a comment explaining its job.
+
+| File | Its job |
+|---|---|
+| `index.html` | The page's structure: the screens, the forms and How to play |
+| `style.css` | How it looks: the dark TV studio, the colors, the layout |
+| `js/helpers.js` | Small tools: `$`, `store` (saving in the browser), random helpers |
+| `js/config.js` | **The numbers to tweak** for balance |
+| `js/data.js` | The stats, mini-games, personalities, the 134 objects, rivalries and word lists |
+| `js/cast.js` | Making contestants, who likes whom at the start, computer scores |
+| `js/season.js` | The rules of a season: episodes, social moves, eliminations, rejoins, the finale |
+| `js/votes.js` | The three kinds of vote and how every voter decides |
+| `js/minigames.js` | The mini-game engine and seven of the games |
+| `js/arena.js` | The two 2D games where you move and push |
+| `js/screens.js` | Drawing every screen |
+| `js/input.js` | Clicks, keys and touch buttons |
+| `js/main.js` | Starts the game and runs the mini-game loop |
+| `tools/build.js` | Builds the public website copy into `dist/` |
