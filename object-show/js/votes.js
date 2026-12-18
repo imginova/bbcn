@@ -27,14 +27,16 @@ const MODES = {
 };
 const MODE_ORDER = Object.keys(MODES);
 
-// Viewer votes FOR someone: grows with fans, with a random wobble.
+// Viewer votes FOR someone: grows with how much the viewers love them right
+// now (fans plus recent moments, see viewers.js), with a random wobble.
 function fanVotes(c) {
-  return Math.max(1, Math.round(Math.pow(Math.max(1, c.fans), 1.15) * rand(0.75, 1.25) * VOTE_SCALE));
+  return Math.max(1, Math.round(Math.pow(Math.max(1, viewerView(c).love), 1.15) * rand(0.75, 1.25) * VOTE_SCALE));
 }
-// Viewer votes AGAINST someone: mostly haters, plus a little for being
-// forgettable (few fans).
+// Viewer votes AGAINST someone: mostly how much they're hated right now, plus
+// a little for not being loved much.
 function haterVotes(c) {
-  const base = Math.pow(Math.max(1, c.haters), 1.15) + Math.max(0, 60 - c.fans) * 0.6;
+  const v = viewerView(c);
+  const base = Math.pow(Math.max(1, v.hate), 1.15) + Math.max(0, 60 - v.love) * 0.6;
   return Math.max(1, Math.round(base * rand(0.75, 1.25) * VOTE_SCALE));
 }
 
@@ -63,10 +65,14 @@ function aiVoteOut(v, options) {
   const al = allianceOf(v);
   const target = al ? allianceTarget(al, options) : null;
   let best = options[0], bestScore = -Infinity;
+  const deal = S.pact && S.pact.ep === S.ep && S.pact.from === v ? S.pact : null;
   for (const t of options) {
     let s = -S.rel[v][t] * p.heart + threat(byId(t)) * p.brain * lateness() * 40 + gauss() * 12 * p.chaos;
     if (t === target) s += 35 * p.loyal;
     if (al && al.members.includes(t)) s -= 80;
+    // A deal made with you (drama.js): they keep their word and go after their target.
+    if (deal && t === PLAYER) s -= 100;
+    if (deal && t === deal.target) s += 40;
     if (s > bestScore) { bestScore = s; best = t; }
   }
   return best;
@@ -114,7 +120,7 @@ function runVote(mode, purpose, options, voterIds, ballot) {
     options.forEach(id => { counts[id] = haterVotes(byId(id)); });
   } else {
     // Rejoin or finale with viewers: they vote for the one they like.
-    options.forEach(id => { counts[id] = Math.max(1, fanVotes(byId(id)) - byId(id).haters * 3); });
+    options.forEach(id => { counts[id] = Math.max(1, fanVotes(byId(id)) - Math.round(viewerView(byId(id)).hate * 3)); });
   }
 
   // Find the result. Ties are broken by the viewers: fewest fans goes home,
@@ -147,7 +153,9 @@ function afterOutVote(mode, options, ballots, counts, result) {
       if (al && al.members.includes(t)) {
         bump(t, PLAYER, -30);
         al.members.forEach(m => { if (m !== t && m !== PLAYER) bump(m, PLAYER, -10); });
+        recordMoment(me(), `voted against ally ${byId(t).name}`, 1, 7);
       }
+      checkPact(t);
     }
   }
 }

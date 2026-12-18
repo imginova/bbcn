@@ -135,11 +135,17 @@ function relLabel(v) {
 const relClass = v => v >= 10 ? 'rel-good' : v > -10 ? 'rel-ok' : 'rel-bad';
 
 // The stat a contestant really plays a mini-game with: the stat that game
-// uses, plus 2 if it's their strength, minus 2 if it's their weakness.
+// uses, plus 2 if it's their strength, minus 2 if it's their weakness, minus
+// HURT if they got hurt this episode, plus PRACTICE if they practiced for it
+// (both from drama.js, and both only count in the episode they happened).
 function effStat(c, kind) {
-  return c.stats[KINDS[kind].stat]
+  const stat = KINDS[kind].stat;
+  const now = S ? S.ep : -1;
+  return c.stats[stat]
     + (c.good.includes(kind) ? GOOD_BONUS : 0)
-    - (c.bad.includes(kind) ? BAD_PENALTY : 0);
+    - (c.bad.includes(kind) ? BAD_PENALTY : 0)
+    - (c.hurt && c.hurt.ep === now && c.hurt.stat === stat ? HURT : 0)
+    + (c.boost && c.boost.ep === now && c.boost.stat === stat ? PRACTICE : 0);
 }
 
 // A score out of 100 for a contestant the computer plays for (see the

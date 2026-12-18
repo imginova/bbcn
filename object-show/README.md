@@ -11,8 +11,8 @@ Make your own object, then try to win a season of an object show. Every contesta
 
 1. **Your object:** name, symbol, color, personality, five stats (1-10), a strength (+2) and a weakness (-2), up to 3 traits (they decide who likes you at the start), a catchphrase and a bio.
 2. **Season setup:** 12 to 50 contestants, every object for itself or teams that merge later, how many are up for elimination, the vote type, and rejoins.
-3. **Each episode:** gossip, then 2 social moves (Talk, Ally, Drama, Campaign), then a mini-game, then the vote.
-4. **Votes:** *vote to save* (fans matter), *contestant vote* (friendships and alliances matter, and you vote too), *viewer vote to eliminate* (haters matter). The host can switch it before any vote.
+3. **Each episode:** what happened off screen (injuries, pranks, fights, going viral...), gossip, confessionals, maybe someone coming up to you, then 3 social moves (say something from 8 kinds of lines, Ally, Drama, Campaign), then a mini-game, then the vote.
+4. **Votes:** *vote to save* (fans matter), *contestant vote* (friendships, alliances and deals matter, and you vote too), *viewer vote to eliminate* (haters matter). Viewers remember what happens, recent moments most. The host can switch the vote type before any vote.
 5. **Out?** The season fast-forwards until a rejoin, where you can win your way back.
 
 ## The mini-games
@@ -41,7 +41,9 @@ Every file starts with a comment explaining its job.
 | `js/config.js` | **The numbers to tweak** for balance |
 | `js/data.js` | The stats, mini-games, personalities, the 134 objects, rivalries and word lists |
 | `js/cast.js` | Making contestants, who likes whom at the start, computer scores |
-| `js/season.js` | The rules of a season: episodes, social moves, eliminations, rejoins, the finale |
+| `js/season.js` | The rules of a season: episodes, social moves and dialogue, eliminations, rejoins, the finale |
+| `js/drama.js` | What happens off screen: random events, confessionals, someone coming up to you |
+| `js/viewers.js` | What the viewers remember (moments) and think of each object |
 | `js/votes.js` | The three kinds of vote and how every voter decides |
 | `js/minigames.js` | The mini-game engine and seven of the games |
 | `js/arena.js` | The two 2D games where you move and push |

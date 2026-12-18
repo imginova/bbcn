@@ -33,10 +33,37 @@ const SIM_PER_STAT = 5.5;
 const SIM_NOISE = 12;
 
 // ----- Social -----
-const ACTIONS_PER_EP = 2;      // things you can do between challenges each episode
+const ACTIONS_PER_EP = 3;      // things you can do between challenges each episode (was 2; 3 since dialogue choices)
 const AI_ACTION_CHANCE = 0.35; // chance that each computer object does something social each episode
 const ALLIANCE_MAX = 5;        // biggest an alliance can get
 const NEWS_SHOWN = 8;          // how many gossip lines the episode recap shows (yours always show)
+
+// ----- Off screen (drama.js) -----
+const EVENTS_MIN = 1;          // random events per episode: at least this many...
+const EVENTS_EXTRA = 0.6;      // ...plus one more this often...
+const EVENTS_BIG_CAST = 20;    // ...plus one more while at least this many are left
+const EVENT_ON_YOU = 0.25;     // chance an event that can happen to anyone picks you
+const CONFESSIONALS = 3;       // confessional clips per episode
+const ENCOUNTER_CHANCE = 0.65; // chance someone comes up to you between challenges
+const HURT = 2;                // a hurt stat counts this much lower for one episode
+const PRACTICE = 1;            // practicing together counts this much higher for one episode
+
+// ----- What the viewers remember (viewers.js) -----
+// Everything that happens on the show can become a MOMENT for an object:
+// viewers loved it, hated it, or both. Recent moments count most: each
+// episode ago, a moment counts MOMENT_FADE times as much (0.75 = a quarter
+// less every episode).
+const MOMENT_FADE = 0.75;
+const MOMENT_WEIGHT = 3;       // a moment's love/hate counts this many fans/haters while it's fresh
+const MOMENT_KEEP = 14;        // moments remembered per object (older ones are forgotten)
+const BORING_HATE = 10;        // no moments for a while: "who even is that?"
+// Viewers vote mostly on personality, not on challenges (on request): each
+// personality starts with its own love and hate (VIEWER_APPEAL in data.js),
+// Charm adds love, and how an object BEHAVES makes most of the moments.
+// Winning a challenge is only a small moment, and losing one isn't one.
+const CHARM_LOVE = 2;          // love per point of Charm
+const CHALLENGE_LOVE = 2;      // a challenge win's moment (a fight or going viral is 4 to 8)
+const UNDERDOG_LOVE = 5;       // per time up for elimination, if never won a challenge
 
 // ----- Fans and haters -----
 // Viewers count as two numbers per object: FANS (want to save you) and HATERS

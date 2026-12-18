@@ -99,12 +99,19 @@ const rejoinDue = () => S.rejoinIdx < S.rejoinAt.length && alive().length <= S.r
 // computer objects be social, and writes the recap.
 function beginEpisode() {
   S.ep++;
-  const news = [];
+  // Lines saved from last episode's vote (a deal kept or broken) come first.
+  const news = (S.carry || []).slice();
+  S.carry = [];
+  if (S.pact && S.pact.ep < S.ep) S.pact = null; // an old deal runs out
   checkMerge(news);
   aiSocial(news);
   const kind = pick(KIND_ORDER.filter(k => k !== S.lastKind));
   S.lastKind = kind;
   S.cur = { type: 'ep', title: pickTitle(), kind, news, actionsLeft: me().alive ? ACTIONS_PER_EP : 0, actionLog: [] };
+  // The off-screen part of the episode (drama.js).
+  S.cur.events = randomEvents();
+  S.cur.confessionals = makeConfessionals();
+  S.cur.encounter = me().alive ? makeEncounter() : null;
   S.phase = me().alive ? 'social' : 'ff';
   save();
 }
@@ -143,8 +150,10 @@ function finishChallenge(scores) {
 
   const winner = byId(c.ranking[0]);
   winner.wins++;
-  winner.fans += 4;
-  c.ranking.slice(1, 3).forEach(id => { byId(id).fans += 2; });
+  // Viewers barely care who wins challenges: they vote on personality (see
+  // viewers.js). A win is only a small moment, and losing isn't one at all.
+  winner.fans += 1;
+  recordMoment(winner, `won ${KINDS[c.kind].name}`, CHALLENGE_LOVE, 0);
 
   if (teamsActive()) {
     // Team score = the average of its members' scores. The lowest team loses
@@ -157,7 +166,6 @@ function finishChallenge(scores) {
     live.sort((a, b) => c.teamScores[b] - c.teamScores[a]);
     c.winTeam = live[0];
     c.loseTeam = live[live.length - 1];
-    alive().filter(o => o.team === c.winTeam).forEach(o => { o.fans += 1; });
     c.nominees = c.ranking.filter(id => byId(id).team === c.loseTeam);
   } else {
     const up = Math.min(S.settings.up, c.ranking.length - 1);
@@ -226,7 +234,7 @@ function eliminate(id) {
   // rejoiner who goes out again moves to the end of this list.
   S.outOrder = (S.outOrder || []).filter(o => o !== id).concat(id);
   // Survivors of the vote get a little sympathy from the viewers.
-  S.cur.nominees.filter(n => n !== id).forEach(n => { byId(n).fans += 2; });
+  S.cur.nominees.filter(n => n !== id).forEach(n => { byId(n).fans += 2; recordMoment(byId(n), 'survived the vote', 3, 0); });
   // An alliance of one isn't an alliance.
   const al = allianceOf(id);
   if (al) {
@@ -263,6 +271,7 @@ function bringBack(id) {
   c.elimEp = null;
   S.outOrder = (S.outOrder || []).filter(o => o !== id);
   c.fans += 5;
+  recordMoment(c, `came back from ${BIN}`, 6, 1);
   if (teamsActive()) {
     // Join the smallest team.
     const sizes = S.teams.map((t, i) => alive().filter(o => o.team === i).length);
@@ -360,6 +369,8 @@ function aiSocial(news) {
       const t = shuffle(others).slice(0, 4).sort((a, b) => S.rel[c.id][a.id] - S.rel[c.id][b.id])[0];
       bump(t.id, c.id, -18); bump(c.id, t.id, -8);
       c.fans += 3; c.haters += 5;
+      recordMoment(c, `started drama with ${t.name}`, 3, 6);
+      recordMoment(t, `got picked on by ${c.name}`, 3, 0);
       line = `${nm(c)} started drama with ${t.isPlayer ? '<b class="hl">YOU</b>' : nm(t)}: ${esc(pick(INSULTS))}`;
       aboutMe = t.isPlayer;
     } else if (act === 'ally') {
@@ -367,6 +378,7 @@ function aiSocial(news) {
       if (r) { line = r.line; aboutMe = r.aboutMe; }
     } else {
       c.fans += randInt(3, 6) + Math.round(c.stats.cha * 0.5);
+      recordMoment(c, 'begged for votes', 3, 1);
       if (chance(0.4)) line = `${nm(c)} posted a "vote for me" video. It got a lot of views.`;
     }
     if (line) (aboutMe ? mine : lines).push(line);
@@ -415,18 +427,74 @@ function newAlliance(members) {
 // ---------------------------------------------------------------------
 // Each returns one sentence (HTML) saying what happened.
 
-function actTalk(t) {
-  const p = me();
-  const topic = pick(TALK_TOPICS);
-  if (chance(0.72 + (p.stats.cha - 5) * 0.03 + (p.stats.lck - 5) * 0.015)) {
-    const gain = Math.max(2, Math.round((6 + p.stats.cha * 1.1) * PERSONALITIES[t.pers].talkGain + gauss() * 2));
-    bump(t.id, PLAYER, gain);
-    // Their close friends warm up to you a little too.
-    alive().forEach(f => { if (!f.isPlayer && f !== t && S.rel[f.id][t.id] >= 40) bump(f.id, PLAYER, 2); });
-    return `You and ${nm(t)} talked about ${topic}. ${nm(t)} likes you more. <span class="up">+${gain}</span>`;
+// Saying something to someone (the dialogue choices, DIALOGUE in data.js).
+// `key` is which kind of line; `about` is who you gossip about. How much they
+// like you more depends on the line, their personality (REACTIONS), your
+// Charm, and a bit of luck. Returns the little conversation as HTML.
+function actSay(t, key, about) {
+  const p = me(), d = DIALOGUE[key];
+  const fill = text => text.replace('{topic}', pick(TALK_TOPICS)).replace('{object}', t.object.toLowerCase())
+    .replace('{about}', about ? about.name : 'them');
+  const said = key === 'joke' ? pick(JOKES) : fill(pick(d.you));
+  const convo = reply => `You to ${nm(t)}: "${esc(said)}"<br>${nm(t)}: ${reply}`;
+  const pts = n => n > 0 ? ` <span class="up">+${n}</span>` : n < 0 ? ` <span class="down">${n}</span>` : '';
+
+  // Apologizing only does something if they're actually mad at you.
+  if (key === 'apologize') {
+    const r = S.rel[t.id][PLAYER];
+    if (r >= 0) { bump(t.id, PLAYER, 1); return convo('"Apologize for what? We\'re good!"') + pts(1); }
+    const gain = Math.round(12 + p.stats.cha * 1.2 + gauss() * 3);
+    if (chance(0.55 + p.stats.cha * 0.04)) {
+      bump(t.id, PLAYER, gain);
+      recordMoment(p, `apologized to ${t.name}`, 3, 0);
+      return convo('"...Okay. Apology accepted."') + pts(gain);
+    }
+    bump(t.id, PLAYER, -3);
+    return convo('"Too little, too late."') + pts(-3);
   }
-  bump(t.id, PLAYER, -4);
-  return `You tried to talk to ${nm(t)} about ${topic}, but it got awkward. <span class="down">-4</span>`;
+
+  // Gossip backfires if they like the one you're gossiping about.
+  if (key === 'gossip' && about && S.rel[t.id][about.id] >= 30) {
+    bump(t.id, PLAYER, -10);
+    return convo(`"Hey! ${esc(about.name)} is my friend!"`) + pts(-10);
+  }
+
+  // Did it land at all? Charm and Luck help; a flop is just awkward.
+  if (!chance(0.75 + (p.stats.cha - 5) * 0.03 + (p.stats.lck - 5) * 0.015)) {
+    bump(t.id, PLAYER, -4);
+    return convo(`${pick(REPLIES.meh)} <span class="dim">(it got awkward)</span>`) + pts(-4);
+  }
+  const mult = (REACTIONS[t.pers] || {})[key] ?? 1;
+  let gain = Math.round(d.base * mult * (0.8 + p.stats.cha * 0.04) + gauss() * 2);
+  if (mult < 0) gain = Math.min(-2, gain);
+  else gain = Math.max(1, gain);
+  if (key === 'gossip' && about && S.rel[t.id][about.id] <= -20) gain += 5; // they love hearing it
+  bump(t.id, PLAYER, gain);
+  const reply = pick(mult >= 1.4 ? REPLIES.love : mult >= 0.9 ? REPLIES.like : mult > 0 ? REPLIES.meh : REPLIES.hate);
+  let extra = '';
+
+  // Their close friends warm up to you a little too.
+  if (gain > 0) alive().forEach(f => { if (!f.isPlayer && f !== t && S.rel[f.id][t.id] >= 40) bump(f.id, PLAYER, 2); });
+  // The cameras are always rolling: how you treat people is what viewers remember most.
+  if (key === 'joke' && mult >= 0.9) recordMoment(p, 'cracked everyone up', 3, 0);
+  if (key === 'compliment') recordMoment(p, `was sweet to ${t.name}`, 2, 0);
+  if (key === 'gossip' && about) recordMoment(p, `gossiped about ${about.name}`, 1, 3);
+  if (key === 'strategy') {
+    // They tell you who they'd vote out right now (the truth).
+    const options = alive().filter(o => o !== t).map(o => o.id);
+    const target = options.length ? byId(aiVoteOut(t.id, options)) : null;
+    if (target) extra = `<br><span class="dim">${nm(t)} says they'd vote for</span> ${target.isPlayer ? '<b class="bad">YOU</b>' : nm(target)}.`;
+  }
+  if (key === 'gossip' && about && chance(0.25)) {
+    bump(about.id, PLAYER, -12);
+    extra = `<br><span class="bad">Uh oh: ${nm(about)} overheard you.</span> <span class="down">-12</span>`;
+  }
+  if (key === 'brag') {
+    p.fans += 3;
+    recordMoment(p, 'bragged on camera', 1, 2);
+    extra = ' <span class="up">+3 fans</span>';
+  }
+  return convo(reply) + pts(gain) + extra;
 }
 
 function actAlly(t) {
@@ -467,6 +535,8 @@ function actDrama(t) {
   const fans = Math.round(5 + p.stats.cha * 0.6);
   p.fans += fans;
   p.haters += 9;
+  recordMoment(p, `started drama with ${t.name}`, 3, 6);
+  recordMoment(t, `got picked on by ${p.name}`, 3, 0);
   return `You started drama with ${nm(t)}: ${esc(pick(INSULTS))} The viewers ate it up. <span class="up">+${fans} fans</span> <span class="down">+9 haters</span>`;
 }
 
@@ -475,6 +545,7 @@ function actCampaign() {
   const fans = Math.max(2, Math.round(6 + p.stats.cha * 1.2 + gauss() * 2));
   p.fans += fans;
   p.haters += 1;
+  recordMoment(p, 'begged for votes', 3, 1);
   return `You posted a "vote for me" video. <span class="up">+${fans} fans</span> (and one new hater)`;
 }
 
@@ -484,6 +555,7 @@ function actLeave() {
   al.members = al.members.filter(m => m !== PLAYER);
   al.members.forEach(m => bump(m, PLAYER, -15));
   if (al.members.length < 2) S.alliances = S.alliances.filter(a => a !== al);
+  recordMoment(me(), `walked out on ${al.name}`, 1, 3);
   return `You left <i>${esc(al.name)}</i>. Your old allies feel betrayed. <span class="down">-15</span>`;
 }
 
@@ -500,10 +572,11 @@ function answerInvite(yes) {
 }
 
 // Runs one player action, uses up one of this episode's actions and saves.
-function doAction(type, targetId) {
+// `extra` is the dialogue line's kind (for 'say') and who it's about.
+function doAction(type, targetId, extra = {}) {
   const t = targetId === undefined ? null : byId(targetId);
   let line = '';
-  if (type === 'talk') line = actTalk(t);
+  if (type === 'say') line = actSay(t, extra.key, extra.about === undefined ? null : byId(extra.about));
   else if (type === 'ally') line = actAlly(t);
   else if (type === 'drama') line = actDrama(t);
   else if (type === 'campaign') line = actCampaign();

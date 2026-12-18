@@ -39,6 +39,7 @@ let CAST_NAMES = [];
 let revealTimer = null, ffTimer = null; // timers for the vote reveal and fast-forward
 let ffLines = [];                       // the fast-forward log (not saved)
 let targetId = null;                    // who's picked in the social "target" list
+let aboutId = null;                     // who you'd gossip about
 
 // Only replaces an element's HTML when it actually changed, so redrawing
 // every frame doesn't rebuild the page (or lose a hovered button).
@@ -286,7 +287,21 @@ function socialHtml() {
   let h = titleCard(`EPISODE ${S.ep}`, c.title);
   const last = S.history[S.history.length - 1];
   if (last) h += `<p class="dim">Last time: ${nm(byId(last.out))} was sent to ${BIN}.</p>`;
+  // What happened off screen (drama.js). Seasons saved before this existed have none.
+  if (c.events && c.events.length) h += `<div class="section"><h3>MEANWHILE, OFF SCREEN...</h3><ul class="feed">${c.events.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
   h += `<div class="section"><h3>GOSSIP</h3>${c.news.length ? `<ul class="feed">${c.news.map(n => `<li>${n}</li>`).join('')}</ul>` : '<p class="dim">A quiet day. Suspiciously quiet.</p>'}</div>`;
+  if (c.confessionals && c.confessionals.length) {
+    h += `<div class="section"><h3>CONFESSIONALS</h3>${c.confessionals.map(x =>
+      `<div class="conf"><span class="rec">[● REC]</span> ${nm(byId(x.id))}: <i>"${x.text}"</i></div>`).join('')}</div>`;
+  }
+
+  // Someone comes up to you (answering is free).
+  const e = c.encounter;
+  if (e && byId(e.from).alive) {
+    h += `<div class="box alert section"><h3>${nm(byId(e.from))} COMES UP TO YOU</h3><p>"${e.text}"</p>`;
+    h += e.result ? `<p>${e.result}</p>` : `<div class="btn-row">${e.answers.map((a, i) => `<button class="btn" data-act="reply" data-i="${i}">${esc(a)}</button>`).join('')}</div><p class="hint">Answering is free.</p>`;
+    h += '</div>';
+  }
 
   if (S.invite && byId(S.invite.from).alive) {
     h += `<div class="box alert section">${nm(byId(S.invite.from))} wants to team up with you in an alliance. (Answering is free.)
@@ -295,14 +310,22 @@ function socialHtml() {
 
   const others = alive().filter(o => !o.isPlayer).sort((a, b) => a.name.localeCompare(b.name));
   if (targetId === null || !others.some(o => o.id === targetId)) targetId = others[0].id;
+  const aboutOptions = others.filter(o => o.id !== targetId);
+  if (!aboutOptions.some(o => o.id === aboutId)) aboutId = aboutOptions.length ? aboutOptions[0].id : null;
   const al = allianceOf(PLAYER);
   h += `<div class="section box"><h3>YOUR MOVE · ${c.actionsLeft} LEFT</h3>`;
   if (c.actionsLeft > 0) {
     h += `<div class="target-row"><label for="actTarget">With:</label><select id="actTarget">${others.map(o =>
       `<option value="${o.id}"${o.id === targetId ? ' selected' : ''}>${esc(o.sym)} ${esc(o.name)} (${relLabel(S.rel[o.id][PLAYER])})${al && al.members.includes(o.id) ? ' ♦ ally' : ''}</option>`).join('')}</select>
-      <button class="btn small" data-act="inspectTarget">Card</button></div>
+      <button class="btn small" data-act="inspectTarget">Card</button>
+      <span class="hint">${PERSONALITIES[byId(targetId).pers].name}</span></div>
+      <div class="sub-label">SAY SOMETHING</div>
+      <div class="action-grid">${DIALOGUE_ORDER.map(k =>
+        `<button class="btn" data-act="say" data-key="${k}">${DIALOGUE[k].name}<span class="act-hint">${esc(DIALOGUE[k].hint)}</span></button>`).join('')}</div>
+      <div class="target-row about-row"><label for="actAbout">Gossip about:</label><select id="actAbout">${others.filter(o => o.id !== targetId).map(o =>
+        `<option value="${o.id}"${o.id === aboutId ? ' selected' : ''}>${esc(o.sym)} ${esc(o.name)}</option>`).join('')}</select></div>
+      <div class="sub-label">OR DO SOMETHING</div>
       <div class="action-grid">
-        <button class="btn" data-act="act" data-type="talk">Talk<span class="act-hint">They like you more</span></button>
         <button class="btn" data-act="act" data-type="ally">Ally<span class="act-hint">Vote together</span></button>
         <button class="btn" data-act="act" data-type="drama">Drama<span class="act-hint">+fans, +haters, they hate you</span></button>
         <button class="btn" data-act="act" data-type="campaign">Campaign<span class="act-hint">+fans (no target)</span></button>
@@ -319,7 +342,9 @@ function socialHtml() {
 
 function statLine(kind) {
   const k = KINDS[kind], stat = STATS.find(s => s.id === k.stat), p = me();
-  const note = p.good.includes(kind) ? ' <span class="good">(your strength, +2)</span>' : p.bad.includes(kind) ? ' <span class="bad">(your weakness, -2)</span>' : '';
+  let note = p.good.includes(kind) ? ' <span class="good">(your strength, +2)</span>' : p.bad.includes(kind) ? ' <span class="bad">(your weakness, -2)</span>' : '';
+  if (p.hurt && p.hurt.ep === S.ep && p.hurt.stat === k.stat) note += ` <span class="bad">(hurt, -${HURT})</span>`;
+  if (p.boost && p.boost.ep === S.ep && p.boost.stat === k.stat) note += ` <span class="good">(practiced, +${PRACTICE})</span>`;
   return `Uses <b>${stat.name}</b>. Yours counts as <b class="hl">${effStat(p, kind)}</b>${note}.`;
 }
 
@@ -451,7 +476,7 @@ function revealHtml() {
     else if (purpose === 'back') tag = isResult ? '<span class="good tagline2">IS BACK!</span>' : '<span class="dim tagline2">STAYS IN THE BIN</span>';
     else tag = isResult ? '<span class="good tagline2">WINNER!</span>' : '<span class="dim tagline2">RUNNER-UP</span>';
     const count = v.auto ? 'no vote needed' : `${fmt(n)} ${unit}${n === 1 ? '' : 's'}`;
-    h += `<div class="reveal-row${isResult ? ' result' + (purpose === 'out' ? '' : ' win') : ''}"><span class="nm">${nm(byId(id))}</span><span class="vbar"><span class="vb">${v.auto ? '' : '█'.repeat(Math.max(1, Math.round(n / max * 20)))} </span><span class="dim">${count}</span></span>${tag}</div>`;
+    h += `<div class="reveal-row${isResult ? ' result' + (purpose === 'out' ? '' : ' win') : ''}"><span class="nm">${nm(byId(id))}</span><span class="vbar"><span class="vb">${v.auto ? '' : '█'.repeat(Math.max(1, Math.round(n / max * 20)))} </span><span class="dim">${count}</span></span>${tag}${v.mode !== 'contest' && !v.auto ? `<span class="why-row">${viewerReasons(byId(id))}</span>` : ''}</div>`;
   });
   h += '</div>';
 
@@ -587,6 +612,8 @@ function openInspect(c) {
     h += `<dl class="kv"><dt>Status</dt><dd>${status}</dd>${team ? `<dt>Team</dt><dd class="o-${team.color}">${esc(team.name)}</dd>` : ''}${al ? `<dt>Alliance</dt><dd>${esc(al.name)}</dd>` : ''}
       <dt>Fans</dt><dd class="good">${fmt(c.fans)}</dd><dt>Haters</dt><dd class="bad">${fmt(c.haters)}</dd><dt>Wins</dt><dd>${c.wins}</dd><dt>Times up</dt><dd>${c.timesUp}</dd>`;
     if (!c.isPlayer) { const r = S.rel[c.id][PLAYER]; h += `<dt>About you</dt><dd class="${relClass(r)}">${relLabel(r)} (${r > 0 ? '+' : ''}${r})</dd>`; }
+    h += `<dt>Viewers</dt><dd>${viewerReasons(c)}</dd>`;
+    if (c.hurt && c.hurt.ep === S.ep) h += `<dt>Hurt</dt><dd class="bad">${STATS.find(s => s.id === c.hurt.stat).name} -${HURT} this episode</dd>`;
     h += '</dl>';
     const others = alive().filter(o => o !== c && !o.isPlayer);
     if (others.length) {
