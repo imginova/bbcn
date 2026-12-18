@@ -237,11 +237,11 @@ const ENCOUNTERS = {
     answers: [
       { text: 'Sure!', run: e => {
         // Practicing together helps you both a little in this episode's challenge.
-        const stat = KINDS[S.cur.kind].stat;
+        const stat = KINDS[S.cur.kind].stats[0];
         byId(e.from).boost = { stat, ep: S.ep };
         me().boost = { stat, ep: S.ep };
         bump(e.from, PLAYER, 12);
-        return [`You practice together. You both get ${statName(stat)} +${PRACTICE} for this challenge.`, 12];
+        return [`You practice together. You both get +${PRACTICE} in ${KINDS[S.cur.kind].name}.`, 12];
       } },
       { text: 'Sorry, I\'m busy.', run: e => { bump(e.from, PLAYER, -4); return ['"Oh. Okay."', -4]; } },
     ],

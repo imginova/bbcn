@@ -134,6 +134,7 @@ function arenaMove(m, e, dx, dy) {
   const other = entAt(g, nx, ny);
   if (other) {
     if (sameTeam(e.c, other.c)) return false;
+    if (!e.c.isPlayer && S.rel[e.c.id][other.c.id] >= FRIEND) return false; // computer objects never shove a friend
     const diff = effStat(e.c, 'arena') - effStat(other.c, 'arena');
     if (diff <= -4) return false; // far too heavy to move
     const k = 1 + (diff >= 3 ? 1 : 0) + (diff >= 6 ? 1 : 0);
@@ -154,6 +155,7 @@ function arenaFall(m, e, by) {
   g.outs.push(e.c.id);
   const left = g.ents.filter(o => !o.out).length;
   g.log.push(by ? `${nm(by.c)} shoved ${nm(e.c)} off! <span class="dim">(${left} left)</span>` : `${nm(e.c)} fell off! <span class="dim">(${left} left)</span>`);
+  if (by) bump(e.c.id, by.c.id, -6); // getting shoved off is remembered
   if (e.c.isPlayer) g.playerOut = true;
 }
 
@@ -169,11 +171,17 @@ function arenaAI(m, e) {
     if (onPlatform(g, e.x + dx, e.y + dy)) arenaMove(m, e, dx, dy);
     return;
   }
+  // Pick a target: close by, and the more they're disliked the better
+  // (every 15 points of dislike counts like being one step closer).
+  // Friends are left alone while anyone else is left.
   let target = null, best = Infinity;
-  for (const o of g.ents) {
-    if (o === e || o.out || sameTeam(c, o.c)) continue;
-    const d = Math.abs(o.x - e.x) / 2 + Math.abs(o.y - e.y) - (S.rel[c.id][o.c.id] < -30 ? 3 : 0);
-    if (d < best) { best = d; target = o; }
+  for (const pass of [true, false]) {
+    for (const o of g.ents) {
+      if (o === e || o.out || sameTeam(c, o.c) || (pass && S.rel[c.id][o.c.id] >= FRIEND)) continue;
+      const d = Math.abs(o.x - e.x) / 2 + Math.abs(o.y - e.y) + S.rel[c.id][o.c.id] / 15;
+      if (d < best) { best = d; target = o; }
+    }
+    if (target) break;
   }
   if (target) arenaStepToward(m, e, target.x, target.y);
 }
@@ -284,6 +292,7 @@ function raceStep(m, e, dx, dy) {
   const other = entAt(g, nx, ny);
   if (other) {
     if (sameTeam(e.c, other.c)) return false;
+    if (!e.c.isPlayer && S.rel[e.c.id][other.c.id] >= FRIEND) return false; // never shove a friend
     if (effStat(e.c, 'arena') - effStat(other.c, 'arena') <= -4) return false;
     if (!shove(g, other, dx, dy, 1, (x, y) => raceFree(g, x, y))) return false;
     if (other.x >= g.FX) raceFinish(m, other);
@@ -312,7 +321,9 @@ function raceAI(m, e) {
   const x0 = e.x;
   if (raceFree(g, e.x + 1, e.y)) {
     const o = entAt(g, e.x + 1, e.y);
-    if (!o || S.rel[c.id][o.c.id] < -20 || chance(0.35)) { if (raceStep(m, e, 1, 0)) { e.stuck = 0; return; } }
+    // Shove rivals out of the way (enemies always, others sometimes); never a friend.
+    const shoveOk = o && S.rel[c.id][o.c.id] < FRIEND && (S.rel[c.id][o.c.id] < -20 || chance(0.35));
+    if (!o || shoveOk) { if (raceStep(m, e, 1, 0)) { e.stuck = 0; return; } }
   }
   for (let d = 1; d < g.H; d++) {
     for (const dy of shuffle([-1, 1])) {

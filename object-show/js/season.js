@@ -75,11 +75,23 @@ function newSeason(settings, design, castNames) {
 // Deals everyone into teams like cards (so team sizes differ by at most one)
 // and gives each team a random silly name.
 function makeTeams() {
-  const count = clamp(S.settings.teamCount, TEAM_COUNT_MIN, TEAM_COUNT_MAX);
+  // 'auto' picks about one team per TEAM_AUTO_SIZE objects (see config.js).
+  const size = S.cast.length;
+  const want = S.settings.teamCount === 'auto' ? teamCountAuto(size) : Number(S.settings.teamCount) || TEAM_COUNT_MIN;
+  const count = clamp(want, TEAM_COUNT_MIN, teamCountMax(size));
   const adj = shuffle(TEAM_ADJ), noun = shuffle(TEAM_NOUN);
   S.teams = [];
   for (let i = 0; i < count; i++) S.teams.push({ name: `Team ${adj[i]} ${noun[i]}`, color: TEAM_COLORS[i] });
   shuffle(S.cast).forEach((c, i) => { c.team = i % count; });
+}
+
+// How well a team gets along: the average of how every member feels about
+// every other member, turned into a bonus or penalty of up to
+// TEAM_SPIRIT_MAX points (see config.js).
+function teamSpirit(members) {
+  let sum = 0, n = 0;
+  for (const a of members) for (const b of members) if (a !== b) { sum += S.rel[a.id][b.id]; n++; }
+  return n ? Math.round(clamp(sum / n * TEAM_SPIRIT, -TEAM_SPIRIT_MAX, TEAM_SPIRIT_MAX)) : 0;
 }
 
 // ---------------------------------------------------------------------
@@ -104,6 +116,9 @@ function beginEpisode() {
   S.carry = [];
   if (S.pact && S.pact.ep < S.ep) S.pact = null; // an old deal runs out
   checkMerge(news);
+  // Sticking to the same one or two objects gets noticed (viewers.js).
+  const circle = checkCircles();
+  if (circle) news.unshift(circle);
   aiSocial(news);
   const kind = pick(KIND_ORDER.filter(k => k !== S.lastKind));
   S.lastKind = kind;
@@ -156,11 +171,14 @@ function finishChallenge(scores) {
   recordMoment(winner, `won ${KINDS[c.kind].name}`, CHALLENGE_LOVE, 0);
 
   if (teamsActive()) {
-    // Team score = the average of its members' scores. The lowest team loses
-    // and everyone on it is up for elimination.
+    // Team score = the average of its members' scores, plus TEAM SPIRIT: a
+    // team whose members like each other plays better together, and a team
+    // full of enemies worse. The lowest team loses and everyone on it is up
+    // for elimination.
+    c.teamSpirit = S.teams.map((t, i) => teamSpirit(alive().filter(o => o.team === i)));
     c.teamScores = S.teams.map((t, i) => {
       const ids = c.ranking.filter(id => byId(id).team === i);
-      return ids.length ? Math.round(ids.reduce((sum, id) => sum + scores[id], 0) / ids.length) : null;
+      return ids.length ? Math.round(ids.reduce((sum, id) => sum + scores[id], 0) / ids.length + c.teamSpirit[i]) : null;
     });
     const live = c.teamScores.map((s, i) => i).filter(i => c.teamScores[i] !== null);
     live.sort((a, b) => c.teamScores[b] - c.teamScores[a]);
@@ -362,6 +380,7 @@ function aiSocial(news) {
       const t = pick(shuffle(others).slice(0, 4).sort((a, b) => S.rel[c.id][b.id] - S.rel[c.id][a.id]).slice(0, 2));
       const gain = Math.round(rand(5, 12) * p.talkGain);
       bump(c.id, t.id, gain); bump(t.id, c.id, gain);
+      noteAction(c, 'talk', t.id);
       line = `${nm(c)} and ${nm(t)} bonded over ${pick(TALK_TOPICS)}.`;
       aboutMe = t.isPlayer;
     } else if (act === 'drama') {
@@ -371,14 +390,16 @@ function aiSocial(news) {
       c.fans += 3; c.haters += 5;
       recordMoment(c, `started drama with ${t.name}`, 3, 6);
       recordMoment(t, `got picked on by ${c.name}`, 3, 0);
+      noteAction(c, 'drama', t.id);
       line = `${nm(c)} started drama with ${t.isPlayer ? '<b class="hl">YOU</b>' : nm(t)}: ${esc(pick(INSULTS))}`;
       aboutMe = t.isPlayer;
     } else if (act === 'ally') {
       const r = aiAlly(c);
-      if (r) { line = r.line; aboutMe = r.aboutMe; }
+      if (r) { line = r.line; aboutMe = r.aboutMe; noteAction(c, 'ally', null); }
     } else {
       c.fans += randInt(3, 6) + Math.round(c.stats.cha * 0.5);
       recordMoment(c, 'begged for votes', 3, 1);
+      noteAction(c, 'campaign', null);
       if (chance(0.4)) line = `${nm(c)} posted a "vote for me" video. It got a lot of views.`;
     }
     if (line) (aboutMe ? mine : lines).push(line);
@@ -581,6 +602,9 @@ function doAction(type, targetId, extra = {}) {
   else if (type === 'drama') line = actDrama(t);
   else if (type === 'campaign') line = actCampaign();
   if (!line) return;
+  // Doing the same thing too often bores the viewers (viewers.js).
+  const bored = noteAction(me(), type === 'say' ? 'say:' + extra.key : type, targetId);
+  if (bored) line += `<br><span class="bad">The viewers are getting tired of this. +${bored} haters</span>`;
   S.cur.actionLog.push(line);
   S.cur.actionsLeft--;
   save();
