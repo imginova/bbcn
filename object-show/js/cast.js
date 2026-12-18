@@ -135,24 +135,35 @@ function relLabel(v) {
 const relClass = v => v >= 10 ? 'rel-good' : v > -10 ? 'rel-ok' : 'rel-bad';
 
 // The stat a contestant really plays a mini-game with: the stat that game
-// uses, plus 2 if it's their strength, minus 2 if it's their weakness, minus
-// HURT if they got hurt this episode, plus PRACTICE if they practiced for it
-// (both from drama.js, and both only count in the episode they happened).
+// uses (the average, for a game that uses two), plus 2 if it's their
+// strength, minus 2 if it's their weakness, minus HURT if one of those stats
+// got hurt this episode, plus PRACTICE if they practiced for it (both from
+// drama.js, and both only count in the episode they happened).
 function effStat(c, kind) {
-  const stat = KINDS[kind].stat;
+  const stats = KINDS[kind].stats;
   const now = S ? S.ep : -1;
-  return c.stats[stat]
+  const base = stats.reduce((sum, id) => sum + c.stats[id], 0) / stats.length;
+  return Math.round((base
     + (c.good.includes(kind) ? GOOD_BONUS : 0)
     - (c.bad.includes(kind) ? BAD_PENALTY : 0)
-    - (c.hurt && c.hurt.ep === now && c.hurt.stat === stat ? HURT : 0)
-    + (c.boost && c.boost.ep === now && c.boost.stat === stat ? PRACTICE : 0);
+    - (c.hurt && c.hurt.ep === now && stats.includes(c.hurt.stat) ? HURT : 0)
+    + (c.boost && c.boost.ep === now && stats.includes(c.boost.stat) ? PRACTICE : 0)) * 10) / 10;
+}
+
+// How much everyone else still in the game likes `c`, on average (-100 to 100).
+function popularity(c) {
+  const others = S ? alive().filter(o => o !== c) : [];
+  return others.length ? others.reduce((sum, o) => sum + S.rel[o.id][c.id], 0) / others.length : 0;
 }
 
 // A score out of 100 for a contestant the computer plays for (see the
-// SIM_ numbers in config.js). Luck nudges the random part up or down.
+// SIM_ numbers in config.js). Luck nudges the random part up or down. In
+// challenges where contestants deal with each other (`social` in KINDS),
+// being liked helps (others go easy on you) and being disliked hurts.
 function simScore(c, kind) {
   const luck = (c.stats.lck - 5) * 0.8;
-  return Math.round(clamp(SIM_BASE + effStat(c, kind) * SIM_PER_STAT + gauss() * SIM_NOISE + luck, 0, 100));
+  const liked = KINDS[kind].social ? popularity(c) * SOCIAL_SIM : 0;
+  return Math.round(clamp(SIM_BASE + effStat(c, kind) * SIM_PER_STAT + gauss() * SIM_NOISE + luck + liked, 0, 100));
 }
 
 // All five stats added up: a rough "how strong is this object" number.

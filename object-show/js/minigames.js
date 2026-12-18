@@ -31,6 +31,9 @@ function startMinigame(kind, ids, onDone) {
     kind, def: GAMES[kind], ids, me: me(), others: players.filter(c => !c.isPlayer), players,
     onDone, t: 0, phase: 'count', count: 3, aiScores: {}, scores: null,
   };
+  // Some games start with a choice (like picking a partner): they set
+  // `pickFirst`, wait in the 'pick' phase, and start the countdown themselves.
+  if (MG.def.pickFirst) MG.phase = 'pick';
   for (const k in held) held[k] = false;
   MG.def.init(MG);
   showMinigame();
@@ -55,7 +58,7 @@ function mgUpdate(dt) {
 function mgKey(name, down) {
   if (!MG) return;
   held[name] = down;
-  if (MG.phase === 'play' && MG.def.key) MG.def.key(MG, name, down);
+  if ((MG.phase === 'play' || MG.phase === 'pick') && MG.def.key) MG.def.key(MG, name, down);
 }
 
 // Ends the game and works out everyone's score out of 100.

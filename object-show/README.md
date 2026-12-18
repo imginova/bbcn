@@ -28,6 +28,12 @@ Make your own object, then try to win a season of an object show. Every contesta
 | Obstacle Course | Speed | Race to the finish, shoving people (2D) |
 | Pop Quiz | Smarts | Five quick questions |
 | Talent Show | Charm | Hit the notes to the beat |
+| Hot Potato | Speed + Luck | Pass the potato before it blows up; you pick who gets it |
+| Tug of War | Strength + Smarts | Three 1-on-1 duels; enemies pull harder, friends go easy |
+| Dodgeball | Strength + Speed | Throw and dodge (2D); objects aim at their enemies |
+| Three-Legged Race | Speed + Charm | Pick a partner and step in sync; friends are easier to sync with |
+
+In the games where contestants deal with each other, what they think of each other matters. In team mode, a team that gets along gets a team spirit bonus.
 
 ## How the code is organized
 
@@ -47,6 +53,7 @@ Every file starts with a comment explaining its job.
 | `js/votes.js` | The three kinds of vote and how every voter decides |
 | `js/minigames.js` | The mini-game engine and seven of the games |
 | `js/arena.js` | The two 2D games where you move and push |
+| `js/interact.js` | The four challenges where contestants deal with each other directly |
 | `js/screens.js` | Drawing every screen |
 | `js/input.js` | Clicks, keys and touch buttons |
 | `js/main.js` | Starts the game and runs the mini-game loop |

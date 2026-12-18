@@ -18,19 +18,30 @@ const STATS = [
 ];
 
 // ----- The mini-games ("kinds" of challenge) -----
-// Each uses one stat. The host's line is read out before it starts.
+// `stats` lists the stat (or stats) each one uses: with two, your stat for
+// it is the average of both. `social: true` marks the challenges where
+// contestants deal with each other directly, so what they think of each
+// other matters (see simScore in cast.js). The host's line is read out
+// before it starts.
 const KINDS = {
-  timing: { name: 'Bullseye',             stat: 'lck', host: 'Stop the marker in the zone. Five rounds, each faster than the last!' },
-  typing: { name: 'Spelling Bee',         stat: 'spd', host: 'Type five phrases faster than everyone else!' },
-  memory: { name: 'Recall',               stat: 'smt', host: 'Watch the arrows, then repeat them back. It gets longer every round!' },
-  mash:   { name: 'Tower Climb',          stat: 'str', host: 'Mash to climb the tower. Ten seconds. Go go go!' },
-  dodge:  { name: 'Falling Junk',         stat: 'spd', host: 'Dodge the junk falling from the sky. Three hits and you\'re out!' },
-  arena:  { name: 'King of the Platform', stat: 'str', host: 'Push everyone else off the platform. It shrinks, so don\'t get comfy!' },
-  race:   { name: 'Obstacle Course',      stat: 'spd', host: 'First to the finish line wins. Shoving is allowed!' },
-  quiz:   { name: 'Pop Quiz',             stat: 'smt', host: 'Five questions. Answer fast for bonus points!' },
-  talent: { name: 'Talent Show',          stat: 'cha', host: 'Hit the notes to the beat and wow the judges!' },
+  timing: { name: 'Bullseye',             stats: ['lck'], host: 'Stop the marker in the zone. Five rounds, each faster than the last!' },
+  typing: { name: 'Spelling Bee',         stats: ['spd'], host: 'Type five phrases faster than everyone else!' },
+  memory: { name: 'Recall',               stats: ['smt'], host: 'Watch the arrows, then repeat them back. It gets longer every round!' },
+  mash:   { name: 'Tower Climb',          stats: ['str'], host: 'Mash to climb the tower. Ten seconds. Go go go!' },
+  dodge:  { name: 'Falling Junk',         stats: ['spd'], host: 'Dodge the junk falling from the sky. Three hits and you\'re out!' },
+  arena:  { name: 'King of the Platform', stats: ['str'], social: true, host: 'Push everyone else off the platform. It shrinks, so don\'t get comfy!' },
+  race:   { name: 'Obstacle Course',      stats: ['spd'], social: true, host: 'First to the finish line wins. Shoving is allowed!' },
+  quiz:   { name: 'Pop Quiz',             stats: ['smt'], host: 'Five questions. Answer fast for bonus points!' },
+  talent: { name: 'Talent Show',          stats: ['cha'], host: 'Hit the notes to the beat and wow the judges!' },
+  // Challenges where contestants deal with each other directly (interact.js).
+  potato:    { name: 'Hot Potato',        stats: ['spd', 'lck'], social: true, host: 'Pass the potato before it blows! Whoever\'s holding it when it goes off is out.' },
+  dodgeball: { name: 'Dodgeball',         stats: ['str', 'spd'], social: true, host: 'Throw, dodge, survive. Get hit and you\'re out!' },
+  tug:       { name: 'Tug of War',        stats: ['str', 'smt'], social: true, host: 'Three one-on-one duels. Pull the flag to your side!' },
+  legs:      { name: 'Three-Legged Race', stats: ['spd', 'cha'], social: true, host: 'Pick a partner and race together. You\'ll need to be in sync!' },
 };
 const KIND_ORDER = Object.keys(KINDS);
+// The stats a challenge uses, as short names: "STR + SPD".
+const kindStatText = (kind, long) => KINDS[kind].stats.map(id => { const s = STATS.find(x => x.id === id); return long ? s.name : s.short; }).join(' + ');
 
 // ----- Personalities -----
 // These steer what computer objects do between challenges (the weights
@@ -87,7 +98,7 @@ const CATCHPHRASES = {
 // ----- Colors -----
 // Names of the color classes in style.css (.o-red and so on).
 const COLORS = ['red', 'orange', 'yellow', 'lime', 'green', 'teal', 'cyan', 'blue', 'indigo', 'purple', 'pink', 'brown', 'grey', 'white'];
-const TEAM_COLORS = ['red', 'blue', 'green', 'yellow'];
+const TEAM_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'cyan', 'pink']; // up to 8 teams
 
 // ----- Traits ("tags") -----
 // Every object has a few traits. Each trait makes some mini-games easier
@@ -95,29 +106,29 @@ const TEAM_COLORS = ['red', 'blue', 'green', 'yellow'];
 // adding these up (see kindsFor in cast.js). `label` is how the trait reads
 // in sentences and in the Pop Quiz ("Which of these is ___?").
 const TAGS = {
-  heavy:      { label: 'heavy',          kinds: { arena: 1, mash: 1, dodge: -1, race: -1 } },
-  light:      { label: 'light',          kinds: { dodge: 1, arena: -1 } },
+  heavy:      { label: 'heavy',          kinds: { arena: 1, mash: 1, tug: 1, dodge: -1, race: -1, dodgeball: -1 } },
+  light:      { label: 'light',          kinds: { dodge: 1, dodgeball: 1, arena: -1, tug: -1 } },
   round:      { label: 'round',          kinds: { race: 1, timing: -1 } },
   sharp:      { label: 'sharp',          kinds: { timing: 1, arena: 1 } },
   paper:      { label: 'made of paper',  kinds: { typing: 1, quiz: 1, arena: -1 } },
   school:     { label: 'school supplies', kinds: { quiz: 1, memory: 1 } },
   electronic: { label: 'electronic',     kinds: { memory: 1, typing: 1, dodge: -1 } },
-  bouncy:     { label: 'bouncy',         kinds: { dodge: 1, race: 1 } },
+  bouncy:     { label: 'bouncy',         kinds: { dodge: 1, race: 1, dodgeball: 1 } },
   fancy:      { label: 'fancy',          kinds: { talent: 1, mash: -1 } },
   musical:    { label: 'musical',        kinds: { talent: 1, timing: 1 } },
   food:       { label: 'food',           kinds: { talent: 1, race: -1 } },
-  tiny:       { label: 'tiny',           kinds: { dodge: 1, mash: -1, arena: -1 } },
-  big:        { label: 'big',            kinds: { mash: 1, arena: 1, dodge: -1 } },
+  tiny:       { label: 'tiny',           kinds: { dodge: 1, potato: 1, mash: -1, arena: -1, tug: -1 } },
+  big:        { label: 'big',            kinds: { mash: 1, arena: 1, tug: 1, dodge: -1 } },
   soft:       { label: 'soft',           kinds: { arena: -1, talent: 1 } },
   fragile:    { label: 'easy to break',  kinds: { arena: -1, mash: -1, talent: 1 } },
-  fire:       { label: 'on fire',        kinds: { race: 1, quiz: -1 } },
+  fire:       { label: 'on fire',        kinds: { race: 1, potato: -1, quiz: -1 } },
   cold:       { label: 'cold',           kinds: { memory: 1, race: -1 } },
   water:      { label: 'wet',            kinds: { dodge: 1, typing: -1 } },
   tool:       { label: 'a tool',         kinds: { mash: 1, timing: 1 } },
   time:       { label: 'good with time', kinds: { timing: 1, memory: 1 } },
-  sporty:     { label: 'sports gear',    kinds: { race: 1, dodge: 1, quiz: -1 } },
-  wheels:     { label: 'on wheels',      kinds: { race: 2, dodge: -1 } },
-  lazy:       { label: 'comfy',          kinds: { race: -1, mash: -1 } },
+  sporty:     { label: 'sports gear',    kinds: { race: 1, dodge: 1, dodgeball: 1, legs: 1, quiz: -1 } },
+  wheels:     { label: 'on wheels',      kinds: { race: 2, dodge: -1, legs: -1 } },
+  lazy:       { label: 'comfy',          kinds: { race: -1, mash: -1, legs: -1 } },
   loud:       { label: 'loud',           kinds: { talent: 1, memory: -1 } },
   wood:       { label: 'made of wood',   kinds: { mash: 1, typing: -1 } },
   metal:      { label: 'made of metal',  kinds: { arena: 1, talent: -1 } },

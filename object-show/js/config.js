@@ -64,6 +64,20 @@ const BORING_HATE = 10;        // no moments for a while: "who even is that?"
 const CHARM_LOVE = 2;          // love per point of Charm
 const CHALLENGE_LOVE = 2;      // a challenge win's moment (a fight or going viral is 4 to 8)
 const UNDERDOG_LOVE = 5;       // per time up for elimination, if never won a challenge
+// Viewers get bored of the same thing over and over (on request): doing the
+// same move REPEAT_LIMIT times within your last REPEAT_WINDOW moves earns
+// REPEAT_HATERS haters (more each time you keep going).
+const REPEAT_WINDOW = 5;
+const REPEAT_LIMIT = 3;
+const REPEAT_HATERS = 3;
+// ...and of objects who only ever hang out with the same one or two others:
+// CLIQUE_MIN_ACTS moves aimed at others in the last CLIQUE_EPS episodes, all
+// at CLIQUE_MAX_PEOPLE objects or fewer, earns CLIQUE_HATERS haters.
+const CLIQUE_EPS = 3;
+const CLIQUE_MIN_ACTS = 5;
+const CLIQUE_MAX_PEOPLE = 2;
+const CLIQUE_HATERS = 4;
+const ACTS_KEEP = 20;          // moves remembered per object
 
 // ----- Fans and haters -----
 // Viewers count as two numbers per object: FANS (want to save you) and HATERS
@@ -75,8 +89,26 @@ const HATERS_START = 12;
 const VOTE_SCALE = 9;          // turns fans/haters into vote counts that look like a real show
 
 // ----- Teams -----
+// Bigger casts can have more teams (on request). "Auto" gives about one
+// team per TEAM_AUTO_SIZE objects; the most you can pick is one team per
+// TEAM_MIN_SIZE objects, up to TEAM_COUNT_MAX.
 const TEAM_COUNT_MIN = 2;
-const TEAM_COUNT_MAX = 4;
+const TEAM_COUNT_MAX = 8;
+const TEAM_AUTO_SIZE = 6;
+const TEAM_MIN_SIZE = 4;
+const teamCountMax = size => clamp(Math.floor(size / TEAM_MIN_SIZE), TEAM_COUNT_MIN, TEAM_COUNT_MAX);
+const teamCountAuto = size => clamp(Math.round(size / TEAM_AUTO_SIZE), TEAM_COUNT_MIN, teamCountMax(size));
+// TEAM SPIRIT: a team whose members like each other plays better together.
+// Its score gets (average feeling between teammates) x TEAM_SPIRIT, kept
+// between -TEAM_SPIRIT_MAX and +TEAM_SPIRIT_MAX points.
+const TEAM_SPIRIT = 0.12;
+const TEAM_SPIRIT_MAX = 6;
+
+// ----- Challenges where contestants deal with each other -----
+// In those (`social` in KINDS), a computer-played score gets the object's
+// popularity (how much the others like it, -100 to 100) x SOCIAL_SIM.
+const SOCIAL_SIM = 0.12;
+const FRIEND = 40;             // liking someone this much: you won't push, throw at or pass the potato to them
 
 // ----- Elimination -----
 const UP_MIN = 2;              // solo format: how many objects are up for elimination

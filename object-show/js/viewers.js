@@ -50,6 +50,49 @@ function viewerView(c) {
   return { love, hate, boring, underdog };
 }
 
+// ---------------------------------------------------------------------
+// Doing the same thing over and over, and sticking to a small circle
+// ---------------------------------------------------------------------
+
+// How a repeated move reads in "keeps ___" (player moves are 'say:<line>').
+const ACT_LABELS = {
+  campaign: 'begging for votes', drama: 'starting drama', ally: 'asking for alliances', talk: 'chatting',
+  'say:smalltalk': 'making small talk', 'say:compliment': 'handing out compliments', 'say:joke': 'telling jokes',
+  'say:advice': 'asking for advice', 'say:strategy': 'talking strategy', 'say:gossip': 'gossiping',
+  'say:apologize': 'apologizing', 'say:brag': 'bragging',
+};
+
+// Remembers a move (and who it was aimed at). If it's the same move as too
+// many of the last few, viewers get bored: returns how many haters it earned.
+function noteAction(c, type, targetId) {
+  c.acts = (c.acts || []).concat({ ep: S.ep, type, target: targetId === undefined ? null : targetId }).slice(-ACTS_KEEP);
+  const same = c.acts.slice(-REPEAT_WINDOW).filter(a => a.type === type).length;
+  if (same < REPEAT_LIMIT) return 0;
+  const haters = REPEAT_HATERS * (same - REPEAT_LIMIT + 1);
+  c.haters += haters;
+  const what = `keeps ${ACT_LABELS[type] || 'doing the same thing'}`;
+  if (!(c.moments || []).some(m => m.ep === S.ep && m.what === what)) recordMoment(c, what, 0, 3);
+  return haters;
+}
+
+// At the start of each episode: anyone whose recent moves all went to the
+// same one or two objects gets haters ("they only hang out with each other").
+// Returns a recap line if it's you.
+function checkCircles() {
+  let line = null;
+  for (const c of alive()) {
+    const acts = (c.acts || []).filter(a => a.target !== null && S.ep - a.ep <= CLIQUE_EPS);
+    if (acts.length < CLIQUE_MIN_ACTS) continue;
+    const people = [...new Set(acts.map(a => a.target))].map(byId);
+    if (people.length > CLIQUE_MAX_PEOPLE) continue;
+    c.haters += CLIQUE_HATERS;
+    const names = people.map(p => p.name).join(' and ');
+    recordMoment(c, `only hangs out with ${names}`, 0, 3);
+    if (c.isPlayer) line = `Viewers say <b class="hl">YOU</b> only ever hang out with ${people.map(nm).join(' and ')}. Talk to more people! <span class="down">+${CLIQUE_HATERS} haters</span>`;
+  }
+  return line;
+}
+
 // A short "why" for the reveal screen and the contestant card, like
 // "Loved: won Bullseye · Hated: started drama with Rock".
 function viewerReasons(c) {

@@ -301,6 +301,12 @@ summary { cursor: pointer; color: var(--dim); }
 .qopt:hover { color: var(--accent); }
 .qopt.right { color: var(--good); }
 .qopt.wrong { color: var(--bad); text-decoration: line-through; }
+/* Names you can click in Hot Potato and the partner picker. */
+.pick-name { cursor: pointer; }
+.pick-name:hover { color: var(--accent); }
+.sel { background: var(--panel-2); outline: 1px solid var(--accent); }
+.hot { color: var(--onair); font-weight: 700; }
+.gone-name { text-decoration: line-through; }
 
 /* ----- Overlays ----- */
 .overlay { position: fixed; inset: 0; background: rgba(5, 6, 10, 0.8); display: grid; place-items: center; z-index: 20; padding: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }

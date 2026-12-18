@@ -29,7 +29,7 @@ const statsSpent = stats => STATS.reduce((sum, s) => sum + stats[s.id], 0);
 
 // The season settings (also saved).
 const SETTINGS = Object.assign({
-  size: CAST_DEFAULT, format: 'solo', teamCount: 2, mergeAt: 8, mode: 'save',
+  size: CAST_DEFAULT, format: 'solo', teamCount: 'auto', mergeAt: 8, mode: 'save',
   up: UP_DEFAULT, rejoins: 1, rejoinType: 'challenge',
 }, store.get('settings', {}));
 
@@ -119,7 +119,7 @@ function buildCreate() {
   $('meColors').innerHTML = COLORS.map(c => `<button type="button" class="swatch o-${c}" data-act="pickColor" data-color="${c}" aria-label="${c}">■</button>`).join('');
   $('mePers').innerHTML = PERSONALITY_ORDER.map(k => `<option value="${k}">${PERSONALITIES[k].name}: ${PERSONALITIES[k].desc}</option>`).join('');
   $('meStats').innerHTML = STATS.map(s => `<div class="stat-row"><label for="st-${s.id}">${s.name}</label><input type="range" id="st-${s.id}" min="${STAT_MIN}" max="${STAT_MAX}" step="1"><output id="sv-${s.id}"></output><span class="hint">${s.desc}</span></div>`).join('');
-  const kindOpts = KIND_ORDER.map(k => `<option value="${k}">${KINDS[k].name} (${STATS.find(s => s.id === KINDS[k].stat).short})</option>`).join('');
+  const kindOpts = KIND_ORDER.map(k => `<option value="${k}">${KINDS[k].name} (${kindStatText(k)})</option>`).join('');
   $('meGood').innerHTML = kindOpts;
   $('meBad').innerHTML = kindOpts;
   $('meTags').innerHTML = TAG_ORDER.map(t => `<button type="button" class="tag" data-act="pickTag" data-tag="${t}">${t}</button>`).join('');
@@ -198,7 +198,12 @@ function renderSetup() {
   $('setMerge').innerHTML = merge;
   st.mergeAt = clamp(st.mergeAt, 4, st.size - 2);
   $('setMerge').value = st.mergeAt;
-  $('setTeams').value = st.teamCount;
+  // Bigger casts can have more teams: up to one per TEAM_MIN_SIZE objects.
+  let teams = `<option value="auto">Auto (${teamCountAuto(st.size)})</option>`;
+  for (let n = TEAM_COUNT_MIN; n <= teamCountMax(st.size); n++) teams += `<option value="${n}">${n}</option>`;
+  $('setTeams').innerHTML = teams;
+  if (st.teamCount !== 'auto') st.teamCount = clamp(Number(st.teamCount) || TEAM_COUNT_MIN, TEAM_COUNT_MIN, teamCountMax(st.size));
+  $('setTeams').value = String(st.teamCount);
   $('setUp').value = st.up;
   $('setRejoins').value = st.rejoins;
   $('setRejoinType').value = st.rejoinType;
@@ -230,7 +235,7 @@ function readSetup() {
   if (f) st.format = f.value;
   const m = document.querySelector('input[name="mode"]:checked');
   if (m) st.mode = m.value;
-  st.teamCount = Number($('setTeams').value);
+  st.teamCount = $('setTeams').value === 'auto' ? 'auto' : Number($('setTeams').value);
   st.mergeAt = Number($('setMerge').value) || st.mergeAt;
   st.up = Number($('setUp').value);
   st.rejoins = Number($('setRejoins').value);
@@ -341,11 +346,13 @@ function socialHtml() {
 // ----- Challenge intro -----
 
 function statLine(kind) {
-  const k = KINDS[kind], stat = STATS.find(s => s.id === k.stat), p = me();
+  const k = KINDS[kind], p = me();
   let note = p.good.includes(kind) ? ' <span class="good">(your strength, +2)</span>' : p.bad.includes(kind) ? ' <span class="bad">(your weakness, -2)</span>' : '';
-  if (p.hurt && p.hurt.ep === S.ep && p.hurt.stat === k.stat) note += ` <span class="bad">(hurt, -${HURT})</span>`;
-  if (p.boost && p.boost.ep === S.ep && p.boost.stat === k.stat) note += ` <span class="good">(practiced, +${PRACTICE})</span>`;
-  return `Uses <b>${stat.name}</b>. Yours counts as <b class="hl">${effStat(p, kind)}</b>${note}.`;
+  if (p.hurt && p.hurt.ep === S.ep && k.stats.includes(p.hurt.stat)) note += ` <span class="bad">(hurt, -${HURT})</span>`;
+  if (p.boost && p.boost.ep === S.ep && k.stats.includes(p.boost.stat)) note += ` <span class="good">(practiced, +${PRACTICE})</span>`;
+  const both = k.stats.length > 1 ? ' (the average of both)' : '';
+  const social = k.social ? '<br><span class="dim">In this one, what the others think of you matters: friends go easy on you, enemies come after you.</span>' : '';
+  return `Uses <b>${kindStatText(kind, true)}</b>. Yours counts as <b class="hl">${effStat(p, kind)}</b>${both}${note}.${social}`;
 }
 
 function introHtml() {
@@ -378,7 +385,9 @@ function resultsHtml() {
     S.teams.forEach((t, i) => {
       if (c.teamScores[i] === null) return;
       const tag = i === c.winTeam ? ' <span class="good">WINS</span>' : i === c.loseTeam ? ' <span class="bad">LOSES</span>' : '';
-      h += `<div><span class="o-${t.color}">${esc(t.name)}</span> average <b>${c.teamScores[i]}</b>${tag}</div>`;
+      const spirit = c.teamSpirit ? c.teamSpirit[i] : 0;
+      const spiritText = spirit ? ` <span class="${spirit > 0 ? 'good' : 'bad'}">(team spirit ${spirit > 0 ? '+' : ''}${spirit})</span>` : '';
+      h += `<div><span class="o-${t.color}">${esc(t.name)}</span> scored <b>${c.teamScores[i]}</b>${spiritText}${tag}</div>`;
     });
     h += '</div>';
   }
@@ -646,16 +655,17 @@ function padsHtml(type) {
   if (type === 'act') return '<button class="pad wide" data-key="act">GO</button>';
   if (type === 'lr') return '<button class="pad wide" data-key="left">◄</button><button class="pad wide" data-key="right">►</button>';
   if (type === 'arrows') return ['left', 'up', 'down', 'right'].map(k => `<button class="pad" data-key="${k}">${ARROW_SYM[k]}</button>`).join('');
-  return ''; // typing uses the text box; quiz answers are tapped directly
+  if (type === 'arrowsact') return padsHtml('arrows') + '<button class="pad" data-key="act">GO</button>';
+  return ''; // typing uses the text box; quiz answers and Hot Potato names are tapped directly
 }
 
 function showMinigame() {
   stopTimers();
   show('mg');
-  const k = KINDS[MG.kind], stat = STATS.find(s => s.id === k.stat), p = MG.me;
+  const k = KINDS[MG.kind], p = MG.me;
   $('mgTitle').textContent = k.name;
   const note = p.good.includes(MG.kind) ? ' (strength +2)' : p.bad.includes(MG.kind) ? ' (weakness -2)' : '';
-  $('mgStat').innerHTML = `Uses ${stat.name} · yours: <b class="hl">${effStat(p, MG.kind)}</b>${note} · ${MG.ids.length} playing`;
+  $('mgStat').innerHTML = `Uses ${kindStatText(MG.kind, true)} · yours: <b class="hl">${effStat(p, MG.kind)}</b>${note} · ${MG.ids.length} playing`;
   $('mgHelp').textContent = MG.def.help;
   $('mgView').style.setProperty('--cols', MG.def.cols || 44);
   $('mgView')._html = null;
