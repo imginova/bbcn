@@ -106,6 +106,12 @@ jobs:
           node object-show/tools/build.js
           cp -r object-show/dist dist/object-show
 
+      # Browsers keep GitHub Pages files for 10 minutes, so right after an update players could still
+      # get the old game. This stamps every page with this update's version and makes it reload itself
+      # when a newer one is online (see the comment at the top of tools/fresh-version.js).
+      - name: Make browsers load the newest version
+        run: node tools/fresh-version.js dist
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
