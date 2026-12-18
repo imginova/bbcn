@@ -33,8 +33,19 @@ function recordMoment(c, what, love, hate) {
 // How much a moment still counts: 1 this episode, then less each episode.
 const momentFade = m => Math.pow(MOMENT_FADE, Math.max(0, S.ep - m.ep));
 
-// Everything the viewers think about one object right now.
+// Everything the viewers think about one object right now: what they think
+// of it on its own (viewerBase), plus fans sent its way by popular friends
+// (friendBoost).
 function viewerView(c) {
+  const v = viewerBase(c);
+  const boost = friendBoost(c);
+  v.love += boost.love;
+  v.pals = boost.pals;
+  return v;
+}
+
+// What the viewers think of an object on its own.
+function viewerBase(c) {
   const moments = c.moments || [];
   // Personality first: who they ARE (VIEWER_APPEAL) and how charming they are.
   const appeal = VIEWER_APPEAL[c.pers] || [12, 8];
@@ -48,6 +59,45 @@ function viewerView(c) {
   const underdog = c.wins === 0 && c.timesUp >= 2;
   if (underdog) love += UNDERDOG_LOVE * c.timesUp;
   return { love, hate, boring, underdog };
+}
+
+// ---------------------------------------------------------------------
+// Popular friends (on request): hang out with someone the viewers love,
+// and some of their fans start rooting for you too.
+// ---------------------------------------------------------------------
+
+// The friendly moves that count as hanging out with someone.
+const FRIENDLY_ACTS = ['talk', 'ally', 'say:smalltalk', 'say:compliment', 'say:joke', 'say:advice', 'say:strategy', 'say:apologize'];
+
+// Everyone `c` was friendly with in the last few episodes who likes them
+// back and is still in the game.
+function palsOf(c) {
+  const recent = (c.acts || []).filter(a => a.target !== null && S.ep - a.ep <= PAL_EPS && FRIENDLY_ACTS.includes(a.type));
+  return [...new Set(recent.map(a => a.target))].map(byId)
+    .filter(f => f && f.alive && f !== c && S.rel[f.id][c.id] >= PAL_LIKE);
+}
+
+// How much love an object gets from its popular pals: each pal shares
+// PAL_SHARE of how much the viewers love THEM, the full share if they're
+// not up for elimination themselves and less (PAL_UP) if they are, because
+// their fans are busy saving them. Kept under PAL_MAX in all.
+function friendBoost(c) {
+  const up = S.cur && S.cur.type === 'ep' && S.cur.nominees ? S.cur.nominees : [];
+  let love = 0;
+  const pals = palsOf(c).map(f => {
+    const share = viewerBase(f).love * PAL_SHARE * (up.includes(f.id) ? PAL_UP : 1);
+    love += share;
+    return { c: f, share, up: up.includes(f.id) };
+  }).sort((a, b) => b.share - a.share);
+  return { love: Math.min(love, PAL_MAX), pals };
+}
+
+// The viewers' favorites right now: the top quarter of everyone still in, by
+// how much the viewers love them. Shown in the "With:" list so you know who
+// to be seen with. Returns a Set of ids.
+function fanFavorites() {
+  const loves = alive().map(o => ({ id: o.id, love: viewerBase(o).love })).sort((a, b) => b.love - a.love);
+  return new Set(loves.slice(0, Math.max(1, Math.floor(loves.length / 4))).map(x => x.id));
 }
 
 // ---------------------------------------------------------------------
@@ -66,6 +116,9 @@ const ACT_LABELS = {
 // many of the last few, viewers get bored: returns how many haters it earned.
 function noteAction(c, type, targetId) {
   c.acts = (c.acts || []).concat({ ep: S.ep, type, target: targetId === undefined ? null : targetId }).slice(-ACTS_KEEP);
+  // Small talk is just being friendly: it never bores the viewers. (It still
+  // counts as hanging out with someone, for checkCircles below.)
+  if (REPEAT_FREE.includes(type)) return 0;
   const same = c.acts.slice(-REPEAT_WINDOW).filter(a => a.type === type).length;
   if (same < REPEAT_LIMIT) return 0;
   const haters = REPEAT_HATERS * (same - REPEAT_LIMIT + 1);
@@ -109,6 +162,8 @@ function viewerReasons(c) {
   const loved = top('love', 2), hated = top('hate', 2);
   if (loved.length) parts.push(`<span class="good">Loved:</span> ${loved.join(', ')}`);
   if (hated.length) parts.push(`<span class="bad">Hated:</span> ${hated.join(', ')}`);
+  const pals = (v.pals || []).filter(p => p.share >= 2).slice(0, 3);
+  if (pals.length) parts.push(`<span class="good">Fans of friends:</span> ${pals.map(p => esc(p.c.name) + (p.up ? ' <span class="dim">(also up)</span>' : '')).join(', ')}`);
   if (v.underdog) parts.push('<span class="good">underdog</span>');
   if (v.boring) parts.push('<span class="bad">forgettable lately</span>');
   return parts.join(' · ') || '<span class="dim">Viewers don\'t have strong feelings.</span>';
