@@ -16,6 +16,10 @@ const CAST_DEFAULT = 16;
 // So "effective" stats can reach 12 or drop to -1.
 const STAT_MIN = 1;
 const STAT_MAX = 10;
+// Your object's five stats can add up to at most this many points, so you
+// can't max everything (on request). The computer objects' stats add up to
+// about 20-30, so 30 makes you a strong but fair contestant.
+const STAT_BUDGET = 30;
 const GOOD_BONUS = 2;
 const BAD_PENALTY = 2;
 
