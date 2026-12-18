@@ -70,6 +70,17 @@ const UNDERDOG_LOVE = 5;       // per time up for elimination, if never won a ch
 const REPEAT_WINDOW = 5;
 const REPEAT_LIMIT = 3;
 const REPEAT_HATERS = 3;
+// Moves that never bore anyone, however often you do them (on request: small talk).
+const REPEAT_FREE = ['say:smalltalk'];
+// POPULAR FRIENDS (on request): every object you were friendly with in the
+// last PAL_EPS episodes, who likes you at least PAL_LIKE, sends PAL_SHARE of
+// their own viewer love your way in viewer votes; only PAL_UP of that if
+// they're up for elimination too. At most PAL_MAX in all.
+const PAL_EPS = 3;
+const PAL_LIKE = 10;
+const PAL_SHARE = 0.15;
+const PAL_UP = 0.35;
+const PAL_MAX = 40;
 // ...and of objects who only ever hang out with the same one or two others:
 // CLIQUE_MIN_ACTS moves aimed at others in the last CLIQUE_EPS episodes, all
 // at CLIQUE_MAX_PEOPLE objects or fewer, earns CLIQUE_HATERS haters.

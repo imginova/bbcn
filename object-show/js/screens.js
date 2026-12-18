@@ -320,10 +320,11 @@ function socialHtml() {
   const al = allianceOf(PLAYER);
   h += `<div class="section box"><h3>YOUR MOVE · ${c.actionsLeft} LEFT</h3>`;
   if (c.actionsLeft > 0) {
+    const favs = fanFavorites(); // being seen with these helps in viewer votes (viewers.js)
     h += `<div class="target-row"><label for="actTarget">With:</label><select id="actTarget">${others.map(o =>
-      `<option value="${o.id}"${o.id === targetId ? ' selected' : ''}>${esc(o.sym)} ${esc(o.name)} (${relLabel(S.rel[o.id][PLAYER])})${al && al.members.includes(o.id) ? ' ♦ ally' : ''}</option>`).join('')}</select>
+      `<option value="${o.id}"${o.id === targetId ? ' selected' : ''}>${esc(o.sym)} ${esc(o.name)} (${relLabel(S.rel[o.id][PLAYER])})${al && al.members.includes(o.id) ? ' ♦ ally' : ''}${favs.has(o.id) ? ' ★ fan favorite' : ''}</option>`).join('')}</select>
       <button class="btn small" data-act="inspectTarget">Card</button>
-      <span class="hint">${PERSONALITIES[byId(targetId).pers].name}</span></div>
+      <span class="hint">${PERSONALITIES[byId(targetId).pers].name}${favs.has(targetId) ? ' · <span class="hl">★ fan favorite: being friendly with them wins you saves</span>' : ''}</span></div>
       <div class="sub-label">SAY SOMETHING</div>
       <div class="action-grid">${DIALOGUE_ORDER.map(k =>
         `<button class="btn" data-act="say" data-key="${k}">${DIALOGUE[k].name}<span class="act-hint">${esc(DIALOGUE[k].hint)}</span></button>`).join('')}</div>
