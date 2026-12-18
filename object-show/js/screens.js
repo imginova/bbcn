@@ -22,7 +22,10 @@ const ME_DEFAULT = {
   good: 'talent', bad: 'arena', tags: ['electronic', 'bright'],
 };
 const ME = Object.assign({}, ME_DEFAULT, store.get('me', {}));
-ME.stats = Object.assign({}, ME_DEFAULT.stats, ME.stats);
+ME.stats = fitBudget(Object.assign({}, ME_DEFAULT.stats, ME.stats));
+
+// How many stat points are spent, and how many are left to spend.
+const statsSpent = stats => STATS.reduce((sum, s) => sum + stats[s.id], 0);
 
 // The season settings (also saved).
 const SETTINGS = Object.assign({
@@ -135,8 +138,17 @@ function fillCreate() {
   renderCreate();
 }
 
-// Reads the form back into ME and saves it.
-function readCreate() {
+// Reads the form back into ME and saves it. `e` is the input event, if any:
+// when a stat slider is pushed past the point budget, it stops at the
+// highest value the points left allow.
+function readCreate(e) {
+  const moved = e && e.target && e.target.id && e.target.id.startsWith('st-') ? e.target : null;
+  if (moved) {
+    const id = moved.id.slice(3);
+    const others = statsSpent(ME.stats) - ME.stats[id];
+    const most = Math.min(STAT_MAX, STAT_BUDGET - others);
+    if (Number(moved.value) > most) moved.value = most;
+  }
   ME.name = $('meName').value;
   ME.object = $('meObject').value;
   ME.sym = firstChar($('meSym').value) || '';
@@ -152,6 +164,8 @@ function readCreate() {
 
 function renderCreate() {
   for (const s of STATS) $('sv-' + s.id).textContent = ME.stats[s.id];
+  const left = STAT_BUDGET - statsSpent(ME.stats);
+  $('statPoints').innerHTML = `<b class="${left > 0 ? 'hl' : 'dim'}">${left}</b> of ${STAT_BUDGET} points left`;
   document.querySelectorAll('#symPicks .pick').forEach(b => b.classList.toggle('on', b.dataset.sym === ME.sym));
   document.querySelectorAll('#meColors .swatch').forEach(b => b.classList.toggle('on', b.dataset.color === ME.color));
   document.querySelectorAll('#meTags .tag').forEach(b => b.classList.toggle('on', ME.tags.includes(b.dataset.tag)));

@@ -51,12 +51,26 @@ function makeContestant(obj, id) {
   }, freshShowStats(stats));
 }
 
+// Makes a set of stats fit the point budget (STAT_BUDGET): while they add up
+// to too much, the highest stat loses a point. Used for designs saved before
+// the budget existed, so an old all-10s object still loads, just weaker.
+function fitBudget(stats) {
+  const out = {};
+  for (const s of STATS) out[s.id] = clamp(Number(stats[s.id]) || 5, STAT_MIN, STAT_MAX);
+  let total = STATS.reduce((sum, s) => sum + out[s.id], 0);
+  while (total > STAT_BUDGET) {
+    const top = STATS.reduce((a, b) => out[b.id] > out[a.id] ? b : a);
+    out[top.id]--;
+    total--;
+  }
+  return out;
+}
+
 // The player's contestant, from the design on the "Your object" screen (ME
 // in screens.js). Unlike computer objects, the player picks their own
 // strength and weakness instead of getting them from traits.
 function playerContestant(me) {
-  const stats = {};
-  for (const s of STATS) stats[s.id] = clamp(Number(me.stats[s.id]) || 5, STAT_MIN, STAT_MAX);
+  const stats = fitBudget(me.stats);
   return Object.assign({
     id: 0, name: me.name.trim() || 'You', object: me.object.trim() || 'Object', sym: firstChar(me.sym) || '★',
     color: me.color, tags: me.tags.slice(), stats, pers: me.pers,

@@ -12,7 +12,7 @@ A browser game drawn in ASCII: you design your own object (name, symbol, color, 
 ## Design choices the owner made (2026-12-17)
 
 - **Look:** ASCII only. Each object is a single symbol plus a color (not a drawing).
-- **Stats:** five fixed stats (Strength, Speed, Smarts, Charm, Luck), free sliders 1-10, no point budget.
+- **Stats:** five fixed stats (Strength, Speed, Smarts, Charm, Luck), sliders 1-10. At first there was no point budget; later on 2026-12-17 the owner asked to limit the total, so they now share `STAT_BUDGET` (30) points (computer objects add up to about 20-30). A slider stops where the points run out, and a design saved before the limit is trimmed to fit when it loads (`fitBudget` in `cast.js`: the highest stat loses a point until it fits). Seasons already in progress keep their stats.
 - **Challenges are mini-games you play;** social moves are choices. Owner asked for 2D challenges where you move and push people (King of the Platform, Obstacle Course), plus timing, typing, memory and mash/dodge, "also more" (Pop Quiz, Talent Show were added).
 - **Format:** a setting: every object for itself, or teams then a merge.
 - **Cast:** "a shit ton of different characters with different stat blocks, relations with each other, and strengths and weaknesses based off of their object": 134 catalogue objects in `data.js`, strengths/weaknesses from their traits, starting feelings from traits (`TAG_FEUDS`) and famous pairs (`PAIRS`).
