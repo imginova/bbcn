@@ -87,6 +87,27 @@ const ACTIONS = {
     doAction('say', targetId, { key: el.dataset.key, about: aboutId === null ? undefined : aboutId });
   },
   reply(el) { replyEncounter(Number(el.dataset.i)); },
+  // Using a token (tokens.js). data-arg is the team, alliance or object it's used on.
+  token(el) {
+    const key = el.dataset.token, arg = Number(el.dataset.arg);
+    const line = {
+      win: useWin, spy: useSpy, double: useDouble, immunity: useImmunity, shield: useShield, rejoin: useRejoin,
+      swap: () => useSwapTeam(arg), disband: () => useDisband(arg), swapvote: () => useSwapVote(arg), revenge: () => useRevenge(arg),
+    }[key]();
+    if (!line) return;
+    if (key === 'rejoin') {
+      // Back in the game: this episode becomes a normal one for you.
+      S.cur.actionsLeft = ACTIONS_PER_EP;
+      S.cur.actionLog = [line];
+      S.phase = 'social';
+      stopTimers();
+    } else if (S.phase === 'social') S.cur.actionLog.push(line);
+    else S.cur.tokenLog = (S.cur.tokenLog || []).concat(line);
+    save();
+  },
+  teamformPlay() {
+    startMinigame('teamform', S.cast.map(c => c.id), () => { finishTeamform(); show('show'); renderShow(); });
+  },
   leaveAlliance() { doFreeAction('leave'); },
   inviteYes() { doFreeAction('accept'); },
   inviteNo() { doFreeAction('decline'); },

@@ -68,7 +68,15 @@ function newSeason(settings, design, castNames) {
     lastKind: null, invite: null, cur: null, winner: null,
   };
   S.rejoinAt = rejoinPoints(S.settings);
-  if (settings.format === 'teams') makeTeams();
+  if (settings.format === 'teams') {
+    // Teams are formed by walking to a team base (teamform.js) before episode 1.
+    // makeTeams names them and deals everyone out, in case that's skipped.
+    makeTeams();
+    S.cur = { type: 'teamform', title: 'Pick Your Team' };
+    S.phase = 'teamform';
+    save();
+    return;
+  }
   beginEpisode();
 }
 
@@ -116,6 +124,12 @@ function beginEpisode() {
   S.carry = [];
   if (S.pact && S.pact.ep < S.ep) S.pact = null; // an old deal runs out
   checkMerge(news);
+  shuffleTeams(news);
+  // Computer objects use tokens (tokens.js), and a Revenge Token kicks in.
+  news.unshift(...aiTokensBeforeEpisode());
+  if (S.revenge && S.revenge.ep === S.ep && byId(S.revenge.target).alive) {
+    news.unshift(`${nm(byId(S.revenge.from))} used a ${tokenName('revenge')}: ${byId(S.revenge.target).isPlayer ? '<b class="bad">YOU are</b>' : nm(byId(S.revenge.target)) + ' is'} automatically up for elimination this episode!`);
+  }
   // Sticking to the same one or two objects gets noticed (viewers.js).
   const circle = checkCircles();
   if (circle) news.unshift(circle);
@@ -152,6 +166,21 @@ function pickTitle() {
   return t;
 }
 
+// Sometimes (TEAM_SHUFFLE_CHANCE, from episode 3 on, before the merge) the
+// host shuffles everyone into new teams (on request: "sometimes the teams
+// will shuffle"). The teams keep their names and colors.
+function shuffleTeams(news) {
+  if (!teamsActive() || S.ep < 3 || !chance(TEAM_SHUFFLE_CHANCE)) return;
+  shuffle(alive()).forEach((c, i) => { c.team = i % S.teams.length; });
+  const t = me().alive ? S.teams[me().team] : null;
+  news.unshift(`<b class="hl">TEAM SHUFFLE!</b> ${HOST.name} mixed up all the teams.${t ? ` You're now on <span class="o-${t.color}">${esc(t.name)}</span>.` : ''}`);
+}
+
+// When the team-forming walk is over (teamform.js): on to episode 1.
+function finishTeamform() {
+  beginEpisode();
+}
+
 // Teams merge when few enough objects are left, or when fewer than two
 // teams still have anyone on them.
 function checkMerge(news) {
@@ -172,8 +201,13 @@ function checkMerge(news) {
 // won and who is up for elimination.
 function finishChallenge(scores) {
   const c = S.cur;
+  // A Win Token (tokens.js) puts you in first place, whatever you scored.
+  if (c.type === 'ep') {
+    c.winTokens = alive().filter(o => tokenActive(o, 'win')).map(o => o.id);
+    c.winTokens.forEach(id => { if (scores[id] !== undefined) scores[id] = 100; });
+  }
   c.scores = scores;
-  c.ranking = Object.keys(scores).map(Number).sort((a, b) => scores[b] - scores[a]);
+  c.ranking = Object.keys(scores).map(Number).sort((a, b) => scores[b] - scores[a] || (c.winTokens || []).includes(b) - (c.winTokens || []).includes(a));
   if (c.type === 'rejoin') { S.phase = 'results'; save(); return; }
 
   const winner = byId(c.ranking[0]);
@@ -182,6 +216,8 @@ function finishChallenge(scores) {
   // viewers.js). A win is only a small moment, and losing isn't one at all.
   winner.fans += 1;
   recordMoment(winner, `won ${KINDS[c.kind].name}`, CHALLENGE_LOVE, 0);
+  // First place earns a random token (tokens.js).
+  c.tokenWon = giveToken(winner);
 
   if (teamsActive()) {
     // Team score = the average of its members' scores, plus TEAM SPIRIT: a
@@ -201,6 +237,13 @@ function finishChallenge(scores) {
   } else {
     const up = Math.min(S.settings.up, c.ranking.length - 1);
     c.nominees = c.ranking.slice(-up);
+  }
+  // Anyone who used a Win Token can't be up; a Revenge Token target always is.
+  (c.winTokens || []).forEach(id => { if (c.nominees.includes(id)) makeSafe(id); });
+  if (S.revenge && S.revenge.ep === S.ep) {
+    const t = S.revenge.target;
+    if (byId(t).alive && !c.nominees.includes(t) && scores[t] !== undefined) { c.nominees.push(t); c.revengeUp = t; }
+    S.revenge = null;
   }
   c.nominees.forEach(id => { byId(id).timesUp++; });
   c.mode = S.settings.mode;
@@ -230,6 +273,7 @@ function playerVotes() {
 function runCurrentVote(ballot) {
   const c = S.cur;
   if (c.type === 'ep') {
+    aiTokensBeforeVote(); // Immunity, Shields, Swap Votes, Double Votes (tokens.js)
     c.vote = c.nominees.length === 1
       ? { purpose: 'out', mode: c.mode, counts: {}, order: c.nominees.slice(), result: c.nominees[0], auto: true, ballots: [] }
       : runVote(c.mode, 'out', c.nominees, voters(), ballot);
@@ -238,6 +282,8 @@ function runCurrentVote(ballot) {
   } else if (c.type === 'finale') {
     c.vote = runVote(c.mode, 'win', c.finalists, out().map(o => o.id), ballot);
   }
+  // Likes & dislikes: the most-liked one wins a prize token.
+  if (c.vote.prize !== null && c.vote.prize !== undefined) c.vote.prizeToken = giveToken(byId(c.vote.prize));
   c.revealed = 0;
   S.phase = 'reveal';
   save();
@@ -248,6 +294,7 @@ function afterReveal() {
   const c = S.cur;
   if (c.type === 'ep') {
     eliminate(c.vote.result);
+    aiRevenge(byId(c.vote.result));
     nextStep();
   } else if (c.type === 'rejoin') {
     bringBack(c.vote.result);
@@ -357,8 +404,9 @@ function autoEpisode() {
   let line = `<span class="ff-ep">EP ${S.ep}</span> ${esc(c.title)}: ${nm(byId(c.ranking[0]))} won ${KINDS[c.kind].name}`;
   if (c.loseTeam !== undefined && c.teamScores) line += `, ${esc(S.teams[c.loseTeam].name)} lost`;
   line += `. ${nm(gone)} was sent to ${BIN}.`;
-  const news = c.news.slice(0, 2);
+  const news = c.news.slice(0, 2).concat(c.tokenNews || []);
   eliminate(gone.id);
+  aiRevenge(gone);
   nextStep();
   return { line, news };
 }

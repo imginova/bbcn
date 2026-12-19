@@ -12,8 +12,10 @@ Make your own object, then try to win a season of an object show. Every contesta
 1. **Your object:** name, symbol, color, personality, five stats (1-10), a strength (+2) and a weakness (-2), up to 3 traits (they decide who likes you at the start), a catchphrase and a bio.
 2. **Season setup:** 12 to 50 contestants, every object for itself or teams that merge later, how many are up for elimination, the vote type, and rejoins.
 3. **Each episode:** what happened off screen (injuries, pranks, fights, going viral...), gossip, confessionals, maybe someone coming up to you, then 3 social moves (say something from 8 kinds of lines, Ally, Drama, Campaign), then a mini-game, then the vote.
-4. **Votes:** *vote to save* (fans matter), *contestant vote* (friendships, alliances and deals matter, and you vote too), *viewer vote to eliminate* (haters matter). Viewers remember what happens, recent moments most. The host can switch the vote type before any vote.
-5. **Out?** The season fast-forwards until a rejoin, where you can win your way back.
+4. **Votes:** *vote to save* (fans matter), *contestant vote* (friendships, alliances and deals matter, and you vote too), *viewer vote to eliminate* (haters matter), *likes & dislikes* (most dislikes goes home, most likes wins a prize token). Viewers remember what happens, recent moments most. The host can switch the vote type before any vote.
+5. **Tokens:** come first in a challenge to win a random token (Win, Immunity, Shield, Swap Vote, Double Vote, Spy Glass, Swap, Disband, Rejoin, Revenge), each used once.
+6. **Teams:** a teams season starts with everyone walking to the team base they want, and the host sometimes shuffles the teams before the merge.
+7. **Out?** The season fast-forwards until a rejoin, where you can win your way back (or use a Rejoin Token).
 
 ## The mini-games
 
@@ -54,11 +56,13 @@ Every file starts with a comment explaining its job.
 | `js/season.js` | The rules of a season: episodes, social moves and dialogue, eliminations, rejoins, the finale |
 | `js/drama.js` | What happens off screen: random events, confessionals, someone coming up to you |
 | `js/viewers.js` | What the viewers remember (moments) and think of each object |
-| `js/votes.js` | The three kinds of vote and how every voter decides |
+| `js/votes.js` | The four kinds of vote and how every voter decides |
+| `js/tokens.js` | Tokens: winning them, using them, and how computer objects use theirs |
 | `js/minigames.js` | The mini-game engine and seven of the games |
 | `js/arena.js` | The two 2D games where you move and push |
 | `js/interact.js` | The four challenges where contestants deal with each other directly |
 | `js/creative.js` | The four creative challenges and their judges |
+| `js/teamform.js` | Forming teams by walking to a team base |
 | `js/screens.js` | Drawing every screen |
 | `js/input.js` | Clicks, keys and touch buttons |
 | `js/main.js` | Starts the game and runs the mini-game loop |

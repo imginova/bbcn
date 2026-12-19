@@ -265,10 +265,10 @@ GAMES.dodgeball = {
         const dx = (held.right ? 1 : 0) - (held.left ? 1 : 0), dy = (held.down ? 1 : 0) - (held.up ? 1 : 0);
         if (!dx && !dy) continue;
         dodgeMove(g, e, dx, dx ? 0 : dy);
-        e.cd = stepTime(e.c.stats.spd);
+        e.cd = stepTime(moveSpeed(e.c));
       } else {
         dodgeballAI(m, e);
-        e.cd = stepTime(e.c.stats.spd) * rand(1.0, 1.35);
+        e.cd = stepTime(moveSpeed(e.c)) * rand(1.0, 1.2);
       }
     }
     // Balls fly one cell at a time so they can't skip over anyone.
@@ -295,7 +295,7 @@ GAMES.dodgeball = {
     const dir = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[name];
     if (!dir || e.cd > 0) return;
     dodgeMove(g, e, dir[0], dir[1]);
-    e.cd = stepTime(e.c.stats.spd);
+    e.cd = stepTime(moveSpeed(e.c));
   },
   draw(m) {
     const g = m.g, grid = newGrid(g.W, g.H + 1);

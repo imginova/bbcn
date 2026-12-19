@@ -22,8 +22,18 @@ const entAt = (g, x, y) => g.ents.find(e => !e.out && !e.done && e.x === x && e.
 // Teammates can't push each other (before the merge, in a normal episode).
 const sameTeam = (a, b) => teamsActive() && S.cur.type === 'ep' && a.team !== null && a.team === b.team;
 
-// How often someone may take a step (seconds between steps).
-const stepTime = speed => clamp(0.27 - speed * 0.013, 0.1, 0.32);
+// How often someone may take a step (seconds between steps). Speed decides
+// it (on request: "move speed in top down challenges based off of speed"):
+// Speed 1 waits 0.32 s between steps, Speed 10 only 0.12 s, so the fastest
+// objects move almost three times as fast as the slowest.
+const stepTime = speed => clamp(0.34 - speed * 0.022, 0.09, 0.36);
+// The Speed someone moves with: their Speed stat, minus HURT if it got hurt
+// this episode, plus PRACTICE if they practiced it (see drama.js).
+function moveSpeed(c) {
+  const now = S ? S.ep : -1;
+  return c.stats.spd - (c.hurt && c.hurt.ep === now && c.hurt.stat === 'spd' ? HURT : 0)
+    + (c.boost && c.boost.ep === now && c.boost.stat === 'spd' ? PRACTICE : 0);
+}
 
 // Shoves `other` up to `k` cells in direction (dx, dy). `canEnter(x, y)` says
 // whether a cell can be pushed into. Returns how many cells it moved.
@@ -85,10 +95,10 @@ GAMES.arena = {
         const dx = (held.right ? 1 : 0) - (held.left ? 1 : 0), dy = (held.down ? 1 : 0) - (held.up ? 1 : 0);
         if (!dx && !dy) continue;
         arenaMove(m, e, dx, dx ? 0 : dy);
-        e.cd = stepTime(e.c.stats.spd);
+        e.cd = stepTime(moveSpeed(e.c));
       } else {
         arenaAI(m, e);
-        e.cd = stepTime(e.c.stats.spd) * rand(1.0, 1.35);
+        e.cd = stepTime(moveSpeed(e.c)) * rand(1.0, 1.2);
       }
     }
     const live = g.ents.filter(e => !e.out);
@@ -107,7 +117,7 @@ GAMES.arena = {
     const dir = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[name];
     if (!dir) return;
     arenaMove(m, e, dir[0], dir[1]);
-    e.cd = stepTime(e.c.stats.spd);
+    e.cd = stepTime(moveSpeed(e.c));
   },
   draw(m) {
     const g = m.g, grid = newGrid(g.W, g.H + 1);

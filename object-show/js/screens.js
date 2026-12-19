@@ -254,6 +254,7 @@ function renderShow() {
   const body = {
     social: socialHtml, intro: introHtml, results: resultsHtml, elim: elimHtml, ballot: ballotHtml,
     reveal: revealHtml, ff: ffHtml, rejoin: rejoinHtml, returned: returnedHtml, finale: finaleHtml, done: doneHtml,
+    teamform: teamformHtml,
   }[phase];
   setHtml($('showBody'), body ? body() : '');
   setHtml($('castPanel'), castPanelHtml());
@@ -339,9 +340,65 @@ function socialHtml() {
   } else h += '<p class="dim">No moves left this episode.</p>';
   if (al) h += `<p>Your alliance <i>${esc(al.name)}</i>: ${al.members.filter(m => m !== PLAYER).map(m => nm(byId(m))).join(', ')} <button class="btn small" data-act="leaveAlliance">Leave</button></p>`;
   h += '</div>';
+  h += tokensBox('social');
+  if (c.spy) h += `<div class="section box"><h3>SPY GLASS: WHO THEY'D VOTE OUT</h3><ul class="feed">${c.spy.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
   if (c.actionLog.length) h += `<div class="section"><h3>WHAT YOU DID</h3><ul class="feed">${c.actionLog.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
   h += `<div class="btn-row"><button class="btn big" data-act="toChallenge">On to the challenge</button></div>`;
   return h;
+}
+
+// ----- Tokens (tokens.js) -----
+
+// Your tokens, with a button for each one you can use right now. `when` is
+// which screen this is: 'social', 'up' (you're up for elimination),
+// 'ballot', 'out' (in the bin) or 'gone' (just eliminated).
+function tokensBox(when) {
+  const p = me(), mine = p.tokens || [];
+  if (!mine.length) return when === 'social' ? '<p class="dim">Tokens: none yet. Come first in a challenge to win one!</p>' : '';
+  const counts = {};
+  mine.forEach(k => { counts[k] = (counts[k] || 0) + 1; });
+  let h = '<div class="section box tokens"><h3>YOUR TOKENS</h3>';
+  for (const key of Object.keys(counts)) {
+    const t = TOKENS[key];
+    const usable = t.when === when && tokenUsable(key);
+    h += `<div class="token-row">${tokenName(key)}${counts[key] > 1 ? ` x${counts[key]}` : ''} <span class="dim">${esc(t.desc)}</span>`;
+    if (usable) h += ' ' + tokenButtons(key);
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+
+// Can this token be used right now (beyond being the right screen)?
+function tokenUsable(key) {
+  if (key === 'swap') return teamsActive();
+  if (key === 'disband') return S.alliances.length > 0;
+  if (key === 'win') return !tokenActive(me(), 'win');
+  if (key === 'double') return !tokenActive(me(), 'double');
+  if (key === 'shield') return !tokenActive(me(), 'shield');
+  if (key === 'swapvote') return !S.cur.swapVote && S.cur.nominees.length > 1;
+  if (key === 'immunity') return S.cur.nominees.length > 1 || S.cur.nominees[0] === PLAYER;
+  return true;
+}
+
+// The button(s) for using a token: some need you to pick a team, an alliance
+// or an object.
+function tokenButtons(key) {
+  const b = (arg, text) => `<button class="btn small" data-act="token" data-token="${key}" data-arg="${arg}">${text}</button>`;
+  if (key === 'swap') return S.teams.map((t, i) => i === me().team ? '' : b(i, 'Join ' + esc(t.name.replace('Team ', '')))).join(' ');
+  if (key === 'disband') return S.alliances.map((al, i) => b(i, 'Break up ' + esc(al.name))).join(' ');
+  if (key === 'swapvote') return S.cur.nominees.filter(n => n !== PLAYER).map(n => b(n, 'Swap with ' + esc(byId(n).name))).join(' ');
+  if (key === 'revenge') return alive().filter(o => !o.isPlayer).map(o => b(o.id, esc(o.sym) + ' ' + esc(o.name))).join(' ');
+  return b('', 'Use it');
+}
+
+// ----- Forming teams -----
+
+function teamformHtml() {
+  let h = titleCard('SEASON START', 'pick your team');
+  h += hostSays(`Welcome, contestants! There are <b class="hl">${S.teams.length} teams</b> this season. Walk to the base of the team you want to join. Choose wisely... and quickly, before the bases fill up!`);
+  h += `<div class="section">${S.teams.map(t => `<div class="team-name o-${t.color}">${esc(t.name)}</div>`).join('')}</div>`;
+  h += '<p class="dim">Everyone else picks too: they tend to go where their friends are. Your Speed decides how fast you walk.</p>';
+  return h + `<div class="btn-row"><button class="btn big" data-act="teamformPlay">Start walking</button></div>`;
 }
 
 // ----- Challenge intro -----
@@ -405,7 +462,9 @@ function resultsHtml() {
     h += `<p class="big-news win">${nm(byId(c.ranking[0]))} wins the rejoin!</p>`;
     h += `<div class="btn-row"><button class="btn big" data-act="rejoinBack">Bring them back</button></div>`;
   } else {
-    h += `<p>${nm(byId(c.ranking[0]))} had the top score.</p>`;
+    const top = byId(c.ranking[0]);
+    h += `<p>${nm(top)} came first${(c.winTokens || []).includes(top.id) ? ' (thanks to a Win Token)' : ''} and wins a ${c.tokenWon ? tokenName(c.tokenWon) : 'token'}!${top.isPlayer && c.tokenWon ? ` <span class="dim">${esc(TOKENS[c.tokenWon].desc)}</span>` : ''}</p>`;
+    if (c.revengeUp !== undefined) h += `<p>${nm(byId(c.revengeUp))} is up because of a ${tokenName('revenge')}.</p>`;
     h += `<p><b>Up for elimination:</b> ${c.nominees.map(id => nm(byId(id))).join(', ')}</p>`;
     h += `<div class="btn-row"><button class="btn big" data-act="toElim">To the elimination</button></div>`;
   }
@@ -417,8 +476,8 @@ function resultsHtml() {
 function modesHtml(sel, purpose) {
   const desc = {
     out: MODES,
-    back: { save: { desc: 'Viewers vote for who comes back. Fans matter.' }, contest: { desc: 'The objects still in the game vote for who comes back.' }, viewer: { desc: 'Viewers vote for who comes back. Fans matter, haters hurt.' } },
-    win: { save: { desc: 'Viewers vote for the winner. Fans matter.' }, contest: { desc: 'The jury (every eliminated object) votes for the winner.' }, viewer: { desc: 'Viewers vote for the winner. Fans matter, haters hurt.' } },
+    back: { save: { desc: 'Viewers vote for who comes back. Fans matter.' }, contest: { desc: 'The objects still in the game vote for who comes back.' }, viewer: { desc: 'Viewers vote for who comes back. Fans matter, haters hurt.' }, likes: { desc: 'The most-liked one comes back.' } },
+    win: { save: { desc: 'Viewers vote for the winner. Fans matter.' }, contest: { desc: 'The jury (every eliminated object) votes for the winner.' }, viewer: { desc: 'Viewers vote for the winner. Fans matter, haters hurt.' }, likes: { desc: 'The most-liked one wins.' } },
   }[purpose];
   return `<div class="section"><h3>HOST'S CHOICE: HOW DO WE VOTE?</h3><div class="modes">${MODE_ORDER.map(m =>
     `<button class="mode${m === sel ? ' on' : ''}" data-act="setMode" data-mode="${m}"><b>${MODES[m].name}</b><span>${desc[m].desc}</span></button>`).join('')}</div></div>`;
@@ -437,6 +496,8 @@ function elimHtml() {
   }
   h += hostSays(`${c.nominees.length} objects are up for elimination. One of them is going to ${BIN}.`);
   h += `<div class="section">${c.nominees.map(id => nomineeLine(byId(id))).join('')}</div>`;
+  if (c.tokenLog && c.tokenLog.length) h += `<ul class="feed">${c.tokenLog.map(l => `<li>${l}</li>`).join('')}</ul>`;
+  if (c.nominees.includes(PLAYER)) h += tokensBox('up');
   h += modesHtml(c.mode, 'out');
   h += `<div class="btn-row"><button class="btn big" data-act="startVote">Start the vote</button></div>`;
   return h;
@@ -460,6 +521,10 @@ function ballotHtml() {
     const t = allianceTarget(al, options);
     if (t !== null && t !== undefined) h +=`<p>Your alliance <i>${esc(al.name)}</i> is voting for ${nm(byId(t))}.</p>`;
   }
+  if (c.type === 'ep') {
+    if (tokenActive(me(), 'double')) h += `<p class="good">Your ${tokenName('double')} is on: this vote counts twice.</p>`;
+    else h += tokensBox('ballot');
+  }
   h += `<div class="ballot">${options.map(id => {
     const o = byId(id), r = S.rel[id][PLAYER];
     return `<button data-act="ballot" data-id="${id}">${nm(o)}<span class="why"><span class="${relClass(r)}">${relLabel(r)}</span> with you · ${o.wins} win${o.wins === 1 ? '' : 's'}</span></button>`;
@@ -472,10 +537,13 @@ function ballotHtml() {
 function revealHtml() {
   const c = S.cur, v = c.vote, purpose = v.purpose;
   const head = purpose === 'out'
-    ? (v.mode === 'save' ? 'THE VIEWERS\' SAVES' : v.mode === 'viewer' ? 'VOTES TO ELIMINATE' : 'THE CONTESTANTS\' VOTES')
+    ? (v.mode === 'save' ? 'THE VIEWERS\' SAVES' : v.mode === 'viewer' ? 'VOTES TO ELIMINATE' : v.mode === 'likes' ? 'LIKES & DISLIKES' : 'THE CONTESTANTS\' VOTES')
     : purpose === 'back' ? 'WHO COMES BACK?' : 'AND THE WINNER IS...';
-  const unit = v.mode === 'contest' ? 'vote' : purpose === 'out' && v.mode === 'save' ? 'save' : 'vote';
+  const unit = v.mode === 'contest' ? 'vote' : v.mode === 'likes' ? (purpose === 'out' ? 'dislike' : 'like') : purpose === 'out' && v.mode === 'save' ? 'save' : 'vote';
   let h = titleCard(c.type === 'finale' ? 'THE FINALE' : c.type === 'rejoin' ? 'REJOIN VOTE' : 'ELIMINATION', head);
+  // Tokens computer objects used right before the vote (tokens.js).
+  if (c.tokenNews && c.tokenNews.length) h += `<ul class="feed section">${c.tokenNews.map(l => `<li>${l}</li>`).join('')}</ul>`;
+  if (v.swapped) h += `<p class="hl">SWAP VOTE: ${nm(byId(v.swapped[0]))} and ${nm(byId(v.swapped[1]))} traded their votes!</p>`;
   const max = Math.max(1, ...v.order.map(id => v.counts[id] || 0));
   h += '<div class="reveal">';
   v.order.forEach((id, i) => {
@@ -486,7 +554,9 @@ function revealHtml() {
     if (purpose === 'out') tag = isResult ? '<span class="bad tagline2">ELIMINATED</span>' : `<span class="good tagline2">${v.mode === 'save' ? 'SAVED' : 'SAFE'}</span>`;
     else if (purpose === 'back') tag = isResult ? '<span class="good tagline2">IS BACK!</span>' : '<span class="dim tagline2">STAYS IN THE BIN</span>';
     else tag = isResult ? '<span class="good tagline2">WINNER!</span>' : '<span class="dim tagline2">RUNNER-UP</span>';
-    const count = v.auto ? 'no vote needed' : `${fmt(n)} ${unit}${n === 1 ? '' : 's'}`;
+    let count = v.auto ? 'no vote needed' : `${fmt(n)} ${unit}${n === 1 ? '' : 's'}`;
+    if (v.likes && purpose === 'out') count = `${fmt(v.likes[id])} likes · ${count}`;
+    if (tokenActive(byId(id), 'shield') && purpose === 'out') count += ' (shielded)';
     h += `<div class="reveal-row${isResult ? ' result' + (purpose === 'out' ? '' : ' win') : ''}"><span class="nm">${nm(byId(id))}</span><span class="vbar"><span class="vb">${v.auto ? '' : '█'.repeat(Math.max(1, Math.round(n / max * 20)))} </span><span class="dim">${count}</span></span>${tag}${v.mode !== 'contest' && !v.auto ? `<span class="why-row">${viewerReasons(byId(id))}</span>` : ''}</div>`;
   });
   h += '</div>';
@@ -495,6 +565,7 @@ function revealHtml() {
 
   const r = byId(v.result);
   if (v.tie) h += '<p class="dim">It was a tie, so the viewers broke it.</p>';
+  if (v.prizeToken) h += `<p class="hl">Most liked: ${nm(byId(v.prize))} wins a prize, a ${tokenName(v.prizeToken)}!</p>`;
   if (!c.exitLine) c.exitLine = pick(EXIT_LINES);
   if (purpose === 'out') {
     h += `<p class="big-news out">${r.isPlayer ? 'You have been eliminated!' : `${nm(r)} is eliminated!`}</p>`;
@@ -502,6 +573,9 @@ function revealHtml() {
     if (r.isPlayer) {
       const more = S.rejoinIdx < S.rejoinAt.length;
       h += `<p>The show goes on without you. The season will fast-forward ${more ? 'to the next <b>rejoin</b>, where you might get back in' : 'to the finale'}.</p>`;
+      if (hasToken(me(), 'rejoin')) h += `<p class="good">You have a ${tokenName('rejoin')}: you can use it on the next screen to climb right back in!</p>`;
+      if (hasToken(me(), 'revenge') && !S.revenge) h += tokensBox('gone');
+      else if (S.revenge && S.revenge.from === PLAYER) h += `<p class="hl">Revenge: ${nm(byId(S.revenge.target))} will be up next episode.</p>`;
     }
   } else if (purpose === 'back') {
     h += `<p class="big-news win">${r.isPlayer ? 'YOU are coming back!' : `${nm(r)} is coming back!`}</p>`;
@@ -521,6 +595,7 @@ function ffHtml() {
   let h = titleCard('FAST FORWARD', 'live from the bin');
   h += `<p>You're out, but the show goes on. Episodes play by themselves until ${S.rejoinIdx < S.rejoinAt.length ? 'the next rejoin' : 'the finale'}.</p>`;
   h += `<div class="ff-log" id="ffLog">${ffLines.map(r => `<div>${r.line}${r.news.map(n => `<div class="ff-news">${n}</div>`).join('')}</div>`).join('') || '<div class="dim">Rolling...</div>'}</div>`;
+  h += tokensBox('out');
   h += `<div class="btn-row"><button class="btn" data-act="ffSkip">Skip ahead</button></div>`;
   return h;
 }
@@ -591,13 +666,15 @@ function castRow(o) {
   if (o.isPlayer) right = '<span class="r hl">YOU</span>';
   else if (!o.alive) right = `<span class="r dim">${o.place ? ordinal(o.place) : 'out EP ' + o.elimEp}</span>`;
   else { const r = S.rel[o.id][PLAYER]; right = `<span class="r ${relClass(r)}">${relLabel(r)}</span>`; }
-  return `<button class="crow${o.alive ? '' : ' gone'}" data-act="inspect" data-id="${o.id}"><span class="sym o-${o.color}">${esc(o.sym)}</span><span class="n">${esc(o.name)}</span>${ally}${right}</button>`;
+  const tok = !o.isPlayer && o.tokens && o.tokens.length ? `<span class="token" title="Has ${o.tokens.length} token${o.tokens.length > 1 ? 's' : ''}">¤${o.tokens.length > 1 ? o.tokens.length : ''}</span>` : '';
+  return `<button class="crow${o.alive ? '' : ' gone'}" data-act="inspect" data-id="${o.id}"><span class="sym o-${o.color}">${esc(o.sym)}</span><span class="n">${esc(o.name)}</span>${tok}${ally}${right}</button>`;
 }
 
 function castPanelHtml() {
   const p = me(), al = allianceOf(PLAYER), live = alive();
   let h = `<h3>CAST · ${live.length}/${S.cast.length} LEFT</h3>`;
-  h += `<div class="you-box">${nm(p)}${p.alive ? '' : ' <span class="bad">(in the bin)</span>'}<br>Fans <span class="good">${fmt(p.fans)}</span> · Haters <span class="bad">${fmt(p.haters)}</span> · Wins ${p.wins}${al ? `<br>Alliance: <i>${esc(al.name)}</i>` : ''}</div>`;
+  const tokens = (p.tokens || []).map(k => TOKENS[k].name).join(', ');
+  h += `<div class="you-box">${nm(p)}${p.alive ? '' : ' <span class="bad">(in the bin)</span>'}<br>Fans <span class="good">${fmt(p.fans)}</span> · Haters <span class="bad">${fmt(p.haters)}</span> · Wins ${p.wins}${al ? `<br>Alliance: <i>${esc(al.name)}</i>` : ''}${tokens ? `<br>Tokens: <span class="token">${esc(tokens)}</span>` : ''}</div>`;
   h += '<div class="dim" style="font-size:11px">How each object feels about you. Click for their card.</div>';
   if (teamsActive()) {
     S.teams.forEach((t, i) => {
@@ -665,9 +742,15 @@ function showMinigame() {
   stopTimers();
   show('mg');
   const k = KINDS[MG.kind], p = MG.me;
-  $('mgTitle').textContent = k.name;
-  const note = p.good.includes(MG.kind) ? ' (strength +2)' : p.bad.includes(MG.kind) ? ' (weakness -2)' : '';
-  $('mgStat').innerHTML = `Uses ${kindStatText(MG.kind, true)} · yours: <b class="hl">${effStat(p, MG.kind)}</b>${note} · ${MG.ids.length} playing`;
+  if (k) {
+    $('mgTitle').textContent = k.name;
+    const note = p.good.includes(MG.kind) ? ' (strength +2)' : p.bad.includes(MG.kind) ? ' (weakness -2)' : '';
+    $('mgStat').innerHTML = `Uses ${kindStatText(MG.kind, true)} · yours: <b class="hl">${effStat(p, MG.kind)}</b>${note} · ${MG.ids.length} playing`;
+  } else {
+    // Not a challenge (forming teams): just show how fast you walk.
+    $('mgTitle').textContent = 'Pick Your Team';
+    $('mgStat').innerHTML = `Walking speed: Speed <b class="hl">${moveSpeed(p)}</b> · ${MG.ids.length} objects`;
+  }
   $('mgHelp').textContent = MG.def.help;
   $('mgView').style.setProperty('--cols', MG.def.cols || 44);
   $('mgView')._html = null;
@@ -687,7 +770,8 @@ function renderMinigame() {
   if (!count.hidden) count.textContent = Math.max(1, Math.ceil(MG.count));
   if (MG.phase === 'over' && $('mgDone').hidden) {
     const sc = MG.scores[PLAYER];
-    $('mgDone').innerHTML = `<div class="big-news">FINISHED!</div><div>Your score: <b class="hl">${sc}</b> / 100</div><div>Place: <b>${ordinal(MG.place)}</b> of ${MG.ids.length}</div><div class="btn-row" style="justify-content:center"><button class="btn big" data-act="mgContinue">See the results</button></div>`;
+    $('mgDone').innerHTML = MG.def.doneHtml ? MG.def.doneHtml(MG)
+      : `<div class="big-news">FINISHED!</div><div>Your score: <b class="hl">${sc}</b> / 100</div><div>Place: <b>${ordinal(MG.place)}</b> of ${MG.ids.length}</div><div class="btn-row" style="justify-content:center"><button class="btn big" data-act="mgContinue">See the results</button></div>`;
     $('mgDone').hidden = false;
   }
 }
