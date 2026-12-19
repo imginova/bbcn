@@ -9,6 +9,13 @@
                strategy decide it. You vote too.
      'viewer'  VIEWER VOTE TO ELIMINATE: viewers vote for who they want
                gone. Most votes is eliminated. Mostly HATERS count.
+     'likes'   LIKES & DISLIKES (like BFDIA): viewers like or dislike
+               everyone who's up. Most dislikes is eliminated, and the
+               most-liked one wins a PRIZE: a random token (tokens.js).
+
+   Tokens can change a vote (tokens.js): a Shield cuts the votes against
+   you, a Double Vote counts twice, and a Swap Vote trades your votes
+   with another nominee's.
 
    The same modes also decide rejoins (who comes back) and the finale
    (who wins). For those, both viewer modes mean "viewers vote for the
@@ -24,6 +31,7 @@ const MODES = {
   save:    { name: 'Vote to save',          short: 'SAVE',    desc: 'Viewers vote to keep their favorites. Fewest saves goes home. Fans matter.' },
   contest: { name: 'Contestant vote',       short: 'CONTEST', desc: 'The objects vote someone out (you too). Friendships and alliances matter.' },
   viewer:  { name: 'Viewer vote to eliminate', short: 'VIEWER', desc: 'Viewers vote out who they can\'t stand. Most votes goes home. Haters matter.' },
+  likes:   { name: 'Likes & dislikes',      short: 'LIKES',   desc: 'Viewers like or dislike each one (BFDIA style). Most dislikes goes home; most likes wins a prize token!' },
 };
 const MODE_ORDER = Object.keys(MODES);
 
@@ -101,7 +109,9 @@ function runVote(mode, purpose, options, voterIds, ballot) {
   const counts = {};
   options.forEach(id => { counts[id] = 0; });
   const ballots = [];
+  let likes = null;    // likes per object, in the likes & dislikes vote
   let pickMost = true; // true: the most votes "wins" the result; false: the fewest does
+  const shielded = id => tokenActive(byId(id), 'shield');
 
   if (mode === 'contest') {
     for (const v of voterIds) {
@@ -112,23 +122,40 @@ function runVote(mode, purpose, options, voterIds, ballot) {
       ballots.push([v, t]);
     }
     if (ballot) ballots.push(ballot);
-    ballots.forEach(([, t]) => { counts[t]++; });
+    // A Double Vote token makes that voter's ballot count twice.
+    ballots.forEach(([v, t]) => { counts[t] += tokenActive(byId(v), 'double') ? 2 : 1; });
+    if (purpose === 'out') options.forEach(id => { if (shielded(id)) counts[id] = Math.floor(counts[id] * 2 / 3); });
+  } else if (mode === 'likes') {
+    // Every viewer either likes or dislikes each one: likes come from love,
+    // dislikes from hate. Out: most dislikes. Back / win: most likes.
+    likes = {};
+    options.forEach(id => { likes[id] = fanVotes(byId(id)); });
+    if (purpose === 'out') {
+      options.forEach(id => { counts[id] = Math.round(haterVotes(byId(id)) * (shielded(id) ? 2 / 3 : 1)); });
+    } else options.forEach(id => { counts[id] = likes[id]; });
   } else if (purpose === 'out' && mode === 'save') {
-    options.forEach(id => { counts[id] = fanVotes(byId(id)); });
+    options.forEach(id => { counts[id] = Math.round(fanVotes(byId(id)) * (shielded(id) ? 1.5 : 1)); });
     pickMost = false;
   } else if (purpose === 'out') {
-    options.forEach(id => { counts[id] = haterVotes(byId(id)); });
+    options.forEach(id => { counts[id] = Math.round(haterVotes(byId(id)) * (shielded(id) ? 2 / 3 : 1)); });
   } else {
     // Rejoin or finale with viewers: they vote for the one they like.
     options.forEach(id => { counts[id] = Math.max(1, fanVotes(byId(id)) - Math.round(viewerView(byId(id)).hate * 3)); });
   }
 
-  // Find the result. Ties are broken by the viewers: fewest fans goes home,
-  // most fans comes back or wins.
+  // A Swap Vote token: two nominees trade their vote counts before the reveal.
+  const swap = purpose === 'out' && S.cur && S.cur.swapVote;
+  if (swap && options.includes(swap[0]) && options.includes(swap[1])) {
+    [counts[swap[0]], counts[swap[1]]] = [counts[swap[1]], counts[swap[0]]];
+    if (likes) [likes[swap[0]], likes[swap[1]]] = [likes[swap[1]], likes[swap[0]]];
+  }
+
+  // Find the result. Ties are broken by the viewers: fewest fans (or likes)
+  // goes home, most comes back or wins.
   const value = id => counts[id];
   const extreme = pickMost ? Math.max(...options.map(value)) : Math.min(...options.map(value));
   const tied = options.filter(id => value(id) === extreme);
-  const tieFans = id => byId(id).fans;
+  const tieFans = id => likes ? likes[id] : byId(id).fans;
   const result = tied.length === 1 ? tied[0]
     : tied.sort((a, b) => purpose === 'out' ? tieFans(a) - tieFans(b) : tieFans(b) - tieFans(a))[0];
 
@@ -137,14 +164,21 @@ function runVote(mode, purpose, options, voterIds, ballot) {
     .sort((a, b) => pickMost ? value(a) - value(b) : value(b) - value(a));
   order.push(result);
 
+  // Likes & dislikes: the most-liked one (not the one going home) wins a prize.
+  let prize = null;
+  if (likes && purpose === 'out') {
+    const keep = options.filter(id => id !== result);
+    if (keep.length) prize = keep.sort((a, b) => likes[b] - likes[a])[0];
+  }
+
   if (purpose === 'out') afterOutVote(mode, options, ballots, counts, result);
-  return { purpose, mode, counts, ballots, order, result, tie: tied.length > 1 };
+  return { purpose, mode, counts, likes, prize, ballots, order, result, tie: tied.length > 1, swapped: swap || null };
 }
 
 // Votes have consequences: anyone who survives a contestant vote remembers
 // who voted against them, and voting out your own ally is a betrayal.
 function afterOutVote(mode, options, ballots, counts, result) {
-  options.forEach(id => { byId(id).votesGot += counts[id] && mode !== 'save' ? counts[id] : 0; });
+  options.forEach(id => { byId(id).votesGot += counts[id] && mode !== 'save' && mode !== 'likes' ? counts[id] : 0; });
   if (mode !== 'contest') return;
   for (const [v, t] of ballots) {
     if (t !== result) bump(t, v, -8);

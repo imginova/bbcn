@@ -114,6 +114,11 @@ const teamCountAuto = size => clamp(Math.round(size / TEAM_AUTO_SIZE), TEAM_COUN
 // between -TEAM_SPIRIT_MAX and +TEAM_SPIRIT_MAX points.
 const TEAM_SPIRIT = 0.12;
 const TEAM_SPIRIT_MAX = 6;
+// From episode 3 on, before the merge, each episode has this chance of the
+// host shuffling everyone into new teams.
+const TEAM_SHUFFLE_CHANCE = 0.2;
+// Forming teams by walking to a base (teamform.js): how long it lasts.
+const TEAMFORM_TIME = 40;
 
 // ----- Challenges where contestants deal with each other -----
 // In those (`social` in KINDS), a computer-played score gets the object's
