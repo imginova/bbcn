@@ -185,8 +185,12 @@ function keyName(e) {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('inspect').hidden = true; $('howto').hidden = true; return; }
   if (currentScreen !== 'mg' || !MG) return;
-  // In the Spelling Bee, letters go into the text box, not the game.
-  if (e.target === $('mgType')) return;
+  // In the Spelling Bee (and Slogan Writing), letters go into the text box,
+  // not the game. ENTER there means "submit".
+  if (e.target === $('mgType')) {
+    if (e.key === 'Enter') { e.preventDefault(); mgKey('submit', true); }
+    return;
+  }
   if (MG.phase === 'over' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); ACTIONS.mgContinue(); return; }
   const name = keyName(e);
   if (!name) return;
@@ -223,6 +227,15 @@ for (const id of ['mgPads', 'mgView']) {
   $(id).addEventListener('pointerleave', padUp, true);
   $(id).addEventListener('pointercancel', padUp);
 }
+
+// Dragging across the ASCII Art canvas paints every square you pass over.
+let painting = false;
+$('mgView').addEventListener('pointerdown', e => { painting = !!e.target.closest('[data-key^="cell:"]'); });
+window.addEventListener('pointerup', () => { painting = false; });
+$('mgView').addEventListener('pointerover', e => {
+  const cell = painting && e.target.closest('[data-key^="cell:"]');
+  if (cell && MG) mgKey(cell.dataset.key, true);
+});
 
 // The Spelling Bee's text box.
 $('mgType').addEventListener('input', () => {

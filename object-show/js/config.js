@@ -121,6 +121,14 @@ const TEAM_SPIRIT_MAX = 6;
 const SOCIAL_SIM = 0.12;
 const FRIEND = 40;             // liking someone this much: you won't push, throw at or pass the potato to them
 
+// ----- Creative challenges (creative.js) -----
+// Three judges each give 0-10: the host plus two guest judges (eliminated
+// contestants, or famous objects from outside the show). Each has a taste.
+// A judge who knows you leans by (how they feel about you) x JUDGE_BIAS:
+// up to +/-4 points from a best friend or an enemy.
+const JUDGE_BIAS = 0.04;
+const CREATIVE_TIME = 75;      // seconds to make your piece (Cooking: 45)
+
 // ----- Elimination -----
 const UP_MIN = 2;              // solo format: how many objects are up for elimination
 const UP_MAX = 5;

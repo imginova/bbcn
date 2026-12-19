@@ -352,7 +352,8 @@ function statLine(kind) {
   if (p.hurt && p.hurt.ep === S.ep && k.stats.includes(p.hurt.stat)) note += ` <span class="bad">(hurt, -${HURT})</span>`;
   if (p.boost && p.boost.ep === S.ep && k.stats.includes(p.boost.stat)) note += ` <span class="good">(practiced, +${PRACTICE})</span>`;
   const both = k.stats.length > 1 ? ' (the average of both)' : '';
-  const social = k.social ? '<br><span class="dim">In this one, what the others think of you matters: friends go easy on you, enemies come after you.</span>' : '';
+  let social = k.social ? '<br><span class="dim">In this one, what the others think of you matters: friends go easy on you, enemies come after you.</span>' : '';
+  if (k.creative) social = '<br><span class="dim">Get creative! The host and two guest judges score your work, each with their own taste. A judge who likes you leans your way.</span>';
   return `Uses <b>${kindStatText(kind, true)}</b>. Yours counts as <b class="hl">${effStat(p, kind)}</b>${both}${note}.${social}`;
 }
 

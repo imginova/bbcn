@@ -120,8 +120,7 @@ function beginEpisode() {
   const circle = checkCircles();
   if (circle) news.unshift(circle);
   aiSocial(news);
-  const kind = pick(KIND_ORDER.filter(k => k !== S.lastKind));
-  S.lastKind = kind;
+  const kind = nextKind();
   S.cur = { type: 'ep', title: pickTitle(), kind, news, actionsLeft: me().alive ? ACTIONS_PER_EP : 0, actionLog: [] };
   // The off-screen part of the episode (drama.js).
   S.cur.events = randomEvents();
@@ -129,6 +128,20 @@ function beginEpisode() {
   S.cur.encounter = me().alive ? makeEncounter() : null;
   S.phase = me().alive ? 'social' : 'ff';
   save();
+}
+
+// The next challenge, from a shuffled DECK of every challenge (on request: no
+// repeats): a season plays each one once before any comes back. When the
+// deck runs out it's reshuffled, never starting with the one just played.
+// (Seasons saved before the deck existed get one on their next episode.)
+function nextKind() {
+  if (!S.deck || !S.deck.length) {
+    S.deck = shuffle(KIND_ORDER);
+    if (S.deck[0] === S.lastKind && S.deck.length > 1) S.deck.push(S.deck.shift());
+  }
+  const kind = S.deck.shift();
+  S.lastKind = kind;
+  return kind;
 }
 
 function pickTitle() {
@@ -271,8 +284,7 @@ function startRejoin() {
   S.rejoinIdx++;
   let how = S.settings.rejoinType;
   if (how === 'random') how = pick(['challenge', 'vote']);
-  const kind = pick(KIND_ORDER.filter(k => k !== S.lastKind));
-  S.cur = { type: 'rejoin', title: 'Back From the Bin', how, kind: how === 'challenge' ? kind : null, cands: out().map(c => c.id), mode: S.settings.mode };
+  S.cur = { type: 'rejoin', title: 'Back From the Bin', how, kind: how === 'challenge' ? nextKind() : null, cands: out().map(c => c.id), mode: S.settings.mode };
   S.phase = 'rejoin';
   save();
 }
