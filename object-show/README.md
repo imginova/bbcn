@@ -32,8 +32,12 @@ Make your own object, then try to win a season of an object show. Every contesta
 | Tug of War | Strength + Smarts | Three 1-on-1 duels; enemies pull harder, friends go easy |
 | Dodgeball | Strength + Speed | Throw and dodge (2D); objects aim at their enemies |
 | Three-Legged Race | Speed + Charm | Pick a partner and step in sync; friends are easier to sync with |
+| ASCII Art Contest | Charm + Smarts | Draw to a theme on a little grid; judges score it |
+| Slogan Writing | Charm + Smarts | Write a slogan for a silly product; judges score it |
+| Cooking Contest | Smarts + Luck | Pick 4 ingredients and how to cook them; judges taste it |
+| Fashion Show | Charm + Speed | Pick an outfit, then strike poses on the runway |
 
-In the games where contestants deal with each other, what they think of each other matters. In team mode, a team that gets along gets a team spirit bonus.
+In the games where contestants deal with each other, what they think of each other matters. In team mode, a team that gets along gets a team spirit bonus. In the creative ones, the host and two guest judges each have a taste, and a judge who likes you leans your way. A season plays all 17 challenges before any repeats.
 
 ## How the code is organized
 
@@ -54,6 +58,7 @@ Every file starts with a comment explaining its job.
 | `js/minigames.js` | The mini-game engine and seven of the games |
 | `js/arena.js` | The two 2D games where you move and push |
 | `js/interact.js` | The four challenges where contestants deal with each other directly |
+| `js/creative.js` | The four creative challenges and their judges |
 | `js/screens.js` | Drawing every screen |
 | `js/input.js` | Clicks, keys and touch buttons |
 | `js/main.js` | Starts the game and runs the mini-game loop |

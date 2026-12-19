@@ -307,6 +307,11 @@ summary { cursor: pointer; color: var(--dim); }
 .sel { background: var(--panel-2); outline: 1px solid var(--accent); }
 .hot { color: var(--onair); font-weight: 700; }
 .gone-name { text-decoration: line-through; }
+/* Creative challenges: paintable canvas squares and the big submit button. */
+.art-cell { cursor: crosshair; user-select: none; -webkit-user-select: none; touch-action: none; }
+.art-cell:hover { background: var(--panel-2); }
+.submit-btn { color: var(--bg); background: var(--accent); padding: 2px 6px; font-weight: 700; }
+.submit-btn:hover { color: var(--bg); filter: brightness(1.1); }
 
 /* ----- Overlays ----- */
 .overlay { position: fixed; inset: 0; background: rgba(5, 6, 10, 0.8); display: grid; place-items: center; z-index: 20; padding: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
