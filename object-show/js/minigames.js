@@ -30,6 +30,8 @@ function startMinigame(kind, ids, onDone) {
   MG = {
     kind, def: GAMES[kind], ids, me: me(), others: players.filter(c => !c.isPlayer), players,
     onDone, t: 0, phase: 'count', count: 3, aiScores: {}, scores: null,
+    // This episode's twist (see TWISTS below), if the challenge got one.
+    twist: S && S.cur && S.cur.kind === kind ? S.cur.twist || null : null,
   };
   // Some games start with a choice (like picking a partner): they set
   // `pickFirst`, wait in the 'pick' phase, and start the countdown themselves.
@@ -50,6 +52,7 @@ function mgUpdate(dt) {
       if (MG.def.start) MG.def.start(MG);
     }
   } else if (MG.phase === 'play') {
+    if (MG.twist === 'speed') dt *= TWIST_SPEED; // Speed Round: time runs faster
     MG.t += dt;
     MG.def.tick(MG, dt);
   }
@@ -57,6 +60,8 @@ function mgUpdate(dt) {
 
 function mgKey(name, down) {
   if (!MG) return;
+  // Mirror Mode: your left and right (and up and down) are swapped.
+  if (MG.twist === 'mirror') name = { left: 'right', right: 'left', up: 'down', down: 'up' }[name] || name;
   held[name] = down;
   if ((MG.phase === 'play' || MG.phase === 'pick') && MG.def.key) MG.def.key(MG, name, down);
 }
@@ -96,6 +101,37 @@ function mgContinue() {
   const done = MG.onDone, scores = MG.scores;
   MG = null;
   done(scores);
+}
+
+// ---------------------------------------------------------------------
+// TWISTS (on request: challenge variants): about TWIST_CHANCE of
+// challenges come with a random twist that changes how they play. `fits`
+// says which challenges a twist can go on.
+// ---------------------------------------------------------------------
+
+const TWISTS = {
+  speed:    { name: 'SPEED ROUND',  desc: 'Everything runs faster!', fits: k => !KINDS[k].creative },
+  mirror:   { name: 'MIRROR MODE',  desc: 'Your left and right (and up and down) are swapped!', fits: k => !KINDS[k].creative && ['arrows', 'lr', 'arrowsact'].includes(GAMES[k].pads) },
+  blackout: { name: 'BLACKOUT',     desc: 'The lights are out: you can only see what\'s close to you.', fits: k => KINDS[k].field || KINDS[k].plat },
+  lowgrav:  { name: 'LOW GRAVITY',  desc: 'Floaty, extra-high jumps!', fits: k => KINDS[k].plat },
+  ice:      { name: 'ICE',          desc: 'Everything is slippery: hard to start, hard to stop!', fits: k => KINDS[k].plat },
+  double:   { name: 'DOUBLE PRIZE', desc: 'The winner gets two tokens instead of one!', fits: () => true },
+};
+const TWIST_ORDER = Object.keys(TWISTS);
+
+// Maybe a twist for this challenge (null most of the time).
+function pickTwist(kind) {
+  if (!chance(TWIST_CHANCE)) return null;
+  const ok = TWIST_ORDER.filter(t => TWISTS[t].fits(kind));
+  return ok.length ? pick(ok) : null;
+}
+
+// Blackout: blanks every cell of a grid farther than a few steps from (cx, cy).
+// Row 0 is left alone when it's the game's header line.
+function fogGrid(grid, cx, cy, keepTop = true) {
+  for (let y = keepTop ? 1 : 0; y < grid.length; y++) for (let x = 0; x < grid[0].length; x++) {
+    if (((x - cx) / 2) ** 2 + (y - cy) ** 2 > TWIST_SIGHT ** 2) grid[y][x] = { ch: ' ', cls: '' };
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -181,6 +217,9 @@ GAMES.timing = {
     g.pos += g.dir * (14 + g.round * 5) * dt;
     if (g.pos >= g.w - 1) { g.pos = g.w - 1; g.dir = -1; }
     if (g.pos <= 0) { g.pos = 0; g.dir = 1; }
+    // Not pressing at all for 6 seconds counts as a miss, so the game can't stall.
+    g.roundT = (g.roundT || 0) + dt;
+    if (g.roundT > 6) { g.roundT = 0; g.last = 0; g.stopAt = Math.round(g.pos); g.log.push(0); g.wait = 0.9; }
   },
   key(m, name, down) {
     const g = m.g;
@@ -217,6 +256,7 @@ GAMES.timing = {
 
 function bullseyeRound(g) {
   g.round++;
+  g.roundT = 0;
   const half = Math.ceil(g.zone / 2);
   g.center = randInt(half + 1, g.w - 2 - half);
   g.pos = chance(0.5) ? 0 : g.w - 1;
@@ -298,6 +338,9 @@ GAMES.memory = {
   tick(m, dt) {
     const g = m.g;
     if (g.flash) { g.flash.t -= dt; if (g.flash.t <= 0) g.flash = null; }
+    // 6 seconds without pressing anything while it's your turn ends the game.
+    if (g.stage === 'input') { g.idle = (g.idle || 0) + dt; if (g.idle > 6) { g.stage = 'fail'; g.timer = 0.6; g.idle = 0; } }
+    else g.idle = 0;
     g.timer -= dt;
     if (g.timer > 0) return;
     if (g.stage === 'show') {
@@ -324,6 +367,7 @@ GAMES.memory = {
     if (!down || g.stage !== 'input' || !ARROW_SYM[name]) return;
     const right = name === g.seq[g.i];
     g.flash = { key: name, t: 0.2, ok: right };
+    g.idle = 0;
     if (right) {
       g.i++;
       if (g.i >= g.seq.length) {
@@ -450,6 +494,7 @@ GAMES.dodge = {
     const blink = g.inv > 0 && Math.floor(g.inv * 10) % 2 === 0;
     if (!blink) gput(grid, g.x + 1, g.h, m.me.sym, entCls(m.me));
     gtext(grid, 0, g.h + 1, '+' + '-'.repeat(g.w) + '+', 'dim');
+    if (m.twist === 'blackout') fogGrid(grid, g.x + 1, g.h); // Blackout twist
     return gridHtml(grid);
   },
   side(m) {

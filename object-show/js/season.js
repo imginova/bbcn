@@ -135,7 +135,7 @@ function beginEpisode() {
   if (circle) news.unshift(circle);
   aiSocial(news);
   const kind = nextKind();
-  S.cur = { type: 'ep', title: pickTitle(), kind, news, actionsLeft: me().alive ? ACTIONS_PER_EP : 0, actionLog: [] };
+  S.cur = { type: 'ep', title: pickTitle(), kind, twist: pickTwist(kind), news, actionsLeft: me().alive ? ACTIONS_PER_EP : 0, actionLog: [] };
   // The off-screen part of the episode (drama.js).
   S.cur.events = randomEvents();
   S.cur.confessionals = makeConfessionals();
@@ -144,16 +144,12 @@ function beginEpisode() {
   save();
 }
 
-// The next challenge, from a shuffled DECK of every challenge (on request: no
-// repeats): a season plays each one once before any comes back. When the
-// deck runs out it's reshuffled, never starting with the one just played.
-// (Seasons saved before the deck existed get one on their next episode.)
+// The next challenge: any of them at random, but never the same one twice in
+// a row (on request: "truly random"; it used to be a shuffled deck where all
+// of them came up before any repeated). Seasons saved with a deck just stop
+// using it.
 function nextKind() {
-  if (!S.deck || !S.deck.length) {
-    S.deck = shuffle(KIND_ORDER);
-    if (S.deck[0] === S.lastKind && S.deck.length > 1) S.deck.push(S.deck.shift());
-  }
-  const kind = S.deck.shift();
+  const kind = pick(KIND_ORDER.filter(k => k !== S.lastKind));
   S.lastKind = kind;
   return kind;
 }
@@ -218,6 +214,7 @@ function finishChallenge(scores) {
   recordMoment(winner, `won ${KINDS[c.kind].name}`, CHALLENGE_LOVE, 0);
   // First place earns a random token (tokens.js).
   c.tokenWon = giveToken(winner);
+  if (c.twist === 'double') c.tokenWon2 = giveToken(winner); // Double Prize twist
 
   if (teamsActive()) {
     // Team score = the average of its members' scores, plus TEAM SPIRIT: a

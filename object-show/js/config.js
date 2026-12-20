@@ -134,6 +134,12 @@ const FRIEND = 40;             // liking someone this much: you won't push, thro
 const JUDGE_BIAS = 0.04;
 const CREATIVE_TIME = 75;      // seconds to make your piece (Cooking: 45)
 
+// ----- Twists (minigames.js) -----
+const TWIST_CHANCE = 0.4;      // how often a challenge comes with a twist
+const TWIST_SPEED = 1.4;       // Speed Round: everything runs this much faster
+const TWIST_SIGHT = 6;         // Blackout: how far you can see (in steps)
+const GUESS_TURN = 15;         // Guess the Number: seconds to make each guess
+
 // ----- Elimination -----
 const UP_MIN = 2;              // solo format: how many objects are up for elimination
 const UP_MAX = 5;

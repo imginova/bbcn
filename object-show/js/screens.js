@@ -418,6 +418,7 @@ function introHtml() {
   const c = S.cur, k = KINDS[c.kind];
   let h = titleCard(`EPISODE ${S.ep}`, c.title);
   h += hostSays(`Today's challenge is <b class="hl">${k.name}</b>! ${k.host}`);
+  if (c.twist) h += `<div class="box alert section"><b class="hl">TWIST: ${TWISTS[c.twist].name}!</b> ${esc(TWISTS[c.twist].desc)}</div>`;
   h += `<p>${statLine(c.kind)}</p>`;
   h += teamsActive()
     ? `<p class="dim">The team with the lowest average score is up for elimination.</p>${teamsHtml()}`
@@ -463,7 +464,7 @@ function resultsHtml() {
     h += `<div class="btn-row"><button class="btn big" data-act="rejoinBack">Bring them back</button></div>`;
   } else {
     const top = byId(c.ranking[0]);
-    h += `<p>${nm(top)} came first${(c.winTokens || []).includes(top.id) ? ' (thanks to a Win Token)' : ''} and wins a ${c.tokenWon ? tokenName(c.tokenWon) : 'token'}!${top.isPlayer && c.tokenWon ? ` <span class="dim">${esc(TOKENS[c.tokenWon].desc)}</span>` : ''}</p>`;
+    h += `<p>${nm(top)} came first${(c.winTokens || []).includes(top.id) ? ' (thanks to a Win Token)' : ''} and wins a ${c.tokenWon ? tokenName(c.tokenWon) : 'token'}${c.tokenWon2 ? ` and a ${tokenName(c.tokenWon2)} (Double Prize!)` : ''}!${top.isPlayer && c.tokenWon ? ` <span class="dim">${esc(TOKENS[c.tokenWon].desc)}</span>` : ''}</p>`;
     if (c.revengeUp !== undefined) h += `<p>${nm(byId(c.revengeUp))} is up because of a ${tokenName('revenge')}.</p>`;
     h += `<p><b>Up for elimination:</b> ${c.nominees.map(id => nm(byId(id))).join(', ')}</p>`;
     h += `<div class="btn-row"><button class="btn big" data-act="toElim">To the elimination</button></div>`;
@@ -743,7 +744,7 @@ function showMinigame() {
   show('mg');
   const k = KINDS[MG.kind], p = MG.me;
   if (k) {
-    $('mgTitle').textContent = k.name;
+    $('mgTitle').textContent = k.name + (MG.twist ? ': ' + TWISTS[MG.twist].name : '');
     const note = p.good.includes(MG.kind) ? ' (strength +2)' : p.bad.includes(MG.kind) ? ' (weakness -2)' : '';
     $('mgStat').innerHTML = `Uses ${kindStatText(MG.kind, true)} · yours: <b class="hl">${effStat(p, MG.kind)}</b>${note} · ${MG.ids.length} playing`;
   } else {
@@ -751,7 +752,7 @@ function showMinigame() {
     $('mgTitle').textContent = 'Pick Your Team';
     $('mgStat').innerHTML = `Walking speed: Speed <b class="hl">${moveSpeed(p)}</b> · ${MG.ids.length} objects`;
   }
-  $('mgHelp').textContent = MG.def.help;
+  $('mgHelp').textContent = (MG.twist ? `TWIST: ${TWISTS[MG.twist].desc} ` : '') + MG.def.help;
   $('mgView').style.setProperty('--cols', MG.def.cols || 44);
   $('mgView')._html = null;
   $('mgType').hidden = MG.def.pads !== 'type';

@@ -38,8 +38,16 @@ Make your own object, then try to win a season of an object show. Every contesta
 | Slogan Writing | Charm + Smarts | Write a slogan for a silly product; judges score it |
 | Cooking Contest | Smarts + Luck | Pick 4 ingredients and how to cook them; judges taste it |
 | Fashion Show | Charm + Speed | Pick an outfit, then strike poses on the runway |
+| Platform Race | Speed + Strength | Platformer: run and jump to the flag, bumping others |
+| Climb the Tower | Strength + Speed | Platformer: jump up a tower; highest wins |
+| Lava Rising | Speed + Smarts | Platformer: keep climbing above the rising lava |
+| Coin Grab | Speed + Luck | Platformer: grab coins; bump others to knock theirs loose |
+| Musical Chairs | Speed + Strength | Walk while the music plays, grab a chair when it stops (2D) |
+| Tag | Speed + Smarts | Don't be IT! Least time as IT wins (2D) |
+| Simon Says | Smarts + Charm | Only do it when Simon says |
+| Guess the Number | Smarts + Luck | Three duels: find the secret number first |
 
-In the games where contestants deal with each other, what they think of each other matters. In team mode, a team that gets along gets a team spirit bonus. In the creative ones, the host and two guest judges each have a taste, and a judge who likes you leans your way. A season plays all 17 challenges before any repeats.
+In the games where contestants deal with each other, what they think of each other matters. In team mode, a team that gets along gets a team spirit bonus. In the creative ones, the host and two guest judges each have a taste, and a judge who likes you leans your way. Each episode's challenge is picked at random from all 25, never the same one twice in a row, and about 4 in 10 come with a **twist**: Speed Round, Mirror Mode, Blackout, Low Gravity, Ice or Double Prize.
 
 ## How the code is organized
 
@@ -63,6 +71,8 @@ Every file starts with a comment explaining its job.
 | `js/interact.js` | The four challenges where contestants deal with each other directly |
 | `js/creative.js` | The four creative challenges and their judges |
 | `js/teamform.js` | Forming teams by walking to a team base |
+| `js/platform.js` | The platformer engine (running, jumping, ledges) and the four platformers |
+| `js/party.js` | Musical Chairs, Tag, Simon Says and Guess the Number |
 | `js/screens.js` | Drawing every screen |
 | `js/input.js` | Clicks, keys and touch buttons |
 | `js/main.js` | Starts the game and runs the mini-game loop |

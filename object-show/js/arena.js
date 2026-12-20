@@ -133,6 +133,7 @@ GAMES.arena = {
       gput(grid, x, y + 1, edge ? ':' : '·', edge ? 'crumble' : 'plat');
     }
     for (const e of g.ents) if (!e.out) gput(grid, e.x, e.y + 1, e.c.sym, entCls(e.c));
+    { const p = g.ents.find(e => e.c.isPlayer); if (m.twist === 'blackout' && p) fogGrid(grid, p.x, p.y + 1); } // Blackout twist
     return gridHtml(grid);
   },
   side(m) { return sideLog(m.g.log, m.g.playerOut ? 'You fell off! Watch, or skip to the results.' : ''); },
@@ -288,6 +289,7 @@ GAMES.race = {
     }
     for (const e of g.ents) if (!e.done) gput(grid, e.x, e.y + 1, e.c.sym, entCls(e.c));
     gtext(grid, g.FX - 7, g.H + 1, 'FINISH^', 'zone');
+    { const p = g.ents.find(e => e.c.isPlayer); if (m.twist === 'blackout' && p) fogGrid(grid, p.x, p.y + 1); } // Blackout twist
     return gridHtml(grid);
   },
   side(m) { return sideLog(m.g.log, m.g.playerDone ? 'You crossed the line! Watch, or skip to the results.' : ''); },

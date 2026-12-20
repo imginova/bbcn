@@ -301,6 +301,12 @@ summary { cursor: pointer; color: var(--dim); }
 .crumble { color: var(--bad); }
 .wall { color: #7d8496; }
 .mud { color: #a5784a; }
+/* Platformers and party games */
+.plat-ledge { color: #c99a6b; }
+.lava { color: #ff6b3d; }
+.coin { color: #ffd93d; font-weight: 700; }
+.it { color: var(--bg); background: var(--onair); }
+.seated { text-decoration: underline; }
 .qopt { cursor: pointer; display: inline-block; padding: 2px 0; white-space: pre-wrap; }
 .qopt:hover { color: var(--accent); }
 .qopt.right { color: var(--good); }

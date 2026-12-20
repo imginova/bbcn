@@ -307,6 +307,7 @@ GAMES.dodgeball = {
     for (let y = 1; y <= g.H; y++) { gput(grid, 0, y, '|', 'dim'); gput(grid, g.W - 1, y, '|', 'dim'); }
     for (const b of g.balls) gput(grid, b.x, b.y + 1, 'o', 'junk');
     for (const e of g.ents) if (!e.out) gput(grid, e.x, e.y + 1, e.c.sym, entCls(e.c));
+    { const p = g.ents.find(e => e.c.isPlayer); if (m.twist === 'blackout' && p) fogGrid(grid, p.x, p.y + 1); } // Blackout twist
     return gridHtml(grid);
   },
   side(m) { return sideLog(m.g.log, m.g.playerOut ? 'You got hit! Watch, or skip to the results.' : ''); },
