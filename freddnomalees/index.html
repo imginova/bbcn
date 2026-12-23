@@ -1,0 +1,208 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freddnomalees</title>
+<!--
+  =====================================================================
+  index.html: the page STRUCTURE (what is on the screen).
+
+  Freddnomalees is a fan game. It is not affiliated with Scott Cawthon
+  or Five Nights at Freddy's; the characters belong to their creator.
+
+  This file only lists the pieces of the page: screens, buttons, empty
+  boxes the game draws into. How they look lives in style.css, and what
+  they do lives in the js/ folder (loaded at the very bottom).
+
+  There is no <!doctype>, <html>, <head> or <body> here on purpose:
+  tools/build.js wraps the page in those for the website, and the
+  Claude Artifact adds its own. The two <meta> lines at the very top
+  are for double-clicking this file: "charset utf-8" makes symbols like
+  ✓ display correctly, and "viewport" makes it fit a phone screen.
+
+  Screens (only one shows at a time; the others carry `hidden`):
+    #scr-title  the title and the work week
+    #scr-memo   the shift notes before a day
+    #scr-game   the shift itself
+    #scr-win    6 PM, the shift is over
+  plus #scare (DEAD or FIRED), #pause and #howto, which cover the view.
+  =====================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<div class="app">
+  <div class="topbar">
+    <span class="id">Freddnomalees · a fan game</span>
+    <span class="top-buttons">
+      <button id="btnHowto" type="button">How to play</button>
+      <button id="btnMute" type="button">Sound: on</button>
+    </span>
+  </div>
+
+  <main class="monitor">
+    <!-- TITLE: the name, the band and the work week (screens.js, buildTitle). -->
+    <section id="scr-title" class="title">
+      <p class="eyebrow">Freddy Fazbear's Pizza · day shift</p>
+      <h1>FREDDNOMALEES</h1>
+      <p class="tag-line">You're the anomalee checker. Something lives inside the animatronics and keeps them running.
+        Your job: stop it coming out where the customers can see. If it does, people get hurt, and
+        <b>more importantly, you get fired.</b> Also, try not to die.</p>
+      <div class="trio" id="trio"></div>
+      <p class="eyebrow">This week's schedule</p>
+      <div class="week" id="week"></div>
+      <p class="keys">An unofficial fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's. Free, always.</p>
+    </section>
+
+    <!-- SHIFT NOTES: what's new today, and the rules in short (screens.js, openMemo). -->
+    <section id="scr-memo" class="memo" hidden>
+      <p class="eyebrow">Shift notes</p>
+      <h2 id="memoTitle">MONDAY</h2>
+      <p class="sub" id="memoText"></p>
+      <div class="trio" id="memoCast"></div>
+      <ul class="rules">
+        <li>You <b>sit in the office</b>. Turn with <kbd>A</kbd> <kbd>D</kbd>: the <b>front</b> has your desk, the cameras and the door;
+          the <b>left wall</b> has the goggle charger; the <b>right wall</b> has the fuse box.</li>
+        <li><b>Watch the cameras</b> (<kbd>Space</kbd>). See something wrong? Press <kbd>R</kbd> and <b>report it right from the camera</b>:
+          Gone, Wrong place, Two of them or Looks wrong.</li>
+        <li><b>Invisible</b> ones only show up in the <b>IR goggles</b> (<kbd>G</kbd>), so you have to get up (<kbd>W</kbd>), walk there and report them in person.
+          The goggles only charge on the charger. <b>Only on camera</b> ones are the opposite: they look fine in person but glitch on their camera, so report them from the monitor.</li>
+        <li>Wait too long and an anomalee gets <b>obvious</b> (red eyes, static, a low hum). Then its time runs out, and
+          it either shows itself to the <b>customers</b> (you're <b>fired</b>) or comes for <b>you</b>. Who does which, and how each one comes for you:</li>
+        <li class="goes"><ul id="memoGoes"></ul></li>
+        <li>One coming for you walks toward you room by room (watch the cameras, listen for the footsteps). <b>Shut the door</b> (<kbd>F</kbd>)
+          until it gives up, or <b>report it to its face</b> with the goggles on. Sometimes one is <b>already in your office</b>,
+          by a wall you're not looking at: <b>flash</b> it (<kbd>V</kbd>) to freeze it, then report it.</li>
+        <li>On a camera you can also work that room: the <b>speaker</b> (<kbd>X</kbd>) lures them there, <b>Lights off</b> (<kbd>L</kbd>) slows them down there (but the camera goes black too),
+          and <b>Lock the doors</b> (<kbd>K</kbd>) stops anything going in or out for a few seconds.</li>
+        <li>The door, the cameras, the flash and the room controls use <b>power</b>.
+          At 0% it trips: hold <b>Reset power</b> at the fuse box. Cameras that lose signal need <b>Reboot cameras</b> there too.</li>
+        <li>A wrong report is a <b>strike</b>. Three strikes and you're fired.</li>
+        <li>Make it to <b>6 PM</b>.</li>
+      </ul>
+      <div class="menu">
+        <button id="btnClockIn" type="button" class="primary">Clock in <kbd>Enter</kbd></button>
+        <button id="btnMemoBack" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- THE SHIFT (render.js draws it every frame). -->
+    <section id="scr-game" hidden>
+      <div class="hud">
+        <div><div class="night-tag" id="dayTag">MONDAY</div><div class="clock" id="clock">9:00 AM</div></div>
+        <div class="meter"><span class="lab">STRIKES</span><b class="small" id="strikes"></b></div>
+        <div class="meter"><span class="lab">GOGGLES</span><b class="small" id="battery">100%</b></div>
+        <div class="meter"><span class="lab">POWER</span><b class="small" id="power">100%</b></div>
+        <div class="meter"><span class="lab">REPORTED</span><b class="small" id="reportedCount">0</b></div>
+      </div>
+      <p class="where" id="whereTag">OFFICE</p>
+      <div class="view" id="view">
+        <!-- Walking: the first-person view and the little map beside it (walk.js). -->
+        <div class="walk-wrap" id="walkWrap">
+          <pre class="art" id="walkArt"></pre>
+          <pre class="art walk-map" id="walkMap"></pre>
+        </div>
+        <!-- The camera monitor (only at your desk). -->
+        <div class="cam-view" id="camView" hidden>
+          <div class="feed-head"><span id="feedName">CAM 1</span><span class="rec">REC</span></div>
+          <pre class="art" id="feed"></pre>
+          <div class="cam-buttons" id="camButtons"></div>
+          <!-- Things you can do to the room on the camera (game.js: useSpeaker, useLights, useLock). -->
+          <div class="room-controls">
+            <button id="btnSpeaker" type="button" class="pa">Play the speaker here <kbd>X</kbd> <span class="dim">-8% power</span></button>
+            <button id="btnLights" type="button" class="pa">Lights off here <kbd>L</kbd> <span class="dim" id="stLights">-6% power</span></button>
+            <button id="btnLock" type="button" class="pa">Lock the doors here <kbd>K</kbd> <span class="dim" id="stLock">-10% power</span></button>
+          </div>
+        </div>
+        <!-- Reporting: what's wrong in the room you're in? -->
+        <div class="report-panel" id="reportPanel" hidden>
+          <p class="eyebrow">Report an anomalee in the <b id="reportWhere">ROOM</b></p>
+          <div class="report-list">
+            <button type="button" data-kind="missing" id="rep-missing"><b>1 · Gone</b><span>Someone isn't in their spot.</span></button>
+            <button type="button" data-kind="moved" id="rep-moved"><b>2 · Wrong place</b><span>Someone is where they shouldn't be.</span></button>
+            <button type="button" data-kind="extra" id="rep-extra"><b>3 · Two of them</b><span>There's a second copy of someone.</span></button>
+            <button type="button" data-kind="twisted" id="rep-twisted"><b>4 · Looks wrong</b><span>Red eyes, teeth, holes...</span></button>
+            <button type="button" data-kind="phantom" id="rep-phantom"><b>5 · Invisible</b><span>Only in the goggles, in person.</span></button>
+            <button type="button" data-kind="camonly" id="rep-camonly"><b>6 · Only on camera</b><span>Fine in person, glitchy on camera.</span></button>
+          </div>
+          <button type="button" id="btnReportCancel">Never mind <kbd>Esc</kbd></button>
+        </div>
+        <!-- Pause. -->
+        <div class="overlay" id="pause" hidden>
+          <h2>PAUSED</h2>
+          <p class="sub">The restaurant waits for you. (It shouldn't, but it does.)</p>
+          <div class="menu"><button id="btnResume" type="button" class="primary">Resume <kbd>P</kbd></button><button id="btnQuit" type="button">Quit to title</button></div>
+        </div>
+        <!-- DEAD or FIRED. -->
+        <div class="overlay" id="scare" hidden>
+          <pre class="art" id="scareArt"></pre>
+          <div id="scareText" hidden>
+            <h2 id="scareTitle">DEAD</h2>
+            <p class="sub" id="scareMsg"></p>
+            <p class="keys" id="scareStats"></p>
+            <div class="menu"><button id="btnRetry" type="button" class="primary">Try the day again <kbd>Enter</kbd></button><button id="btnScareTitle" type="button">Title</button></div>
+          </div>
+        </div>
+      </div>
+      <p class="note" id="note"></p>
+      <div class="controls">
+        <button id="go-up" type="button" class="hold"><span>Forward<kbd>W</kbd></span></button>
+        <button id="go-left" type="button" class="hold"><span>Turn left<kbd>A</kbd></span></button>
+        <button id="go-right" type="button" class="hold"><span>Turn right<kbd>D</kbd></span></button>
+        <button id="go-down" type="button" class="hold"><span>Back<kbd>S</kbd></span></button>
+        <button id="btnGoggles" type="button"><span>IR goggles<kbd>G</kbd></span><span class="state" id="stGoggles">OFF</span></button>
+        <button id="btnReport" type="button"><span>Report<kbd>R</kbd></span><span class="state" id="stReport">THIS ROOM</span></button>
+        <button id="btnMonitor" type="button"><span>Cameras<kbd>Space</kbd></span><span class="state" id="stMonitor">AT YOUR DESK</span></button>
+        <button id="btnDoor" type="button"><span>Door<kbd>F</kbd></span><span class="state" id="stDoor">OPEN</span></button>
+        <button id="btnFlash" type="button"><span>Flash<kbd>V</kbd></span><span class="state">-10% POWER</span></button>
+        <button id="btnStand" type="button"><span>Get up<kbd>W</kbd></span><span class="state">WALK OUT</span></button>
+        <button id="btnCharger" type="button"><span>Charger<kbd>1</kbd></span><span class="state" id="stCharger">OFF THE CHARGER</span></button>
+        <button id="btnReboot" type="button" class="hold"><span>Reboot cameras<kbd>1</kbd></span><span class="state">HOLD 3 S</span></button>
+        <button id="btnReset" type="button" class="hold"><span>Reset power<kbd>2</kbd></span><span class="state">HOLD 5 S</span></button>
+        <button id="btnPause" type="button"><span>Pause<kbd>P</kbd></span><span class="state">&nbsp;</span></button>
+      </div>
+      <p class="keys hint">In the office: A / D turn · Space cameras · F door · V flash · W get up · 1 / 2 at the charger and fuse box. Walking: W / A / S / D (or arrows), Q / E step sideways. On a camera: X speaker · L lights · K lock. Anywhere: G goggles · R report · 1&ndash;6 pick · P pause · M sound</p>
+    </section>
+
+    <!-- 6 PM: the shift is over. -->
+    <section id="scr-win" class="title" hidden>
+      <p class="eyebrow">Closing time</p>
+      <h2 id="winTitle">MONDAY IS DONE</h2>
+      <p class="sub" id="winText"></p>
+      <p class="sub" id="winNext"></p>
+      <div class="menu"><button id="btnNextDay" type="button" class="primary">Next day</button><button id="btnWinTitle" type="button">Title</button></div>
+    </section>
+
+    <!-- How to play. -->
+    <div class="overlay" id="howto" hidden>
+      <h2>HOW TO PLAY</h2>
+      <div class="howto-text">
+        <p>It's the <b>day shift</b> at Freddy's. Inside the animatronics live <b>anomalees</b>: twisted things that keep them running. Every so often one starts to come out.</p>
+        <p><b>Your office.</b> You sit at your desk and turn with <kbd>A</kbd> <kbd>D</kbd> (or the arrows). In <b>front</b>: the camera monitor, the door and the flash. On the <b>left wall</b>: the goggle charger. On the <b>right wall</b>: the fuse box.</p>
+        <p><b>Spot it.</b> Press <kbd>Space</kbd> for the cameras and learn what each room normally looks like. Something can be <b>Gone</b> (not in its spot), in the <b>Wrong place</b>, there can be <b>Two of them</b>, someone can <b>Look wrong</b> (red eyes, then worse), or something can be <b>Invisible</b> (it only makes static on the camera). Some are <b>Only on camera</b>: they look fine in person, but on their camera their eyes shrink to dots and parts of them slide sideways.</p>
+        <p><b>Report it.</b> Press <kbd>R</kbd> on the camera and pick what's wrong. Right: it's gone back to normal. Wrong: a strike. Three strikes and you're fired.</p>
+        <p><b>Invisible ones</b> need the <b>IR goggles</b> (<kbd>G</kbd>), which show heat: customers are warm, the animatronics are cold, and anything wrong glows <b>white hot</b>. Get up (<kbd>W</kbd>), walk there (<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>), goggles on, report it. The goggles run down fast and only charge on the charger (you can't wear them while they charge).</p>
+        <p><b>Don't wait.</b> After a while an anomalee gets <b>obvious</b>: red eyes, static on its camera, a low hum in its room (and the band plays out of tune if it's on the stage). Then its time runs out. Some animatronics always go for the <b>customers</b> (you're fired), some always come for <b>you</b>, and most could do either. The shift notes say who does what.</p>
+        <p><b>Coming for you.</b> One that comes for you walks toward you a room at a time: you'll see it on the cameras and hear its footsteps get louder. <b>Shut the door</b> (<kbd>F</kbd>): it bangs, gives up and goes back (but it's still out there). Or <b>report it to its face</b> with the goggles on (any choice counts) before it reaches you. An Invisible one comes for you as soon as it's obvious, whispering.</p>
+        <p><b>Surprises.</b> Sometimes something is <b>already in your office</b>, by a wall you're not looking at. Listen for a creak, turn, <b>flash</b> it (<kbd>V</kbd>, freezes it for 4 seconds), goggles on, report it.</p>
+        <p><b>Room controls.</b> While looking at a camera you can work that room: the <b>speaker</b> (<kbd>X</kbd>) lures them there for a while, <b>Lights off</b> (<kbd>L</kbd>) makes them take twice as long to get through it (but your camera can't see in either), and <b>Lock the doors</b> (<kbd>K</kbd>) stops anything going in or out for a few seconds.</p>
+        <p><b>They're all different.</b> Freddy is slow and won't move while you watch him. Bonnie is fast and quiet and ignores the speaker. Chica is slow and loud, stops to eat, and loves the speaker, but bangs on the door for ages. Foxy waits behind his curtain, then sprints, and his bangs knock out power. The shift notes remind you.</p>
+        <p><b>Power.</b> The door, the cameras, the flash and the room controls all use power. At 0% it <b>trips</b>: the door opens and everything goes dark until you hold <b>Reset power</b> (<kbd>2</kbd>) at the fuse box. Cameras sometimes lose signal: hold <b>Reboot cameras</b> (<kbd>1</kbd>) there.</p>
+        <p>Make it to <b>6 PM</b>. Each day the restaurant opens a little more, and more of the cast can turn.</p>
+      </div>
+      <button id="btnHowtoClose" type="button" class="primary">Got it <kbd>Esc</kbd></button>
+    </div>
+  </main>
+</div>
+
+<script src="js/helpers.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/art.js"></script>
+<script src="js/walk.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>

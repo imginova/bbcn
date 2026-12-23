@@ -45,15 +45,53 @@ jobs:
         run: |
           node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
 
-      # And for ASCII Custom Night: Expanded, another separate game in its own folder.
-      - name: Syntax check (ASCII Custom Night Expanded)
+      # And for ASCII FNAF Simulator (FNAF backwards: you play the animatronics), in its own folder too.
+      - name: Syntax check (ASCII FNAF Simulator)
+        working-directory: ascii-fnaf-simulator
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # And for ASCII FNAF: Draft Night (the roguelite: pick characters between nights), in its own folder too.
+      - name: Syntax check (ASCII FNAF Draft Night)
+        working-directory: ascii-draft-night
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # And for Five Gamer Nights (story nights with the owner's voice acting), in its own folder too.
+      - name: Syntax check (Five Gamer Nights)
+        working-directory: five-gamer-nights
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # And for Freddnomalees (the daytime anomaly checker), in its own folder too.
+      - name: Syntax check (Freddnomalees)
+        working-directory: freddnomalees
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # And for Frednomalies: Sit & Survive (the second version of Freddnomalees: stay at your desk), in its own folder too.
+      - name: "Syntax check (Frednomalies: Sit & Survive)"
+        working-directory: frednomalies-sit-survive
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # And for Object Show Simulator (make an object and survive a season of an object show), in its own folder too.
+      - name: Syntax check (Object Show Simulator)
+        working-directory: object-show
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # And for ASCII Custom Night: Expanded (the expanded Ultimate Custom Night), in its own folder too.
+      - name: "Syntax check (ASCII Custom Night: Expanded)"
         working-directory: ascii-ucn
         run: |
           node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
 
-      # Build all four games, and put the other three inside the site's dist/ folder, so they go online
-      # at .../bbcn/ascii-fnaf/, .../bbcn/ascii-fnaf-2/ and .../bbcn/ascii-ucn/ next to Bare Bones
-      # Custom Night.
+      # Build all ten games, and put the other nine inside the site's dist/ folder, so they go online at
+      # .../bbcn/ascii-fnaf/, .../bbcn/ascii-fnaf-2/, .../bbcn/ascii-fnaf-simulator/,
+      # .../bbcn/ascii-draft-night/, .../bbcn/five-gamer-nights/, .../bbcn/freddnomalees/,
+      # .../bbcn/frednomalies-sit-survive/, .../bbcn/object-show/ and .../bbcn/ascii-ucn/ next to
+      # Bare Bones Custom Night.
       - name: Build the site
         run: |
           node tools/build.js
@@ -61,8 +99,26 @@ jobs:
           cp -r ascii-fnaf/dist dist/ascii-fnaf
           node ascii-fnaf-2/tools/build.js
           cp -r ascii-fnaf-2/dist dist/ascii-fnaf-2
+          node ascii-fnaf-simulator/tools/build.js
+          cp -r ascii-fnaf-simulator/dist dist/ascii-fnaf-simulator
+          node ascii-draft-night/tools/build.js
+          cp -r ascii-draft-night/dist dist/ascii-draft-night
+          node five-gamer-nights/tools/build.js
+          cp -r five-gamer-nights/dist dist/five-gamer-nights
+          node freddnomalees/tools/build.js
+          cp -r freddnomalees/dist dist/freddnomalees
+          node frednomalies-sit-survive/tools/build.js
+          cp -r frednomalies-sit-survive/dist dist/frednomalies-sit-survive
+          node object-show/tools/build.js
+          cp -r object-show/dist dist/object-show
           node ascii-ucn/tools/build.js
           cp -r ascii-ucn/dist dist/ascii-ucn
+
+      # Browsers keep GitHub Pages files for 10 minutes, so right after an update players could still
+      # get the old game. This stamps every page with this update's version and makes it reload itself
+      # when a newer one is online (see the comment at the top of tools/fresh-version.js).
+      - name: Make browsers load the newest version
+        run: node tools/fresh-version.js dist
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -78,7 +134,31 @@ jobs:
       id-token: write   # proves to Pages that this really came from our workflow
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry1.outputs.page_url || steps.retry2.outputs.page_url }}
+    # Sometimes GitHub Pages itself has a hiccup: the deploy sits in its queue and
+    # then fails with "Deployment failed, try again later" (it happened on
+    # 2026-12-13, and pressing "Re-run failed jobs" fixed it). So the deploy tries
+    # up to three times by itself, waiting a little longer before each new try.
+    # "continue-on-error" lets the job keep going after a failed try, and each
+    # retry only runs if the try before it failed ("outcome" is that try's result).
     steps:
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait a minute before trying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: retry1
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait three minutes before the last try
+        if: steps.retry1.outcome == 'failure'
+        run: sleep 180
+      - id: retry2
+        # The last try has no continue-on-error, so if it fails too the run
+        # shows a red X and someone knows to look.
+        if: steps.retry1.outcome == 'failure'
         uses: actions/deploy-pages@v4
