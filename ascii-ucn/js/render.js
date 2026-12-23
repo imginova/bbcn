@@ -24,7 +24,7 @@ const byLayer = () => live().sort((a, b) => (a.def.layer || 0) - (b.def.layer ||
 // Draw everything on the game screen: HUD, then either the office or the monitor, then the buttons.
 function renderGame(now) {
   // ----- HUD -----
-  $('clock').textContent = hourLabel(hourOf(G.t));
+  $('clock').textContent = clockLabel(G.t);
   const p = Math.max(0, Math.ceil(G.power));
   $('pw').textContent = G.powerOut ? 'OUT' : p + '%';
   $('pw').classList.toggle('low', p <= 20);

@@ -32,7 +32,7 @@ This file holds everything a new Claude session, or a person, needs to keep work
 
 ## Gameplay
 
-- **The night:** 12 AM to 6 AM, **45 real seconds per hour** (UCN's own length, a default), so 4.5 minutes.
+- **The night:** 12 AM to 6 AM, **45 real seconds per hour** (UCN's own length, a default), so 4.5 minutes. The clock shows the time to the minute ("12:37 AM", `clockLabel` in game.js; on request, 2026-12-23), one in-game minute every 0.75 real seconds.
 - **Power:** starts at 100%. Each shut door, the vent door, the monitor, the flashlight, the fan and the heater drain `UNIT_DRAIN` (0.2%/s). The mask is free. At 0%: everything shuts off and Freddy gets you 5–13 s later (even if he's off; a default).
 - **Heat:** rises `AMBIENT_HEAT` (0.5%/s) every night; the fan cools `FAN_COOL`, the heater heats `HEATER_HEAT`. 100% = you pass out. Bonnie and Jack-O Bonnie speed up with it (`heatFrac()`).
 - **Flashlight:** hold `F`, the right mouse button or the button; it lights an oval around the pointer in the office, the doorways AND on the camera picture (`lit(where, r, c)`). Not with the mask on.
