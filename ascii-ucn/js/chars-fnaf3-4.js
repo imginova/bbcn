@@ -419,26 +419,48 @@ defChar({
 });
 
 // ---------- Nightmare Freddy ----------
-// Freddles (tiny Freddy toys) turn up on the front of your desk one at a time. Keep the flashlight on a
-// Freddle for NFR_SHINE seconds to send it off. Each Freddle has its own timer: leave one too long and
-// Nightmare Freddy comes for it. Clearing the desk gives a coin.
+// Done the way ASCII Nights does it (on request, 2026-12-22): Freddles (tiny Freddy toys) turn up on the
+// front of your desk one at a time. Keep the flashlight on a Freddle for NFR_SHINE seconds to send it off.
+// If all three sit on the desk for nfrArrive seconds, Nightmare Freddy himself comes: put the mask on
+// within the reaction window, and he NEVER leaves, so keep the mask on for the rest of the night (that's
+// the owner's design in ASCII Nights). Taking it off is deadly. So keep those Freddles off the desk!
+// (A power-out clears him, as in ASCII Nights. A Mimic copy only brings Freddles once, and if it does
+// come in, it leaves after NFR_COPY_HOLD seconds of mask: a copy only gets one attack.)
 const nfrGap = lv => byLevel(lv, 24, 9);                      // about this many seconds between new Freddles...
 const nfrWait = lv => nfrGap(lv) * rand(0.7, 1.3);           // ...give or take 30%
-const nfrLife = lv => byLevel(lv, 24, 15);                    // how long a Freddle can stay
+const nfrArrive = lv => byLevel(lv, 8, 4);                    // all three on the desk this long: he comes
 const NFR_SHINE = 0.5;
+const NFR_COPY_HOLD = 3;
 const NFR_SPOTS = [[11, 11], [11, 17], [11, 23]];             // the left end of each 4-wide Freddle
+const NFR_SPOT = [2, 10];                                     // where he looms over everything once he's in
 defChar({
   id: 'nfr', name: 'Nightmare Freddy', game: 'FNAF 4', color: '#b35c3a',
   icon: ['@   @', '(0^0)', '|vVv|'], iconAccent: ['', ' o o'],
   where: 'Your desk',
-  desc: 'Freddles (oo) turn up on the front of your desk with a little jingle. Shine the flashlight on each one for a moment to send it off. A Freddle that stays too long starts blinking, and soon after Nightmare Freddy comes for it.',
+  desc: 'Freddles (oo) turn up on the front of your desk with a little jingle. Shine the flashlight on each one for a moment to send it off. If all three sit there too long, he comes: put the mask on, and he never leaves, so you have to keep the mask on for the rest of the night (no cameras!). Taking it off gets you. Keep those Freddles off the desk!',
   line: 'My little ones were only keeping you company.',
   stats: lv => [
     ['A new Freddle every', secsRange([nfrGap(lv) * 0.7, nfrGap(lv) * 1.3])],
-    ['Each Freddle can stay', secs(nfrLife(lv))],
-    ['Light to send one off', secs(NFR_SHINE)],
+    ['All three on the desk: he comes after', secs(nfrArrive(lv))],
+    ['Time to put the mask on', secs(reactWindow(lv))],
+    ['Once he\'s in', 'keep the mask on for the rest of the night'],
+    ['Light to send a Freddle off', secs(NFR_SHINE)],
   ],
-  art: { freddle: '(oo)' },
+  art: {
+    freddle: '(oo)',
+    // Looming over everything once he's in your office (ASCII Nights' drawing).
+    office: accent(art(String.raw`
+(@)         (@)
+ \ _________ /
+ / /0\   /0\ \
+|      ^      |
+| |\/\/\/\/\| |
+| |/\/\/\/\/| |
+ \___________/`), String.raw`
+
+
+    o     o`),
+  },
   scare: accent(art(String.raw`
    (@)               (@)
     \\  ___________  //
@@ -455,10 +477,24 @@ defChar({
 
          o       o`),
   init(me) {
-    me.freddles = [null, null, null];   // each spot: null, or { age, shine }
+    me.freddles = [null, null, null];   // each spot: null, or { shine }
     me.t = waitFor(me, 8, 16);
+    me.fullT = 0;        // how long all three have sat on the desk
+    me.present = false;  // he's in your office
+    me.maskT = 0;        // how long the mask has been on since he came (more than 0 = it went on)
+    me.deadline = 0;     // the reaction window to put the mask on
   },
   update(me, dt) {
+    if (me.present) {
+      // A power-out clears him (as in ASCII Nights).
+      if (G.powerOut) { me.present = false; me.freddles = [null, null, null]; dirty = true; return; }
+      if (G.mask) {
+        me.maskT += dt;
+        // A Mimic copy only gets one attack: it leaves after a while under the mask.
+        if (me.mimic && me.maskT >= NFR_COPY_HOLD) { me.present = false; fended(me); dirty = true; }
+      } else if (me.maskT > 0 || G.real >= me.deadline) lose(me);   // took the mask off, or never put it on
+      return;
+    }
     // The light shooing Freddles away: each one needs its own steady light.
     me.freddles.forEach((f, i) => {
       if (!f) return;
@@ -470,20 +506,25 @@ defChar({
           sfx.tone(1200, 0.12, { type: 'triangle', vol: 0.12, slide: -900 });
           dirty = true;
           if (me.freddles.every(x => !x)) fended(me);   // the desk is clear
-          return;
         }
       } else f.shine = 0;
-      f.age += dt;
-      // Getting old: a low giggle, once.
-      if (f.age >= nfrLife(me.lv) * 0.65 && !f.warned) {
-        f.warned = true;
-        sfx.tone(140, 0.25, { type: 'sawtooth', vol: 0.1, slide: -30 });
-        sfx.tone(120, 0.3, { type: 'sawtooth', vol: 0.1, slide: -30, delay: 0.25 });
-        dirty = true;
-      }
-      if (f.age >= nfrLife(me.lv)) lose(me);
     });
     if (G.over || me.done) return;
+    // All three on the desk: he's on his way (a low growl the moment the third one lands is the warning).
+    if (me.freddles.every(Boolean)) {
+      me.fullT += dt;
+      if (me.fullT >= nfrArrive(me.lv)) {
+        me.present = true;
+        me.fullT = 0;
+        me.maskT = 0;
+        me.deadline = G.real + reactWindow(me.lv);
+        me.freddles = [null, null, null];
+        sfx.tone(70, 1.2, { type: 'sawtooth', vol: 0.3, slide: -20 });
+        sfx.noise(0.8, { vol: 0.3, freq: 400 });
+        dirty = true;
+        return;
+      }
+    } else me.fullT = 0;
     // A Mimic copy only brings one Freddle.
     if (me.mimic && me.brought) return;
     me.t -= dt * G.pace;
@@ -491,18 +532,22 @@ defChar({
     me.t = nfrWait(me.lv);
     const free = [0, 1, 2].filter(i => !me.freddles[i]);
     if (!free.length) return;
-    me.freddles[pick(free)] = { age: 0, shine: 0, warned: false };
+    me.freddles[pick(free)] = { shine: 0 };
     me.brought = true;
     // A little three-note jingle.
     [880, 1046, 932].forEach((f, i) => sfx.tone(f, 0.08, { type: 'triangle', vol: 0.12, slide: -100, delay: i * 0.08 }));
+    // The third one: a low growl, because he's on his way.
+    if (me.freddles.every(Boolean)) sfx.tone(140, 0.5, { type: 'sawtooth', vol: 0.15, slide: -50, delay: 0.3 });
     dirty = true;
   },
   office(me, g) {
+    if (me.present) { sprite(g, ...NFR_SPOT, look(me, me.def.art.office), charCls(me)); return; }
+    const full = me.freddles.every(Boolean);
     me.freddles.forEach((f, i) => {
       if (!f) return;
       const [r, c] = NFR_SPOTS[i];
       const text = me.mimic ? '(oO)' : me.def.art.freddle;   // a Mimic copy's Freddle has odd eyes
-      write(g, r, c, text, charCls(me) + (f.warned ? ' blink' : ''));
+      write(g, r, c, text, charCls(me) + (full ? ' blink' : ''));   // all three blink: he's coming
     });
   },
 });

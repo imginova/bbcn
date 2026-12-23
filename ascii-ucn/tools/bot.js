@@ -59,8 +59,9 @@ function makeBot(profile) {
   B.until = (fn, max = 30) => ({ until: fn, max });
   B.aim = () => ({ wait: profile.aim * jitter() });
   B.toOffice = () => [B.act(() => { if (G.cam) toggleCam(); })];
-  B.toCam = room => [B.act(() => { if (G.mask) toggleMask(); B.free('cams'); setCam(room); }), B.wait(0.3)];
-  B.toTab = tab => [B.act(() => { if (G.mask) toggleMask(); B.free('cams'); setTab(tab); }), B.wait(0.25)];
+  // (While a job needs the mask on, like Nightmare Freddy in the office, the bot never takes it off.)
+  B.toCam = room => [B.act(() => { if (G.mask) { if (B.needsMask()) return; toggleMask(); } B.free('cams'); setCam(room); }), B.wait(0.3)];
+  B.toTab = tab => [B.act(() => { if (G.mask) { if (B.needsMask()) return; toggleMask(); } B.free('cams'); setTab(tab); }), B.wait(0.25)];
   // Shut (true) or open (false) a door; opening waits while another job still needs it shut.
   B.door = (side, shut) => B.act(() => {
     if (shut && !G.doors[side]) { B.free('doors'); toggleDoor(side); }
@@ -90,7 +91,7 @@ function makeBot(profile) {
   // on the camera picture: the caller raises the monitor first).
   B.flash = (where, r, c, secs) => [
     ...(where === 'feed' ? [] : B.toOffice()),
-    B.act(() => { if (G.mask) toggleMask(); }),   // the flashlight doesn't work with the mask on
+    B.act(() => { if (G.mask && !B.needsMask()) toggleMask(); }),   // the flashlight doesn't work with the mask on
     ...(G.baby === 'light' ? [B.act(() => B.free('light'))] : []),
     B.aim(),
     { hold: secs, flash: { where, r, c } },
