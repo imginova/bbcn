@@ -319,7 +319,9 @@ desc: 'Picks the West or East hall (listen for his fanfare from that side) and w
 // hour, you must be watching CAM 7: then the show is pushed back a few hours (a coin). If you're not
 // watching, he gets you. A little jingle plays FFX_WARN seconds before showtime.
 // The first show and the push-back depend on his level, and a show at 6 AM or later never comes.
-const ffxFirst = lv => clamp(Math.round(byLevel(lv, 5, 1)), 1, NIGHT_HOURS - 1);
+// The first show is 3 AM at level 1, 2 AM at level 20 and 1 AM at level X. (On request, 2026-12-23,
+// "start doing shows earlier": it was 5 AM at level 1 and 3 AM at level 20.)
+const ffxFirst = lv => clamp(Math.round(byLevel(lv, 3, 1)), 1, NIGHT_HOURS - 1);
 const ffxPush = lv => Math.max(1, Math.round(byLevel(lv, 3, 1)));
 const FFX_WARN = 6;
 const FFX_SPOT = [4, 15];   // where he stands on the stage, between Circus Baby's two spots
