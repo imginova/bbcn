@@ -56,15 +56,22 @@ BOT_JOBS.ffr = (me, B) => {
   };
 };
 
-// Funtime Foxy: you hear the jingle just before showtime: go to CAM 7 and stay on it until the show
-// has been put off.
+// Funtime Foxy (reworked like ASCII FNAF 2's): the only way to know the next show's time is to read the
+// sign on CAM 7. So: if the bot hasn't read the current sign yet, check CAM 7 when there's time; once it
+// knows the time (B.ffxKnown), be on CAM 7 a few seconds before it and stay until the applause.
 BOT_JOBS.ffx = (me, B) => {
-  if (!me.warned || me.show === null) return null;
-  const left = (me.show * HOUR_SECONDS - G.t) / G.timeMult;
+  if (me.show === null) return null;
+  B.ffxKnown = B.ffxKnown || {};
+  if (viewing('aud')) B.ffxKnown[me.uid] = me.show;   // reading the sign
+  if (B.ffxKnown[me.uid] !== me.show) {
+    return { key: `ffx${me.uid}-read-${me.show}`, urgency: 12, steps: () => [...B.toCam('aud'), B.wait(0.4)] };
+  }
+  const left = (me.show - G.t) / G.timeMult;   // real seconds until the show
+  if (left > 6) return null;                    // not yet: the clock says there's time
   return {
-    key: `ffx${me.uid}-${me.show}`,
-    urgency: left,
-    steps: () => [...B.toCam('aud'), B.until(() => !me.warned || me.done || G.over, 12)],
+    key: `ffx${me.uid}-show-${me.show}`,
+    urgency: left - 1.5,
+    steps: () => { const show = me.show; return [...B.toCam('aud'), B.until(() => me.show !== show || me.done || G.over, 12)]; },
   };
 };
 
