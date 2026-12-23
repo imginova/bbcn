@@ -25,11 +25,11 @@ const PRESETS = [
   { name: 'Bears Attack 1', levels: { fre: 10, gol: 1, pfr: 5, nfr: 10, tfr: 1, rfr: 5, ffr: 1, mol: 5, gfr: 1, sfr: 1 } },
   { name: 'Bears Attack 2', levels: { fre: 10, gol: 10, pfr: 5, nfr: 10, tfr: 5, rfr: 10, ffr: 10, mol: 10, gfr: 10, sfr: 5 } },
   { name: 'Bears Attack 3', levels: { fre: 20, gol: 20, pfr: 10, nfr: 20, tfr: 10, rfr: 10, ffr: 10, mol: 20, gfr: 10, sfr: 10 } },
-  { name: 'Pay Attention 1', levels: { bb: 5, jj: 5, pup: 5, nbb: 5, orv: 5, ffx: 5, hlp: 10, mus: 10, cad: 5, lol: 5, bal: 10, pho: 10 } },
-  { name: 'Pay Attention 2', levels: { bb: 20, jj: 20, pup: 10, nbb: 20, orv: 10, ffx: 10, hlp: 20, mus: 20, cad: 10, lol: 20, bal: 20, pho: 20 } },
+  { name: 'Pay Attention 1', v: 2, levels: { bb: 5, jj: 5, pup: 5, nbb: 5, orv: 5, ffx: 5, hlp: 10, mus: 10, cad: 5, lol: 5, bal: 10, pho: 10 } },
+  { name: 'Pay Attention 2', v: 2, levels: { bb: 20, jj: 20, pup: 10, nbb: 20, orv: 10, ffx: 10, hlp: 20, mus: 20, cad: 10, lol: 20, bal: 20, pho: 20 } },
   { name: 'Ladies Night 1', levels: { chi: 5, tch: 5, man: 5, jj: 1, joc: 5, pch: 1, cbb: 1, bal: 1, frg: 5, bnt: 1, jac: 1, b8b: 5 } },
   { name: 'Ladies Night 2', levels: { chi: 5, tch: 10, man: 5, jj: 5, joc: 10, pch: 5, cbb: 5, bal: 5, frg: 10, bnt: 5, jac: 5, b8b: 10 } },
-  { name: 'Ladies Night 3', levels: { chi: 10, tch: 20, man: 10, jj: 10, joc: 20, pch: 10, cbb: 10, bal: 10, frg: 20, bnt: 10, jac: 10, b8b: 20, ffx: 10 } },
+  { name: 'Ladies Night 3', v: 2, levels: { chi: 10, tch: 20, man: 10, jj: 10, joc: 20, pch: 10, cbb: 10, bal: 10, frg: 20, bnt: 10, jac: 10, b8b: 20, ffx: 10 } },
   { name: 'Creepy Crawlies 1', levels: { man: 10, wbn: 10, pup: 5, spr: 10, frg: 5, mol: 10, tbo: 5, tch: 5, bb: 5, jj: 5, orv: 5, mus: 5 } },
   { name: 'Creepy Crawlies 2', levels: { man: 20, wbn: 20, pup: 10, spr: 20, frg: 20, mol: 20, tbo: 20, tch: 20, bb: 10, jj: 10, orv: 20, mus: 10, cad: 1 } },
   { name: 'Nightmares Attack', levels: all(20, ['wbn', 'gol', 'nfr', 'nfx', 'job', 'joc', 'nbb', 'mus', 'mol', 'sfr', 'sbn', 'cry']) },
@@ -40,9 +40,9 @@ const PRESETS = [
   { name: 'Chaos 3', levels: { bon: 20, fox: 20, tbo: 5, tch: 5, man: 5, bb: 5, jj: 5, wbn: 20, pfr: 20, pch: 20, nfr: 20, nfx: 20, nbb: 20, job: 20, cbb: 20, bal: 20, hlp: 20, frg: 10, orv: 20, rfr: 10, rsb: 20, mus: 20, cad: 20, lem: 20, fru: 20, mol: 20, fen: 10, b8b: 20, gfr: 20, sun: 20, en1: 20, pho: 20 } },
 
   // ===== more sets in the same style =====
-  { name: 'Party Time 1', levels: all(5, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
-  { name: 'Party Time 2', levels: all(10, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
-  { name: 'Party Time 3', levels: all(20, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
+  { name: 'Party Time 1', v: 2, levels: all(5, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
+  { name: 'Party Time 2', v: 2, levels: all(10, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
+  { name: 'Party Time 3', v: 2, levels: all(20, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
   { name: 'Pizza Party 1', levels: all(5, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol']) },
   { name: 'Pizza Party 2', levels: all(10, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol']) },
   { name: 'Pizza Party 3', levels: all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol']) },
@@ -61,14 +61,14 @@ const PRESETS = [
   { name: 'Mimic\'s Workshop 1', levels: all(5, ['gfr', 'sun', 'en1', 'jac', 'mim']) },
   { name: 'Mimic\'s Workshop 2', levels: all(15, ['gfr', 'sun', 'en1', 'jac', 'mim']) },
   // The max: everyone at 20 (like UCN's 50/20). Its name follows the roster size (see the bottom).
-  { name: '48/20', max: true, levels: {} },
+  { name: '48/20', v: 2, max: true, levels: {} },
 
   // ===== special challenges: level X and SP versions =====
   // The owner's own challenge: the Mimic at X with Jackie at 10, and four easy characters at 1 for it to copy.
   { name: 'Mimic Buffet', special: true, levels: { mim: X, jac: 10, bon: 1, fre: 1, pho: 1, man: 1 } },
   { name: 'All You Can Eat', special: true, levels: { mim: X, fre: 5, bon: 5, chi: 5, fox: 5, tbo: 5, tch: 5, man: 5, spr: 5, cbb: 5, en1: 5, jac: 10, pho: 5 } },
   { name: 'Golden Hour', special: true, levels: { gol: X, wbn: X } },
-  { name: 'Fox Hunt X', special: true, levels: { fox: X, nfx: 20, ffx: 20 } },
+  { name: 'Fox Hunt X', v: 2, special: true, levels: { fox: X, nfx: 20, ffx: 20 } },
   { name: 'X Marks the Spot', special: true, levels: { fre: X, bon: X, chi: X, fox: X } },
   { name: 'Silent Night', special: true, sp: ['bal'], levels: { bal: 10, pho: 10, ffr: 10, cad: 10, sun: 10, tfr: 10, lem: 10, fru: 10, orv: 10 } },
   { name: 'LOL Overload', special: true, sp: ['lol'], levels: { lol: 10, fre: 5, chi: 5, pup: 5 } },
