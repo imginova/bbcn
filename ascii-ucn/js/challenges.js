@@ -1,0 +1,149 @@
+/* =====================================================================
+   challenges.js: the ready-made nights (challenges).
+
+   Picking a challenge fills in every level (and SP switch). Survive to
+   6 AM with EXACTLY a challenge's levels and SP switches and it gets a
+   ✓, saved in the browser as clearKey(): its name plus its version
+   ("Bears Attack 1 v1"). When a change makes a challenge harder, raise
+   its `v`, and only that challenge's old ✓ stops counting.
+
+   They follow Ultimate Custom Night's own challenge list: themed sets
+   with numbered sequels that get harder (Bears Attack 1 / 2 / 3...),
+   levels mostly 1, 5, 10 and 20, grouped by theme. Then more themed
+   sets in the same style, the everyone-at-20 night, and last the
+   SPECIAL challenges, which use level X (plays like 30) and the SP
+   (supercharged) versions of characters.
+   ===================================================================== */
+
+// The same level for every id in a list: all(5, ['fre', 'bon']) is { fre: 5, bon: 5 }.
+const all = (level, ids) => Object.fromEntries(ids.map(id => [id, level]));
+const X = LEVEL_X;
+
+// Every character's id, in custom night order, for the everyone-at-20 night (filled in at the bottom).
+const PRESETS = [
+  // ===== Ultimate Custom Night's sets =====
+  { name: 'Bears Attack 1', levels: { fre: 10, gol: 1, pfr: 5, nfr: 10, tfr: 1, rfr: 5, ffr: 1, mol: 5, gfr: 1, sfr: 1 } },
+  { name: 'Bears Attack 2', levels: { fre: 10, gol: 10, pfr: 5, nfr: 10, tfr: 5, rfr: 10, ffr: 10, mol: 10, gfr: 10, sfr: 5 } },
+  { name: 'Bears Attack 3', levels: { fre: 20, gol: 20, pfr: 10, nfr: 20, tfr: 10, rfr: 10, ffr: 10, mol: 20, gfr: 10, sfr: 10 } },
+  { name: 'Pay Attention 1', levels: { bb: 5, jj: 5, pup: 5, nbb: 5, orv: 5, ffx: 5, hlp: 10, mus: 10, cad: 5, lol: 5, bal: 10, pho: 10 } },
+  { name: 'Pay Attention 2', levels: { bb: 20, jj: 20, pup: 10, nbb: 20, orv: 10, ffx: 10, hlp: 20, mus: 20, cad: 10, lol: 20, bal: 20, pho: 20 } },
+  { name: 'Ladies Night 1', levels: { chi: 5, tch: 5, man: 5, jj: 1, joc: 5, pch: 1, cbb: 1, bal: 1, frg: 5, bnt: 1, jac: 1, b8b: 5 } },
+  { name: 'Ladies Night 2', levels: { chi: 5, tch: 10, man: 5, jj: 5, joc: 10, pch: 5, cbb: 5, bal: 5, frg: 10, bnt: 5, jac: 5, b8b: 10 } },
+  { name: 'Ladies Night 3', levels: { chi: 10, tch: 20, man: 10, jj: 10, joc: 20, pch: 10, cbb: 10, bal: 10, frg: 20, bnt: 10, jac: 10, b8b: 20, ffx: 10 } },
+  { name: 'Creepy Crawlies 1', levels: { man: 10, wbn: 10, pup: 5, spr: 10, frg: 5, mol: 10, tbo: 5, tch: 5, bb: 5, jj: 5, orv: 5, mus: 5 } },
+  { name: 'Creepy Crawlies 2', levels: { man: 20, wbn: 20, pup: 10, spr: 20, frg: 20, mol: 20, tbo: 20, tch: 20, bb: 10, jj: 10, orv: 20, mus: 10, cad: 1 } },
+  { name: 'Nightmares Attack', levels: all(20, ['wbn', 'gol', 'nfr', 'nfx', 'job', 'joc', 'nbb', 'mus', 'mol', 'sfr', 'sbn', 'cry']) },
+  { name: 'Springtrapped', levels: { jj: 20, spr: 20, pfr: 20, pch: 20, cry: 10, sfr: 10, sbn: 10, mol: 20, pup: 10, en1: 10 } },
+  { name: 'Old Friends', levels: all(20, ['fre', 'bon', 'chi', 'fox', 'tfr', 'tbo', 'tch', 'man', 'bb', 'pup', 'spr', 'cbb', 'pho']) },
+  { name: 'Chaos 1', levels: { tfr: 5, wbn: 5, pup: 5, pfr: 5, nfr: 5, joc: 5, cbb: 20, bal: 5, hlp: 5, frg: 1, rfr: 5, rsb: 5, mus: 5, orv: 1, cad: 5, lem: 5, fru: 5, fen: 1, gfr: 5, sun: 5, en1: 5, b8b: 5, jac: 5 } },
+  { name: 'Chaos 2', levels: { fre: 5, tbo: 5, tch: 5, pup: 10, gol: 10, pfr: 20, pch: 10, nfr: 10, nbb: 5, cbb: 5, ffr: 10, hlp: 10, frg: 5, orv: 5, rfr: 5, mus: 20, cad: 10, lem: 10, fru: 10, mol: 20, b8b: 5, gfr: 10, sun: 10, en1: 10, pho: 10 } },
+  { name: 'Chaos 3', levels: { bon: 20, fox: 20, tbo: 5, tch: 5, man: 5, bb: 5, jj: 5, wbn: 20, pfr: 20, pch: 20, nfr: 20, nfx: 20, nbb: 20, job: 20, cbb: 20, bal: 20, hlp: 20, frg: 10, orv: 20, rfr: 10, rsb: 20, mus: 20, cad: 20, lem: 20, fru: 20, mol: 20, fen: 10, b8b: 20, gfr: 20, sun: 20, en1: 20, pho: 20 } },
+
+  // ===== more sets in the same style =====
+  { name: 'Party Time 1', levels: all(5, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
+  { name: 'Party Time 2', levels: all(10, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
+  { name: 'Party Time 3', levels: all(20, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol']) },
+  { name: 'Pizza Party 1', levels: all(5, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol']) },
+  { name: 'Pizza Party 2', levels: all(10, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol']) },
+  { name: 'Pizza Party 3', levels: all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol']) },
+  { name: 'Toy Box 1', levels: all(5, ['tfr', 'tbo', 'tch', 'man', 'bb', 'jj', 'pup', 'jac']) },
+  { name: 'Toy Box 2', levels: all(15, ['tfr', 'tbo', 'tch', 'man', 'bb', 'jj', 'pup', 'jac']) },
+  { name: 'Door Duty 1', levels: all(8, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad']) },
+  { name: 'Door Duty 2', levels: all(18, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad']) },
+  { name: 'Mask Up 1', levels: all(10, ['gol', 'wbn', 'bb', 'jj', 'job']) },
+  { name: 'Mask Up 2', levels: all(20, ['gol', 'wbn', 'bb', 'jj', 'job']) },
+  { name: 'Lights On 1', levels: all(8, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun']) },
+  { name: 'Lights On 2', levels: all(16, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun']) },
+  { name: 'Click Frenzy 1', levels: all(8, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']) },
+  { name: 'Click Frenzy 2', levels: all(16, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']) },
+  { name: 'Heat Wave 1', levels: all(8, ['bon', 'tbo', 'tch', 'pfr', 'job', 'frg', 'rfr', 'fen']) },
+  { name: 'Heat Wave 2', levels: all(18, ['bon', 'tbo', 'tch', 'pfr', 'job', 'frg', 'rfr', 'fen']) },
+  { name: 'Mimic\'s Workshop 1', levels: all(5, ['gfr', 'sun', 'en1', 'jac', 'mim']) },
+  { name: 'Mimic\'s Workshop 2', levels: all(15, ['gfr', 'sun', 'en1', 'jac', 'mim']) },
+  // The max: everyone at 20 (like UCN's 50/20). Its name follows the roster size (see the bottom).
+  { name: '48/20', max: true, levels: {} },
+
+  // ===== special challenges: level X and SP versions =====
+  // The owner's own challenge: the Mimic at X with Jackie at 10, and four easy characters at 1 for it to copy.
+  { name: 'Mimic Buffet', special: true, levels: { mim: X, jac: 10, bon: 1, fre: 1, pho: 1, man: 1 } },
+  { name: 'All You Can Eat', special: true, levels: { mim: X, fre: 5, bon: 5, chi: 5, fox: 5, tbo: 5, tch: 5, man: 5, spr: 5, cbb: 5, en1: 5, jac: 10, pho: 5 } },
+  { name: 'Golden Hour', special: true, levels: { gol: X, wbn: X } },
+  { name: 'Fox Hunt X', special: true, levels: { fox: X, nfx: 20, ffx: 20 } },
+  { name: 'X Marks the Spot', special: true, levels: { fre: X, bon: X, chi: X, fox: X } },
+  { name: 'Silent Night', special: true, sp: ['bal'], levels: { bal: 10, pho: 10, ffr: 10, cad: 10, sun: 10, tfr: 10, lem: 10, fru: 10, orv: 10 } },
+  { name: 'LOL Overload', special: true, sp: ['lol'], levels: { lol: 10, fre: 5, chi: 5, pup: 5 } },
+  { name: 'Endo Vision', special: true, sp: ['en1'], levels: { en1: 10, fre: 10, bon: 10, chi: 10, cbb: 10, gfr: 10 } },
+  { name: 'Shadow Realm', special: true, sp: ['sfr'], levels: { sfr: 10, sbn: 20, pfr: 10, pch: 10 } },
+  { name: 'Boop Marathon', special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5 } },
+  { name: 'Who Turned Off the Lights?', special: true, sp: ['bb'], levels: { bb: 10, fre: 10, bon: 10, chi: 10, fox: 10, gol: 10, tfr: 10, pup: 10 } },
+  { name: 'Pay Up', special: true, sp: ['tfr'], levels: { tfr: 10, rsb: 5, orv: 10, lem: 5, fru: 5 } },
+  { name: 'Mimic Madness', special: true, sp: ['lol'], levels: { mim: X, lol: 10, jac: 10 } },
+];
+// The max night: everyone at 20, named after how many there are ("48/20").
+const MAX_PRESET = PRESETS.find(p => p.max);
+for (const c of CHARS) MAX_PRESET.levels[c.id] = MAX_LEVEL;
+MAX_PRESET.name = `${CHARS.length}/20`;
+
+// One line of flavour text per challenge, shown when it's picked.
+const FLAVOR = {
+  'Bears Attack 1': 'Every bear in the building wants a word with you. Most of them are taking it easy.',
+  'Bears Attack 2': 'The bears are getting impatient.',
+  'Bears Attack 3': 'Every bear, at once, all night.',
+  'Pay Attention 1': 'Phones, music boxes, cards and cymbals. Don\'t look away.',
+  'Pay Attention 2': 'Everything needs you right now.',
+  'Ladies Night 1': 'A quiet night with the girls. Mostly quiet.',
+  'Ladies Night 2': 'The ladies are a little less patient tonight.',
+  'Ladies Night 3': 'The ladies (and one fox who invited himself) at full strength.',
+  'Creepy Crawlies 1': 'Something is moving in the vents. Several somethings.',
+  'Creepy Crawlies 2': 'The vents and the ducts are packed.',
+  'Nightmares Attack': 'Bad dreams, all of them at 20.',
+  'Springtrapped': 'Ghosts, shadows and the one who never stays dead.',
+  'Old Friends': 'The ones who started it all, all at 20.',
+  'Chaos 1': 'A little of everything, and a lot of Circus Baby.',
+  'Chaos 2': 'More of everything.',
+  'Chaos 3': 'Thirty-two of them. Good luck.',
+  'Party Time 1': 'Welcome to Circus Baby\'s Entertainment and Rental.',
+  'Party Time 2': 'The Funtimes want to play.',
+  'Party Time 3': 'The party never stops.',
+  'Pizza Party 1': 'Your new pizzeria opened with some secondhand attractions.',
+  'Pizza Party 2': 'The salvage was a bad idea.',
+  'Pizza Party 3': 'Every attraction, every order, every cymbal.',
+  'Toy Box 1': 'Shiny new toys, fresh out of the box.',
+  'Toy Box 2': 'The toys don\'t want to go back in the box.',
+  'Door Duty 1': 'Everyone wants to come in through a door. Keep your hands on the buttons.',
+  'Door Duty 2': 'The doors are all you\'ve got.',
+  'Mask Up 1': 'Keep the mask close.',
+  'Mask Up 2': 'Better keep it on your face.',
+  'Lights On 1': 'Everyone who hates the light. Use it.',
+  'Lights On 2': 'Don\'t let go of the flashlight.',
+  'Click Frenzy 1': 'Cupcakes, cards, cake and a lot of clicking.',
+  'Click Frenzy 2': 'Your mouse hand will be sore.',
+  'Heat Wave 1': 'It\'s getting warm in here.',
+  'Heat Wave 2': 'Keep that fan running.',
+  'Mimic\'s Workshop 1': 'Murray\'s workshop, after hours.',
+  'Mimic\'s Workshop 2': 'Something in the workshop learned every voice.',
+  'Mimic Buffet': 'The Mimic is hungry, and the buffet is open. Level X: it plays like level 30.',
+  'All You Can Eat': 'A dozen easy dishes for the Mimic to copy. It never gets full.',
+  'Golden Hour': 'Two of them at level X. Keep that mask in your hand.',
+  'Fox Hunt X': 'The foxes are out, and the oldest one is at level X.',
+  'X Marks the Spot': 'The original four, every one of them at level X.',
+  'Silent Night': 'SP Ballora: every sound is off. Read the captions and watch closely.',
+  'LOL Overload': 'SP Lolbit: every hour, three more show up. LOL.',
+  'Endo Vision': 'SP Endo-01: everyone on the cameras looks the same.',
+  'Shadow Realm': 'SP Shadow Freddy never leaves, and the lights keep going out.',
+  'Boop Marathon': 'SP Bonnet: she never stops running.',
+  'Who Turned Off the Lights?': 'SP BB took your flashlight for the whole night. Luckily, nobody here needs it. Probably.',
+  'Pay Up': 'SP Toy Freddy wants more every hour, and Rockstar Bonnie still wants his guitar.',
+  'Mimic Madness': 'The Mimic at X, and Lolbit keeps inviting more people for it to copy.',
+};
+FLAVOR[MAX_PRESET.name] = 'Everyone. Everything. Level 20.';
+
+// The ✓ key: the name plus the version.
+const clearKey = p => `${p.name} v${p.v || 1}`;
+// The points a challenge is worth: its levels added up (X counts as 30; SP versions add nothing).
+const presetPoints = p => Object.values(p.levels).reduce((sum, lv) => sum + lv, 0);
+// The challenge the current levels (and SP switches) match exactly, or null.
+function matchingPreset() {
+  return PRESETS.find(p => CHARS.every(c => levels[c.id] === (p.levels[c.id] || 0)) &&
+    CHARS.every(c => levels[c.id] === 0 || !c.sp || !!spPicked[c.id] === (p.sp || []).includes(c.id))) || null;
+}

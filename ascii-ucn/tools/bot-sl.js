@@ -1,0 +1,92 @@
+/* =====================================================================
+   tools/bot-sl.js: teaches the test bot (tools/bot.js) how to handle
+   the Sister Location characters (js/chars-sl.js): Circus Baby,
+   Ballora, Funtime Freddy, Funtime Foxy, Bonnet and Lolbit.
+
+   Each BOT_JOBS.<id> looks at one character and returns what a player
+   would do about it right now, using only what a player could notice:
+   a sound, the office (monitor down) or the camera being watched.
+   ===================================================================== */
+
+// Circus Baby: you hear each of her steps, from her side (the giggle when she reaches the hall), so a
+// careful player knows roughly where she is. Check that camera first, then the other two on her way,
+// and SHOCK the one she's on. Each shock sends her back a stage, which is a new job, so the bot follows
+// her back to the start.
+BOT_JOBS.cbb = (me, B) => {
+  if (me.stage === 0) return null;
+  const route = CBB_ROOMS[me.side];
+  const guess = route[me.stage - 1];
+  const order = [guess, ...route.filter(r => r !== guess).reverse()];
+  return {
+    key: `cbb${me.uid}-${me.side}-${me.stage}`,
+    urgency: [0, 20, 10, 4][me.stage],
+    steps: () => order.flatMap(room => [
+      ...B.toCam(room), B.wait(0.25),
+      // Only shock when she's on the picture you're looking at.
+      B.until(() => G.shockCool <= 0 || me.stage === 0 || CBB_ROOMS[me.side][me.stage - 1] !== G.camRoom, 3),
+      B.act(() => { if (me.stage > 0 && CBB_ROOMS[me.side][me.stage - 1] === G.camRoom && G.shockCool <= 0) camShock(); }),
+    ]),
+  };
+};
+
+// Ballora: you hear her music from one side, getting louder: shut that door before it's loudest and keep
+// it shut until it gets quieter. With SP Ballora the night is silent, but a banner over the view (office
+// and monitor) says which side her music comes from, so she's noticed the same way.
+BOT_JOBS.bal = (me, B) => {
+  if (me.state !== 'come' && me.state !== 'peak') return null;
+  const key = `bal${me.uid}-${me.side}`;
+  // Once the door is shut there's nothing to DO, only to keep it shut (the `shut` flag stops anyone
+  // opening it), so the job gets a low urgency and the bot is free for other things meanwhile.
+  if (G.doors[me.side]) return { key: key + '-keep', shut: me.side, urgency: 40, now: true, steps: () => [B.door(me.side, true)] };
+  return {
+    key, shut: me.side,
+    urgency: me.state === 'peak' ? 0 : me.t,
+    steps: () => [B.door(me.side, true)],
+  };
+};
+
+// Funtime Freddy: you hear his line (and read the caption): shut his side for the Bon-Bon line, the
+// other side for the surprise line, and keep it shut until he's gone.
+BOT_JOBS.ffr = (me, B) => {
+  if (me.state !== 'talk') return null;
+  return {
+    key: `ffr${me.uid}-${me.target}`, shut: me.target,
+    urgency: me.t,
+    steps: () => [B.door(me.target, true), B.until(() => me.state !== 'talk' || me.done, 6)],
+  };
+};
+
+// Funtime Foxy: you hear the jingle just before showtime: go to CAM 7 and stay on it until the show
+// has been put off.
+BOT_JOBS.ffx = (me, B) => {
+  if (!me.warned || me.show === null) return null;
+  const left = (me.show * HOUR_SECONDS - G.t) / G.timeMult;
+  return {
+    key: `ffx${me.uid}-${me.show}`,
+    urgency: left,
+    steps: () => [...B.toCam('aud'), B.until(() => !me.warned || me.done || G.over, 12)],
+  };
+};
+
+// Bonnet: you hear her beep-beep as she starts running: lower the monitor and click her nose before
+// she gets across. (Each run is a new job: SP Bonnet turns round after every boop.)
+BOT_JOBS.bnt = (me, B) => {
+  if (!me.run) return null;
+  const left = me.dir > 0 ? (OFFICE_W - me.x) / me.speed : (me.x + 5) / me.speed;
+  return {
+    key: `bnt${me.uid}-${me.dir}`,
+    urgency: left - 1.2,   // minus about the time to lower the monitor and aim at her nose
+
+    steps: () => [...B.toOffice(), ...B.click(me, 'nose')],
+  };
+};
+
+// Lolbit: her LOL screen covers the view and blocks clicks, so type L, O, L straight away.
+BOT_JOBS.lol = (me, B) => {
+  if (me.state !== 'up') return null;
+  return {
+    key: `lol${me.uid}-up`,
+    urgency: 1.5,
+    steps: () => ['l', 'o', 'l'].map(k => B.act(() => { if (me.state === 'up') me.def.key(me, k); })),
+  };
+};
