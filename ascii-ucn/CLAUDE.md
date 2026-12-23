@@ -93,7 +93,7 @@ See each `desc` in the chars files (shown on the custom night screen and in How 
 
 ## Hosting
 
-Not online yet. `tools/build.js` builds `dist/` like the other games. To put it on the public site, BBCN's `.github/workflows/deploy.yml` (at the repository root) needs a syntax-check step with `working-directory: ascii-ucn` and `node ascii-ucn/tools/build.js && cp -r ascii-ucn/dist dist/ascii-ucn` in the build step, like ASCII FNAF: Line 1's. It would then be at https://imginova.github.io/bbcn/ascii-ucn/. The saves use the prefix `asciiucn:`, so they don't mix with the other games.
+BBCN's `.github/workflows/deploy.yml` (at the repository root, the only place GitHub runs workflows from) also handles this game: a syntax-check step with `working-directory: ascii-ucn`, then `node ascii-ucn/tools/build.js` and `cp -r ascii-ucn/dist dist/ascii-ucn` in the build step. Online at https://imginova.github.io/bbcn/ascii-ucn/ once the branch `add-ascii-ucn` is merged into `main`. `tools/build.js` wraps the fragment in a full page; `dist/` is gitignored. The saves use the prefix `asciiucn:`, so they don't mix with the other games.
 
 ## Publishing (the private Artifact link)
 
