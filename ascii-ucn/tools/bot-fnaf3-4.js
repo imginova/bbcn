@@ -67,14 +67,20 @@ BOT_JOBS.cry = (me, B) => {
 // ---------- Nightmare Freddy ----------
 // You hear each Freddle's jingle and see them on the desk: while you're at it, shine EVERY Freddle on
 // the desk, oldest first (a person sweeps along the desk instead of making one trip per Freddle).
+// Nightmare Freddy (ASCII Nights' rules): Freddles land with a jingle. Two on the desk: clear them before a
+// third makes him come (the third brings a growl, and then only nfrArrive seconds are left). Once he's in:
+// the mask on, and keep it on for the rest of the night (the job never ends, so `mask: true` holds it).
 BOT_JOBS.nfr = (me, B) => {
-  const here = [0, 1, 2].filter(i => me.freddles[i]).sort((a, b) => me.freddles[b].age - me.freddles[a].age);
+  if (me.present) return { key: `nfr${me.uid}-in`, mask: true, urgency: Math.max(0, me.deadline - G.real), steps: () => [B.mask(true)] };
+  const here = [0, 1, 2].filter(i => me.freddles[i]);
   if (!here.length) return null;
   const spot = i => [NFR_SPOTS[i][0], NFR_SPOTS[i][1] + 1.5];   // + 1.5: the middle of the 4-wide Freddle
-  // Urgency: the oldest one's time left, minus about 3 s to lower the monitor, aim and shine.
-  return { key: `nfr${me.uid}-desk`, urgency: nfrLife(me.lv) - me.freddles[here[0]].age - 3,
+  // Urgency: with all three there, the time before he comes minus about 3 s to lower the monitor, aim and
+  // shine; with fewer, it can wait a while (but not forever: the next one could be the third).
+  const urgency = here.length === 3 ? nfrArrive(me.lv) - me.fullT - 3 : here.length === 2 ? 8 : 20;
+  return { key: `nfr${me.uid}-desk`, urgency,
     steps: () => {
-      const order = [0, 1, 2].filter(i => me.freddles[i]).sort((a, b) => me.freddles[b].age - me.freddles[a].age);
+      const order = [0, 1, 2].filter(i => me.freddles[i]);
       return [
         ...B.flash('office', ...spot(order[0]), NFR_SHINE + 0.15),
         // The others: just move the light along the desk.

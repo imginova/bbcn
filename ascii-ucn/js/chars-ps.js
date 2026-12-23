@@ -386,32 +386,11 @@ const MUS_GIVE_UP = 8;       // done, but the door stays shut: he wanders off af
 // How long the door can stay open while he clashes: the reaction window plus MUS_EXTRA. (Tuning round:
 // it was the plain reaction window; on busy nights the test bot was often just too late.)
 const MUS_EXTRA = 1;
-const MUS_DOOR = [
-  accent(art(String.raw`
-=O=    =O=
-  \.--./
-  |o  o|
-  |\__/|
-  '----'
- /|/  \|\
-/ /    \ \ `), String.raw`
-kkk    kkk
-
-   w  w`),
-  accent(art(String.raw`
-  =O==O=
-  \.--./
-  |o  o|
-  |\__/|
-  '----'
- /|/  \|\
-/ /    \ \ `), String.raw`
-  kkkkkk
-
-   w  w`),
-];
 defChar({
-  id: 'mus', name: 'Music Man', game: 'Pizzeria Simulator', color: '#d4d4d4',
+  // Checked against the official design (2026-12-22, on request): a big black spider-like animatronic on six
+  // legs, with a white face, a huge grin, rosy cheeks and gold cymbals. Black is drawn with a thin white
+  // outline (outline: true) so it shows on the dark screen.
+  id: 'mus', name: 'Music Man', game: 'Pizzeria Simulator', color: '#0a0a0a', outline: true,
   stats: lv => [
     ['Time between visits', secsRange(musWait(lv))],
     ['Rounds to send him away', String(musRounds(lv))],
@@ -440,7 +419,9 @@ defChar({
 
 
            w     w
-          r       r`),
+          r       r
+           wwwwwww
+            wwwww`),
   init(me) {
     me.state = 'wait';     // 'wait', 'clash' (clashing at me.side) or 'hush' (stopped behind the shut door)
     me.t = waitFor(me, ...musWait(me.lv));
@@ -478,12 +459,7 @@ defChar({
       else musDone(me);
     } else if (me.rounds <= 0 && me.hushT > MUS_GIVE_UP) musDone(me);
   },
-  door(me, side, g, now) {
-    if (me.state === 'clash' && me.side === side && !doorShut(side)) {
-      const frame = MUS_DOOR[Math.floor(now / (MUS_CLASH * 500)) % 2];
-      sprite(g, 3, 1, look(me, frame), charCls(me));
-    }
-  },
+  // (He never shows in the doorway, on request: the cymbals from that side are the only cue.)
 });
 // He starts (or starts again) clashing at his door, with a fresh reaction window.
 function musClash(me) {
@@ -524,7 +500,9 @@ defChar({
     ['Time to click him', secs(helpyTime(lv))],
     ['If you miss', 'an air horn knocks the monitor down (no death)'],
   ],
-  icon: [' n_n ', '(^.^)', ' >=< '], iconAccent: ['', '', ' xxx'],
+  // His official look (from the owner's picture, 2026-12-22): a white bear with a purple muzzle, purple
+  // insides to his ears and a purple belly, pink cheeks, blue eyes, a black bow tie and black buttons.
+  icon: [' n_n ', '(o.o)', ' >=< '], iconAccent: [' v v', ' bvb', ' xxx'],
   where: 'In your office',
   desc: 'Pops up somewhere in your office with a squeak. Click him quickly. If you miss him, he blasts an air horn at you: a scare that knocks the monitor down. He never kills you.',
   line: 'HONK! Just helping!',
@@ -533,31 +511,31 @@ defChar({
   art: {
     office: accent(art(String.raw`
  n_n
-(^.^)
+(o.o)
  >=<`), String.raw`
-
-
+ v v
+ bvb
  xxx`),
   },
   scare: accent(art(String.raw`
     .-.           .-.
-   (   )_________(   )
+   ( v )_________( v )
     '-'/         \'-'
-      |   ^   ^   |
-      |     o     |
-      |   \___/   |
+      | (O)   (O) |
+      |@   .-.   @|
+      |   (_v_)   |
        \_________/
         |  >=<  |
-  HONK!  \_____/  HONK!`), String.raw`
+  HONK!  \__o__/  HONK!`), String.raw`
 
+     v             v
 
-
-
-
-
+         b     b
+       p   vvv   p
+          vvxvv
 
            xxx
-  kkkkk           kkkkk`),
+  kkkkk     x     kkkkk`),
   init(me) {
     me.spot = null;   // where he is while he's out
     me.t = rand(...helpyWait(me.lv));
@@ -619,31 +597,72 @@ const CLOWN_ASK = {
   fru: ['Fruit punch, please! The red one!', 'Punch! I want punch! Fill the cup!', 'One fruit punch for me, thank you!'],
 };
 const CLOWN_HURRY = { lem: 'Still waiting for that lemonade...', fru: 'Where is my fruit punch?!' };
-// Their office drawing (small, 3 lines by 5, to fit the crowded office): the same clown face, with a red
-// nose for the yellow one and a yellow nose for the red one. Their color says which drink they want.
-const clownArt = nose => accent(art(String.raw`
- .~.
-(o*o)
- \_/`), `
+// Their drawings, checked against the official designs (2026-12-22, on request). The Fruit Punch Clown:
+// red curly hair, an orange hat with a flower on top, and a body that IS a fruit punch dispenser, with an
+// orange tap and a purple valve. The Lemonade Clown (from the owner's picture): orange curly hair, a small
+// purple hat with a pink ball on top, a white face with a red nose and a big red grin, and a body that's
+// a big bowl of lemonade in a purple-and-orange striped tub. Small office drawings (3 lines by 5, to fit
+// the crowded office), then the jumpscares.
+const CLOWN_OFFICE = {
+  fru: accent(art(String.raw`
+ _*_
+@(o)@
+ [=]`), String.raw`
+ opo
+ www
+  o`),
+  lem: accent(art(String.raw`
+ _o_
+@(o)@
+ (~)`), String.raw`
+ vpv
+owwwo
+ vyv`),
+};
+const CLOWN_SCARE = {
+  fru: accent(art(String.raw`
+          .-*-.
+        _/_____\_
+   @@@ (  O   O  ) @@@
+  @@@@ |    ^    | @@@@
+   @@   \ \___/ /   @@
+         '-----'
+        .=======.
+        | PUNCH |
+        |  [o]  |
+        '==|v|=='`), String.raw`
+          oopoo
+        ooooooooo
+          w   w
+            r
 
- w${nose}w`);
-const clownScare = nose => accent(art(String.raw`
-        .~~~~~~~~.
-       ( ~~~~~~~~ )
-     ___\________/___
-    /                \
-   |   (O)      (O)   |
-   |        <>        |
-   |   \__________/   |
-    \   \/\/\/\/\/   /
-     '--------------'
-        /|======|\ `), `
 
 
 
+           ooo
+            v`),
+  lem: accent(art(String.raw`
+           _o_
+         _(___)_
+   @@@  (  O   O  )  @@@
+  @@@@  |   (@)   |  @@@@
+   @@    \ \VVV/ /    @@
+          '-----'
+     .---------------.
+     |~~~~~~~~~~~~~~~|
+     \|||||||*|||||||/
+      '-------------'`), String.raw`
+           vpv
+         vvvvvvv
+   ooo               ooo
+  oooo      rrr      oooo
+   oo      r   r      oo
 
-        w        w
-            ${nose}${nose}`);
+     vvvvvvvvvvvvvvvvv
+     vyyyyyyyyyyyyyyyv
+     vvovovovrovovovov
+      vvvvvvvvvvvvvvv`),
+};
 
 function clownInit(me) {
   me.want = false;
@@ -709,16 +728,16 @@ function clownOffice(me, g) {
 }
 
 defChar({
-  id: 'lem', name: 'Lemonade Clown', game: 'Pizzeria Simulator', color: '#f2e84a',
+  id: 'lem', name: 'Lemonade Clown', game: 'Pizzeria Simulator', color: '#f4f1ff',
   stats: lv => clownStats(lv, 'lemonade (the LEMON tap)'),
-  icon: [' .~~. ', '(o<>o)', ' \\__/ '], iconAccent: ['', ' wrrw'],
+  icon: [' _o_ ', '@(o)@', ' (~) '], iconAccent: [' vpv', 'owwwo', ' vyv'],
   where: 'In your office, then CAM 10',
   desc: 'Comes into your office and asks for lemonade. Go to CAM 10 (Kitchen), hold the LEMON tap until the cup is full, then lower the monitor to hand it over. The wrong drink, or taking too long, and the clown gets you.',
   line: 'That was NOT lemonade.',
   mimic: false,
   layer: 2,
-  art: { office: clownArt('r') },
-  scare: clownScare('r'),
+  art: { office: CLOWN_OFFICE.lem },
+  scare: CLOWN_SCARE.lem,
   init: clownInit,
   update: clownUpdate,
   camDown: clownCamDown,
@@ -727,14 +746,14 @@ defChar({
 defChar({
   id: 'fru', name: 'Fruit Punch Clown', game: 'Pizzeria Simulator', color: '#ff4a6e',
   stats: lv => clownStats(lv, 'fruit punch (the PUNCH tap)'),
-  icon: [' .~~. ', '(o<>o)', ' \\__/ '], iconAccent: ['', ' wyyw'],
+  icon: [' _*_ ', '@(o)@', ' [=] '], iconAccent: [' opo', ' www', '  o'],
   where: 'In your office, then CAM 10',
   desc: 'Comes into your office and asks for fruit punch. Go to CAM 10 (Kitchen), hold the PUNCH tap until the cup is full, then lower the monitor to hand it over. The wrong drink, or taking too long, and the clown gets you.',
   line: 'You call THAT a fruit punch?',
   mimic: false,
   layer: 2,
-  art: { office: clownArt('y') },
-  scare: clownScare('y'),
+  art: { office: CLOWN_OFFICE.fru },
+  scare: CLOWN_SCARE.fru,
   init: clownInit,
   update: clownUpdate,
   camDown: clownCamDown,
@@ -852,13 +871,15 @@ defChar({
 // before the reaction window runs out. The vent door sends him back with a bang (and a Fazcoin), and
 // the controlled shock works on him as usual. His eyes glint in the vent opening while he waits there.
 defChar({
-  id: 'mol', name: 'Molten Freddy', game: 'Pizzeria Simulator', color: '#c7a6ff',
+  // Checked against the official design (2026-12-22, on request): a mass of stripped grey wires with
+  // Funtime Freddy's melted white faceplates and glowing eyes.
+  id: 'mol', name: 'Molten Freddy', game: 'Pizzeria Simulator', color: '#9ea0ab',
   stats: lv => [
     ['Moves through the vent', `a ${pct(lv / 20)} chance every ${secs(CHAR.mol.every)}`],
     ['Time to shut the vent door after his laugh', secs(reactWindow(lv))],
     ['Controlled shock slows and pulls him', 'yes (normal strength)'],
   ],
-  icon: ['\\|/\\|/', '(o.O)', '/~|~\\'], iconAccent: ['', ' m w'],
+  icon: ['\\|/\\|/', '(o.O)', '/~|~\\'], iconAccent: ['', 'wbwbw'],
   where: 'Right vent',
   desc: 'Races up the right vent, very fast. When he reaches the end, he laughs: shut the vent door (R) right away. The controlled shock on the VENTS tab also sends him back.',
   line: 'Ha ha ha! Did you hear me coming? You did. You just weren\'t fast enough.',
@@ -878,8 +899,9 @@ defChar({
 
 
 
-
-         m      w`),
+          wwwww
+       wwbww  wwbww
+          wwwww`),
   init(me) { crawlStart(me); },
   update(me, dt) {
     const arrived = crawl(me, dt);

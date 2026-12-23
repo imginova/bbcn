@@ -33,7 +33,7 @@ This file holds everything a new Claude session, or a person, needs to keep work
 ## Gameplay
 
 - **The night:** 12 AM to 6 AM, **45 real seconds per hour** (UCN's own length, a default), so 4.5 minutes.
-- **Power:** starts at 100%. Each shut door, the vent door, the monitor, the flashlight, the fan and the heater drain `UNIT_DRAIN` (0.25%/s). The mask is free. At 0%: everything shuts off and Freddy gets you 5–13 s later (even if he's off; a default).
+- **Power:** starts at 100%. Each shut door, the vent door, the monitor, the flashlight, the fan and the heater drain `UNIT_DRAIN` (0.2%/s). The mask is free. At 0%: everything shuts off and Freddy gets you 5–13 s later (even if he's off; a default).
 - **Heat:** rises `AMBIENT_HEAT` (0.5%/s) every night; the fan cools `FAN_COOL`, the heater heats `HEATER_HEAT`. 100% = you pass out. Bonnie and Jack-O Bonnie speed up with it (`heatFrac()`).
 - **Flashlight:** hold `F`, the right mouse button or the button; it lights an oval around the pointer in the office, the doorways AND on the camera picture (`lit(where, r, c)`). Not with the mask on.
 - **Mask:** `W` in the office. Can't be worn with the monitor up; the monitor can't go up with it on.
@@ -50,6 +50,12 @@ This file holds everything a new Claude session, or a person, needs to keep work
 ### The characters
 
 See each `desc` in the chars files (shown on the custom night screen and in How to play), and each `stats(lv)` (the Stats view). The custom night and pause info boxes have a **Simple / Stats switch** (on request, 2026-12-22; `infoMode` in screens.js, saved as `infoMode`): Simple shows `desc`, Stats shows a table (`statsHtml`) with the level and what it plays like, the character's own `stats(lv)` rows (made from the same constants as its rules, so they stay true), whether it gives a coin, whether the Mimic can copy it, and the SP state. A character that's OFF shows its numbers at level 10.
+
+**Owner's changes on 2026-12-22 (second round):**
+- **Endo-01 is a FNAF 1 character** (he's the bare endoskeleton from FNAF 1): his defChar moved to the end of `chars-fnaf1.js`, `game: 'FNAF 1'`, so he sits after Phone Guy on the grid.
+- **Funtime Freddy, Music Man and Ballora never appear in a doorway** (their `door` hooks and doorway drawings were removed). Their cues are his line, the cymbals, and her music; SP Ballora's only visual cue is the banner at the top of the view.
+- **Nightmare Freddy works like ASCII Nights'**: Freddles land on the desk; shine each away; if all three sit there for `nfrArrive` (8 s at level 1, 4 s at 20) he comes, the mask must go on within the reaction window and stay on for the rest of the night (taking it off gets you; a power-out clears him; a Mimic copy leaves after 3 s of mask). The bot keeps the mask on while he's in and never takes it off for a camera job (`B.needsMask`).
+- **Drawings checked against the official designs:** Sun & Moon (Moon's crescent head, half black, red eyes, nightcap; Sun's rays), Jackie (red curly pigtails, orange spring arms, white clown face, blue diamond box with gold trim and a red bow), the Fruit Punch Clown (red curly hair, orange hat with a flower, a punch-dispenser body with an orange tap and purple valve), the Lemonade Clown and Helpy (both from pictures the owner sent: orange curly hair, a small purple hat with a pink ball, a red grin and a purple-and-orange striped lemonade tub; and a white bear with a purple muzzle, ears and belly, pink cheeks, blue eyes, black bow tie and buttons), Music Man (black, outlined, with a white face, red cheeks and gold cymbals) and Molten Freddy (grey wires, white melted faceplates, blue eyes).
 
 **The owner's exact words kept as cues:** Funtime Freddy's "Bon-Bon, go get him!" (shut his side) and "Let's give him a surprise!" (shut the other side); Candy Cadet's "It was downright terrible" (right door) and "He left us" (left door). Every other line is original.
 

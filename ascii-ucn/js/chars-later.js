@@ -252,53 +252,62 @@ const MOON_STAGES = [{ at: [0, 15], pose: 'far' }, { at: [1, 14], pose: 'mid' },
 defChar({
   id: 'sun', name: 'Sun & Moon', game: 'Security Breach', color: '#7f93ff',
   stats: lv => [['Comes every', secsRange(moonWait(lv))], ['Creeps closer every', secs(moonStep(lv))], ['Steps until he gets you', MOON_STAGES.length], ['Light to send him off', secs(MOON_SHINE)]],
-  icon: ['\\ | /', '-(o)-', '/ | \\'], iconAccent: ['kkkkk', 'kk kk', 'kkkkk'],
+  // Both of them: Sun's rays on the left, Moon's crescent with his nightcap on the right.
+  icon: ['\\|/,o', '-O-(o', "/|\\'-"], iconAccent: ['kkk k', 'kkk r', 'kkk'],
   where: 'Your office',
   desc: 'The lights dim, you hear soft bells, and Moon creeps toward you through the office, closer every few seconds. Shine the flashlight on him until he turns back into Sun and leaves.',
   line: 'Lights out means lights OUT. Naptime!',
+  // Checked against the official design (2026-12-22, on request): Moon's head is a crescent moon, half of it
+  // black, with two glowing RED eyes, and he wears a nightcap with a pom-pom (no sun rays). Sun's head is
+  // a big sun with yellow rays around a smiling face.
   art: {
-    far: art(String.raw`
- (C)`),
+    // Far away at the top of the office: just his crescent and a glint of red.
+    far: accent(art(String.raw`
+ (o`), String.raw`
+  r`),
     mid: accent(art(String.raw`
-  _/\_
- ( C  )
-  \__/`), String.raw`
-  kkkk`),
+ ,-.o
+( (oo)
+ '-'`), String.raw`
+    k
+   rr`),
+    // Close: the crescent on the left, his face in the hollow with red eyes and a grin, and the nightcap.
     near: accent(art(String.raw`
-   _/\/\_
-  /  .-. \
- |  ( o ) |
- |   '-'C |
-  \ \___/ /
-   '-----'`), String.raw`
-   kkkkkk
+   ,--.__o
+  /  .--'
+ |  ( O  O )
+ |   \ VVV/
+  \   '--'
+   '.___.`), String.raw`
+         k
 
-
-        k`),
+      r  r
+       www`),
     sun: accent(art(String.raw`
  \ | /
--( ^ )-
+-(^v^)-
  / | \ `), String.raw`
  kkkkk
-kk   kk
+kkwwwkk
  kkkkk`),
   },
   scare: accent(art(String.raw`
-       _/\/\/\/\_
-      /  *    *   \
-     |   .-----.   |
-     |  ( O   O )  |
-     |   \ \_/ /   |
-      \   '---'   /
-   *   '---------'   *
-        |  | |  |`), String.raw`
-       kkkkkkkkkk
-         k    k
-
-          r   r
+          ___...--o
+       .-'    .-'
+     .'     .'
+    /      /   .--.   .--.
+   |      |   ( () ) ( () )
+   |      |    '--'   '--'
+    \      \   \VVVVVVVVV/
+     '.     '.  '-------'
+       '-.._  '-.___.-'`), String.raw`
+                  k
 
 
-   k                 k`),
+
+                rr     rr
+
+                wwwwwwwww`),
   init(me) {
     me.stage = -1;   // -1 = not here
     me.t = waitFor(me, ...moonWait(me.lv));
@@ -350,81 +359,6 @@ kk   kk
   },
 });
 
-// ---------- Endo-01 (Secret of the Mimic) ----------
-// Every ENDO1_TICK seconds there's a level / 50 chance he starts waking up on one of the four back
-// cameras (CAMs 8 to 11), with a beeping that speeds up. Find him and shock that camera before he's
-// fully awake.
-const ENDO1_TICK = 10;
-// Seconds from the first beep to fully awake. (22 at level 1 and 13 at level 20 before the test bot.)
-const endo1Wake = lv => byLevel(lv, 28, 18);
-const ENDO1_SPOTS = { back: [5, 12], parts: [4, 16], kitchen: [7, 22], storage: [5, 22] };
-defChar({
-  id: 'en1', name: 'Endo-01', game: 'Secret of the Mimic', color: '#c9ccd2',
-  stats: lv => [['Chance to start waking', `${pct(lv / 50)} every ${secs(ENDO1_TICK)}`], ['Time from the first beep to awake', secs(endo1Wake(lv))]],
-  icon: [' ___ ', '(O_O)', '/|#|\\'], iconAccent: ['', ' r r'],
-  where: 'The back cameras (CAMs 8-11)',
-  desc: 'Every 10 seconds there\'s a chance he starts waking up on one of the four back cameras (Backstage, Parts & service, Kitchen, Storage): you hear beeping that gets faster. Find him and press SHOCK (X) on that camera before he\'s fully awake.',
-  line: 'Unit online. Unit... unhappy.',
-  sp: 'Everyone on the cameras looks like Endo-01, so you can\'t tell who\'s who.',
-  art: {
-    cam: accent(art(String.raw`
- ___
-(O_O)
-/|#|\ `), String.raw`
-
- r r`),
-  },
-  scare: accent(art(String.raw`
-        _______
-      /  _   _  \
-     |  (O) (O)  |
-     |     _     |
-     |  [|||||]  |
-      \_________/
-        |  #  |
-     ___|=====|___
-    /   |=====|   \ `), String.raw`
-
-
-         r   r`),
-  init(me) {
-    me.room = null;   // which back camera he's waking up on (null = asleep)
-    me.t = me.mimic ? 0 : ENDO1_TICK;
-    me.wake = 0;
-    me.beepT = 0;
-  },
-  update(me, dt) {
-    if (!me.room) {
-      me.t -= dt * G.pace;
-      if (me.t > 0) return;
-      me.t = ENDO1_TICK;
-      if (!me.mimic && Math.random() >= me.lv / 50) return;
-      me.room = pick(BACK_CAMS);
-      me.wake = 0;
-      dirty = true;
-      return;
-    }
-    me.wake += dt / endo1Wake(me.lv);
-    me.beepT -= dt;
-    if (me.beepT <= 0) { me.beepT = 1.2 - me.wake * 0.95; sfx.tone(1760, 0.06, { type: 'square', vol: 0.06 + me.wake * 0.1 }); }
-    if (me.wake >= 1) lose(me);
-  },
-  shocked(me, room) {
-    if (me.room !== room) return;
-    me.room = null;
-    sfx.tone(440, 0.5, { type: 'sawtooth', vol: 0.12, slide: -380 });
-    fended(me);
-    dirty = true;
-  },
-  cam(me, room, g, now) {
-    if (me.room !== room) return;
-    const lines = look(me, me.def.art.cam);
-    sprite(g, ...ENDO1_SPOTS[room], lines, charCls(me));
-    // His eyes blink red faster as he wakes.
-    if (Math.floor(now / (500 - 400 * me.wake)) % 2) write(g, ENDO1_SPOTS[room][0] + 1, ENDO1_SPOTS[room][1] + 1, 'O', 'alert');
-  },
-});
-
 // ---------- Jackie (Secret of the Mimic) ----------
 // Her jack-in-the-box on CAM 12 (Toy room) starts unwinding now and then: her music plays and the crank
 // turns backwards. Go to CAM 12 and wind her (W or the Wind button) before she runs down; one wind stops
@@ -437,13 +371,15 @@ const jackieRun = lv => byLevel(lv, 4.5, 3);    // the Mimic's run at a door
 defChar({
   id: 'jac', name: 'Jackie', game: 'Secret of the Mimic', color: '#f4f1ff',
   stats: lv => [['Starts unwinding every', secsRange(jackieWait(lv))], ['Time to wind her', secs(jackieTime(lv))], ['The Mimic\'s run at a door', secs(jackieRun(lv))]],
-  icon: [' _@_ ', '(o o)', '[<>]'], iconAccent: [' rrr', '', 'cbcb'],
+  // Red pigtails around her white face, and her blue box with gold trim.
+  icon: ['@.-.@', '(o o)', '[<><]'], iconAccent: ['r   r', '', 'kcbck'],
   where: 'CAM 12 (Toy room)',
   desc: 'Her jack-in-the-box on CAM 12 (Toy room) starts unwinding now and then: you hear her music. Go to CAM 12 and wind her (W or the Wind button) to stop it before she runs down. When the Mimic copies her, it runs at a door instead: listen for which side the running comes from and shut that door before it gets in.',
   line: 'Pop goes the night guard!',
   art: {
     // Her box on the Toy room's table: light blue with a dark blue diamond pattern, gold trim and a big
-    // red bow on the lid. When she pops out, she's a white circus figure on a spring.
+    // red bow on the lid. When she pops out (checked against the official design, 2026-12-22): a white
+    // clown with red curly hair in pigtails and long orange spring-like arms.
     box: accent(art(String.raw`
    _@_
  .-----.
@@ -456,35 +392,35 @@ defChar({
  kbcbcbk
  kkkkkkk`),
     out: accent(art(String.raw`
-  (o o)
-   \v/
+ @(o o)@
+ ~ \v/ ~
    )))
  .-----.
  |<><><|`), String.raw`
-   r r
-
-
+ r     r
+ o  r  o
+   GGG
  kkkkkkk
  kcbcbck`),
   },
   scare: accent(art(String.raw`
-        .-------.
-       /  O   O  \
-      |    \_/    |
-       \  '---'  /
-     ~~ '-------' ~~
+     @@  .-------.  @@
+    @@@ /  O   O  \ @@@
+     @  |    _    |  @
+        \ '-----' /
+   ~~~~~ '-------' ~~~~~
           )))))
           (((((
       .-------------.
       |<><><><><><><|
       |><><><><><><>|`), String.raw`
+     rr             rr
+    rrr    x   x    rrr
+     r       r       r
 
-
-
-
-
-
-
+   ooooo           ooooo
+          GGGGG
+          GGGGG
       kkkkkkkkkkkkkkk
       kcbcbcbcbcbcbck
       kbcbcbcbcbcbcbk`),

@@ -104,7 +104,8 @@ defChar({
 // You never see her: you HEAR her music-box tune from the side she's coming from. It gets louder while
 // she comes (`come`), plays its loudest for BAL_PEAK seconds (`peak`), then fades away (`leave`).
 // The door on her side must be shut by the time it's loudest and stay shut until it gets quieter.
-// With SP Ballora every sound is off, so then her music shows as notes in her doorway instead.
+// With SP Ballora every sound is off, so then a banner at the top of the view shows which side her music
+// comes from instead.
 const ballWait = lv => [byLevel(lv, 40, 15), byLevel(lv, 60, 25)];
 const ballCome = lv => byLevel(lv, 8, 5);   // seconds from the first note to the loudest part
 const BAL_PEAK = 3;          // seconds at the loudest
@@ -112,9 +113,6 @@ const BAL_LEAVE = 3;         // seconds of fading away
 const BAL_NOTE = 0.32;       // seconds between notes
 // Her tune: a slow, swaying music-box melody (just notes we made up, as pitches in Hz).
 const BAL_TUNE = [659, 784, 988, 784, 698, 880, 1047, 880, 659, 784, 988, 1175, 1047, 880, 784, 698];
-// Where the music notes show in the doorway (SP Ballora only): [row, column, the note]. More show the
-// closer she is. They're ASCII so they line up: d and b look like little notes.
-const BAL_NOTES = [[7, 4, 'd'], [4, 7, 'b'], [10, 2, '~'], [2, 3, 'd'], [12, 7, 'b'], [6, 9, '~'], [9, 6, 'd'], [13, 3, 'b']];
 // Is an SP Ballora on tonight? Then the whole night is silent (see startNight in game.js), so every
 // Ballora, a Mimic copy too, shows her music instead.
 const ballSilent = () => G.insts.some(m => m.id === 'bal' && m.sp);
@@ -130,7 +128,7 @@ defChar({
     ['Loudest part', secs(BAL_PEAK) + ' (keep it shut)'],
     ['Fades away for', secs(BAL_LEAVE)],
   ],
-  sp: 'Every sound is off for the night; you see Ballora\'s music in the doorway instead.',
+  sp: 'Every sound is off for the night; a banner at the top shows which side Ballora\'s music comes from instead.',
   scare: slPaint(slPaint(slPaint(art(String.raw`
             .-~~~~~~~~~-.
           .'  ~~~~~~~~~  '.
@@ -184,8 +182,8 @@ defChar({
   overlay(me) {
     // SP Ballora only: a small banner at the top of the view, in the office AND on the monitor, saying
     // which side the music comes from. It gets brighter as she comes (opacity goes up with the volume)
-    // and says LOUDEST at the loudest part. Added in tuning: with every sound off, the doorway notes alone
-    // could only be seen with the monitor down, so she was too easy to miss.
+    // and says LOUDEST at the loudest part. (She also used to show as music notes in her doorway; the owner
+    // asked for her not to appear in the doorway, so this banner is SP Ballora's only cue now.)
     if (!ballSilent() || me.state === 'wait') return '';
     const where = me.side === 'L' ? 'LEFT' : 'RIGHT';
     const text = me.state === 'peak' ? `d b MUSIC FROM THE ${where}: LOUDEST! d b`
@@ -193,18 +191,8 @@ defChar({
     const glow = me.state === 'peak' ? 1 : Math.max(0.35, ballVolume(me) / 0.18);
     return `<div class="ring ${charCls(me)}" style="opacity:${glow.toFixed(2)}">${text}</div>`;
   },
-  door(me, side, g, now) {
-    // SP Ballora only: her music as notes in her doorway (drawn over a shut door too, so you know she's
-    // still there). More notes the louder it is; at the loudest they all show and blink.
-    if (!ballSilent() || me.state === 'wait' || side !== me.side) return;
-    const share = me.state === 'peak' ? 1 : ballVolume(me) / 0.3;
-    const count = Math.max(1, Math.round(share * BAL_NOTES.length));
-    const cls = charCls(me) + (me.state === 'peak' ? ' alert' : share < 0.4 ? ' dim' : '');
-    for (const [r, c, ch] of BAL_NOTES.slice(0, count)) {
-      // The notes bob up and down a little, so they look like they're floating.
-      write(g, r + (Math.floor(now / 400 + c) % 2), c, ch, cls);
-    }
-  },
+  // (She never shows in the doorway, on request: not even as music notes under SP. The banner above is
+  // SP Ballora's only visual cue.)
 });
 // How loud her music is right now (0.04 when she starts coming, up to 0.3 at the loudest).
 function ballVolume(me) {
@@ -249,11 +237,6 @@ desc: 'Picks the West or East hall (listen for his fanfare from that side) and w
     bonbon: slPaint(art(String.raw`
 /\/\
 (oo)`), null, 'B'),
-    // BonBon in his side's doorway, after "Bon-Bon, go get him!".
-    door: slPaint(art(String.raw`
- /\  /\
-(  oo  )
- ( -- )`), null, 'B'),
   },
   scare: accent(art(String.raw`
        _____
@@ -328,11 +311,7 @@ desc: 'Picks the West or East hall (listen for his fanfare from that side) and w
     sprite(g, r, c, me.def.art.cam, charCls(me));
     if (me.kind !== 'bonbon') sprite(g, r, c + 5, me.def.art.bonbon, charCls(me));   // BonBon on his hand
   },
-  door(me, side, g) {
-    if (me.state === 'talk' && me.kind === 'bonbon' && side === me.side && !doorShut(side)) {
-      sprite(g, 6, 2, me.def.art.door, charCls(me));
-    }
-  },
+  // (He and BonBon never show in the doorway, on request: his line is the only cue.)
 });
 
 // ---------- Funtime Foxy ----------

@@ -1,6 +1,6 @@
 /* =====================================================================
    chars-fnaf1.js: the characters from Five Nights at Freddy's 1:
-   Freddy, Bonnie, Chica, Foxy, Golden Freddy and Phone Guy.
+   Freddy, Bonnie, Chica, Foxy, Golden Freddy, Phone Guy and Endo-01.
 
    Each one is a defChar({...}) (see the top of game.js for what every
    part means): its looks, its rules, and how it's drawn.
@@ -560,3 +560,80 @@ function hangUp(me) {
   me.lines = [];
   dirty = true;
 }
+
+// ---------- Endo-01 ----------
+// The bare endoskeleton from FNAF 1 (in the owner's roster it belongs with the FNAF 1 characters).
+// Every ENDO1_TICK seconds there's a level / 50 chance he starts waking up on one of the four back
+// cameras (CAMs 8 to 11), with a beeping that speeds up. Find him and shock that camera before he's
+// fully awake.
+const ENDO1_TICK = 10;
+// Seconds from the first beep to fully awake. (22 at level 1 and 13 at level 20 before the test bot.)
+const endo1Wake = lv => byLevel(lv, 28, 18);
+const ENDO1_SPOTS = { back: [5, 12], parts: [4, 16], kitchen: [7, 22], storage: [5, 22] };
+defChar({
+  id: 'en1', name: 'Endo-01', game: 'FNAF 1', color: '#c9ccd2',
+  stats: lv => [['Chance to start waking', `${pct(lv / 50)} every ${secs(ENDO1_TICK)}`], ['Time from the first beep to awake', secs(endo1Wake(lv))]],
+  icon: [' ___ ', '(O_O)', '/|#|\\'], iconAccent: ['', ' r r'],
+  where: 'The back cameras (CAMs 8-11)',
+  desc: 'Every 10 seconds there\'s a chance he starts waking up on one of the four back cameras (Backstage, Parts & service, Kitchen, Storage): you hear beeping that gets faster. Find him and press SHOCK (X) on that camera before he\'s fully awake.',
+  line: 'Unit online. Unit... unhappy.',
+  sp: 'Everyone on the cameras looks like Endo-01, so you can\'t tell who\'s who.',
+  art: {
+    cam: accent(art(String.raw`
+ ___
+(O_O)
+/|#|\ `), String.raw`
+
+ r r`),
+  },
+  scare: accent(art(String.raw`
+        _______
+      /  _   _  \
+     |  (O) (O)  |
+     |     _     |
+     |  [|||||]  |
+      \_________/
+        |  #  |
+     ___|=====|___
+    /   |=====|   \ `), String.raw`
+
+
+         r   r`),
+  init(me) {
+    me.room = null;   // which back camera he's waking up on (null = asleep)
+    me.t = me.mimic ? 0 : ENDO1_TICK;
+    me.wake = 0;
+    me.beepT = 0;
+  },
+  update(me, dt) {
+    if (!me.room) {
+      me.t -= dt * G.pace;
+      if (me.t > 0) return;
+      me.t = ENDO1_TICK;
+      if (!me.mimic && Math.random() >= me.lv / 50) return;
+      me.room = pick(BACK_CAMS);
+      me.wake = 0;
+      dirty = true;
+      return;
+    }
+    me.wake += dt / endo1Wake(me.lv);
+    me.beepT -= dt;
+    if (me.beepT <= 0) { me.beepT = 1.2 - me.wake * 0.95; sfx.tone(1760, 0.06, { type: 'square', vol: 0.06 + me.wake * 0.1 }); }
+    if (me.wake >= 1) lose(me);
+  },
+  shocked(me, room) {
+    if (me.room !== room) return;
+    me.room = null;
+    sfx.tone(440, 0.5, { type: 'sawtooth', vol: 0.12, slide: -380 });
+    fended(me);
+    dirty = true;
+  },
+  cam(me, room, g, now) {
+    if (me.room !== room) return;
+    const lines = look(me, me.def.art.cam);
+    sprite(g, ...ENDO1_SPOTS[room], lines, charCls(me));
+    // His eyes blink red faster as he wakes.
+    if (Math.floor(now / (500 - 400 * me.wake)) % 2) write(g, ENDO1_SPOTS[room][0] + 1, ENDO1_SPOTS[room][1] + 1, 'O', 'alert');
+  },
+});
+
