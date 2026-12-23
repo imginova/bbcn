@@ -260,6 +260,13 @@ const crawlersOn = sys => !!G && G.insts.some(me => (me.def.sys === sys && !me.m
 // ---------- the clock ----------
 const hourOf = t => Math.min(NIGHT_HOURS, Math.floor(t / HOUR_SECONDS));
 const hourLabel = h => h === 0 ? '12 AM' : h + ' AM';
+// The clock at the top, to the minute (on request): "12:37 AM". Each in-game hour is HOUR_SECONDS real
+// seconds, so one in-game minute is HOUR_SECONDS / 60 of them (0.75 s). padStart(2, '0') turns 7 into 07.
+function clockLabel(t) {
+  const h = hourOf(t);
+  const m = h >= NIGHT_HOURS ? 0 : Math.floor((t % HOUR_SECONDS) / HOUR_SECONDS * 60);
+  return `${h === 0 ? 12 : h}:${String(m).padStart(2, '0')} AM`;
+}
 
 // ---------- the update (called every frame by main.js) ----------
 function update(dt) {
