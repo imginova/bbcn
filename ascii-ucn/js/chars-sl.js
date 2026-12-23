@@ -315,26 +315,30 @@ desc: 'Picks the West or East hall (listen for his fanfare from that side) and w
 });
 
 // ---------- Funtime Foxy ----------
-// The sign on CAM 7 (the Funtime auditorium) says when the next show is. When the clock reaches that
-// hour, you must be watching CAM 7: then the show is pushed back a few hours (a coin). If you're not
-// watching, he gets you. A little jingle plays FFX_WARN seconds before showtime.
-// The first show and the push-back depend on his level, and a show at 6 AM or later never comes.
-// The first show is 3 AM at level 1, 2 AM at level 20 and 1 AM at level X. (On request, 2026-12-23,
-// "start doing shows earlier": it was 5 AM at level 1 and 3 AM at level 20.)
-const ffxFirst = lv => clamp(Math.round(byLevel(lv, 3, 1)), 1, NIGHT_HOURS - 1);
-const ffxPush = lv => Math.max(1, Math.round(byLevel(lv, 3, 1)));
-const FFX_WARN = 6;
+// Reworked on request (2026-12-23) to work like ASCII FNAF 2's Funtime Foxy: the sign on CAM 7 (the
+// Funtime auditorium) shows the exact time of the next show, to the minute ("NEXT SHOW: 1:35 AM", always
+// on a 5-minute mark). When the clock reaches it, a fanfare plays, and you must be watching CAM 7 (or get
+// there within FFX_GRACE seconds): then the audience claps (a coin) and the sign shows the next show,
+// ffxGap seconds later, give or take 20%. If you're not watching, he gets you. There's no warning before
+// the show: keep an eye on the clock. A show at 6 AM or later never comes.
+// (Before the rework the sign showed an hour, a jingle played 6 s before, and watching put the show off by
+// 1 to 3 hours. His 8 challenges went up a version for the rework.)
+const ffxGap = lv => byLevel(lv, 75, 28);   // real seconds between shows (the same as ASCII FNAF 2)
+const FFX_GRACE = 1.5;
+// Show times are rounded up to the next 5 in-game minutes (one in-game minute is HOUR_SECONDS / 60).
+const FFX_ROUND = HOUR_SECONDS / 12;
+const ffxRound = t => Math.ceil(t / FFX_ROUND) * FFX_ROUND;
 const FFX_SPOT = [4, 15];   // where he stands on the stage, between Circus Baby's two spots
 defChar({
   id: 'ffx', name: 'Funtime Foxy', game: 'Sister Location', color: '#ffb0c8',
   icon: ['/\\_/\\', '(* *)', '<SHO>'], iconAccent: ['', ' k k'],
   where: 'CAM 7 (the show)',
-  desc: 'The sign on CAM 7 (Funtime auditorium) shows when his next show is. Be watching CAM 7 when the clock reaches that hour (a jingle plays just before): the show is pushed back a few hours. If you\'re not watching, he gets you.',
+  desc: 'The sign on CAM 7 (Funtime auditorium) shows the exact time of his next show, to the minute. Be watching CAM 7 when the clock reaches it (a fanfare plays): the audience claps, and the sign shows the next show. If you\'re not watching, he gets you. There\'s no warning beforehand, so keep an eye on the clock.',
   line: 'You missed the show. Now YOU are the show.',
   stats: lv => [
-    ['First show', hourLabel(ffxFirst(lv))],
-    ['Watching puts the show off by', `${ffxPush(lv)} hour${ffxPush(lv) === 1 ? '' : 's'}`],
-    ['Warning jingle', secs(FFX_WARN) + ' before the show'],
+    ['A show about every', `${secsRange([ffxGap(lv) * 0.8, ffxGap(lv) * 1.2])} (the sign on CAM 7 says when)`],
+    ['Late but still all right', secs(FFX_GRACE)],
+    ['Warning', 'none: watch the clock'],
   ],
   mimic: false,
   art: {
@@ -359,44 +363,47 @@ defChar({
 
        k         k`),
   init(me) {
-    // The hour of the next show (1 = 1 AM), or null for no more shows. It's always at least an hour after
-    // NOW: SP Lolbit can switch him on in the middle of the night, and a show at the hour he arrived
-    // would have got you straight away with no warning (found by the test bot).
-    const first = Math.max(ffxFirst(me.lv), hourOf(G.t) + 1);
-    me.show = first < NIGHT_HOURS ? first : null;
-    me.warned = false;
+    // The clock time (G.t) of the next show, or null for no more shows. It's counted from NOW, so when SP
+    // Lolbit switches him on in the middle of the night, his first show is still a full gap away.
+    ffxNextShow(me, 0.8, 1.1);
+    me.played = false;   // has this show's fanfare played yet?
   },
   update(me, dt) {
-    if (me.show === null) return;
-    // Real seconds left until the show (the Time faster item makes the clock run faster).
-    const left = (me.show * HOUR_SECONDS - G.t) / G.timeMult;
-    if (!me.warned && left <= FFX_WARN) {
-      me.warned = true;
-      // "It's almost showtime": a rising little jingle.
-      [784, 988, 1175, 1568].forEach((f, i) => sfx.tone(f, 0.12, { type: 'triangle', vol: 0.14, delay: i * 0.1 }));
+    if (me.show === null || G.t < me.show) return;
+    // Showtime: the fanfare, once.
+    if (!me.played) {
+      me.played = true;
+      [523, 659, 784, 1047, 784, 1047].forEach((f, i) => sfx.tone(f, 0.18, { type: 'square', vol: 0.08, delay: i * 0.12 }));
       dirty = true;
     }
-    if (hourOf(G.t) < me.show) return;
-    if (!viewing('aud')) { lose(me); return; }
-    // You were watching: the show is put off.
-    const next = me.show + ffxPush(me.lv);
-    me.show = next < NIGHT_HOURS ? next : null;
-    me.warned = false;
-    sfx.tone(392, 0.3, { type: 'square', vol: 0.12, slide: -150 });
-    note(me.show === null ? 'NO MORE SHOWS TONIGHT' : `THE SHOW IS PUT OFF TILL ${hourLabel(me.show)}`);
-    fended(me);
-    dirty = true;
+    if (viewing('aud')) {
+      // You were watching: applause, a coin, and the next show goes up on the sign.
+      for (let i = 0; i < 10; i++) sfx.noise(0.04, { vol: 0.12, freq: 3000, type: 'highpass', delay: i * 0.06 + Math.random() * 0.03 });
+      ffxNextShow(me, 0.8, 1.2);
+      me.played = false;
+      fended(me);
+      dirty = true;
+    } else if ((G.t - me.show) / G.timeMult >= FFX_GRACE) lose(me);   // too late (in real seconds)
   },
   cam(me, room, g) {
     if (room !== 'aud') return;
-    sprite(g, ...FFX_SPOT, me.def.art.cam, charCls(me));
+    const live = me.show !== null && G.t >= me.show;   // the show is on right now
+    sprite(g, ...FFX_SPOT, me.def.art.cam, charCls(me) + (live ? ' alert' : ''));
     // The sign replaces the FUNTIME SHOW! banner (its inside is row 2, columns 4 to 32).
-    const text = me.show === null ? 'NO MORE SHOWS TONIGHT' : `SHOWTIME: ${hourLabel(me.show)}`;
+    const text = me.show === null ? 'NO MORE SHOWS TONIGHT' : `NEXT SHOW: ${clockLabel(me.show)}`;
     const pad = Math.floor((29 - text.length) / 2);
     write(g, 2, 4, ' '.repeat(29), 'dim');
-    write(g, 2, 4 + pad, text, charCls(me) + (me.warned ? ' alert' : ''));
+    write(g, 2, 4 + pad, text, charCls(me) + (live ? ' alert' : ''));
   },
 });
+
+// Put the next show on the sign: about ffxGap seconds from now (times a random lo to hi), rounded up to
+// a 5-minute mark. The gap is in real seconds, so it's turned into clock time (G.timeMult: the Time
+// faster item). A show at 6 AM or later never comes.
+function ffxNextShow(me, lo, hi) {
+  const t = ffxRound(G.t + ffxGap(me.lv) * rand(lo, hi) * G.timeMult);
+  me.show = t < NIGHT_LENGTH ? t : null;
+}
 
 // ---------- Bonnet ----------
 // Now and then she runs along the office floor from one side to the other. Lower the monitor and click
