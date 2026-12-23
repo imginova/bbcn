@@ -81,10 +81,16 @@ jobs:
         run: |
           node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
 
-      # Build all nine games, and put the other eight inside the site's dist/ folder, so they go online at
+      # And for ASCII Custom Night: Expanded (the expanded Ultimate Custom Night), in its own folder too.
+      - name: "Syntax check (ASCII Custom Night: Expanded)"
+        working-directory: ascii-ucn
+        run: |
+          node -e "const fs=require('fs');const o=[...fs.readFileSync('index.html','utf8').matchAll(/<script src=\"([^\"]+)\"/g)].map(m=>m[1]);o.forEach(f=>new Function(fs.readFileSync(f,'utf8')));new Function(o.map(f=>fs.readFileSync(f,'utf8')).join('\n;\n'));console.log('OK:',o.join(', '))"
+
+      # Build all ten games, and put the other nine inside the site's dist/ folder, so they go online at
       # .../bbcn/ascii-fnaf/, .../bbcn/ascii-fnaf-2/, .../bbcn/ascii-fnaf-simulator/,
       # .../bbcn/ascii-draft-night/, .../bbcn/five-gamer-nights/, .../bbcn/freddnomalees/,
-      # .../bbcn/frednomalies-sit-survive/ and .../bbcn/object-show/ next to
+      # .../bbcn/frednomalies-sit-survive/, .../bbcn/object-show/ and .../bbcn/ascii-ucn/ next to
       # Bare Bones Custom Night.
       - name: Build the site
         run: |
@@ -105,6 +111,8 @@ jobs:
           cp -r frednomalies-sit-survive/dist dist/frednomalies-sit-survive
           node object-show/tools/build.js
           cp -r object-show/dist dist/object-show
+          node ascii-ucn/tools/build.js
+          cp -r ascii-ucn/dist dist/ascii-ucn
 
       # Browsers keep GitHub Pages files for 10 minutes, so right after an update players could still
       # get the old game. This stamps every page with this update's version and makes it reload itself

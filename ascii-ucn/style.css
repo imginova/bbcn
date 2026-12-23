@@ -1,0 +1,460 @@
+/* =====================================================================
+   style.css: how everything LOOKS (colors, fonts, sizes, layout).
+
+   CSS never changes what the game DOES; it only styles the HTML in
+   index.html. Each rule is "selector { property: value; }":
+     .monitor   means "every element with class="monitor""
+     #scare     means "the element with id="scare""
+     button     means "every <button>"
+
+   Layout: one green security monitor, centered. A top bar, then the
+   active screen. In game: HUD strip, ASCII view, control strip.
+   The look is deliberately dark only (an old night-vision screen).
+   ===================================================================== */
+
+/* ---------- design tokens ----------
+   "--name: value" defines a CSS variable; var(--name) uses it.
+   Change a color here and it changes everywhere it is used. */
+:root {
+  --bg: #060a07;
+  --panel: #0b120d;
+  --line: #1d3323;
+  --fg: #8fe39a;      /* the phosphor green of the screen */
+  --dim: #4f8a5a;
+  --faint: #26402c;
+  --danger: #ff5546;
+  --coin: #ffd84a;    /* Fazcoins: gold */
+  --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --art: min(16px, calc((100vw - 60px) / 37));
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 24px;
+  overflow-x: hidden;
+}
+* { box-sizing: border-box; }
+
+/* The game hides screens with the HTML `hidden` attribute. Browsers hide those by default,
+   but any rule that sets `display` (like `#scare { display: flex }`) would win and show
+   them anyway. !important makes `hidden` always win. */
+[hidden] { display: none !important; }
+
+.app { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.topbar .id { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar button { white-space: nowrap; flex: none; }
+.top-btns { display: flex; gap: 8px; flex: none; }
+
+.monitor {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px;
+  /* "clip" cuts off anything sticking out, like "hidden", but unlike "hidden" it still lets the info box
+     on the custom night screen stick to the top of the window (sticky stops at a "hidden" box).
+     Older browsers that don't know "clip" use the "hidden" line above it. */
+  overflow: hidden;
+  overflow: clip;
+  box-shadow: inset 0 0 80px rgba(0,0,0,.65);
+}
+/* The faint horizontal "scanlines" of an old monitor: a see-through stripe pattern laid on top. */
+.monitor::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.22) 2px 3px);
+}
+
+button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+  cursor: pointer;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+button:hover { border-color: var(--fg); }
+button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }
+button.primary:hover { background: transparent; color: var(--fg); }
+kbd { font: inherit; font-size: 11px; color: var(--dim); border: 1px solid var(--faint); padding: 0 5px; margin-left: 6px; }
+button.primary kbd { color: inherit; border-color: currentColor; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1; text-wrap: balance; }
+/* clamp(smallest, preferred, largest): 14vw is 14% of the window width, so the title shrinks on phones. */
+h1 { font-size: clamp(36px, 10vw, 88px); letter-spacing: .04em; }
+h2 { font-size: clamp(38px, 8vw, 56px); letter-spacing: .04em; }
+p { margin: 0; }
+.eyebrow { color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+.keys { color: var(--dim); font-size: 12px; }
+.sub { color: var(--dim); max-width: 62ch; }
+
+/* ---------- ASCII art ----------
+   Every drawing lives in a <pre> ("preformatted") block, which keeps spaces and line breaks
+   exactly as written. A monospace font makes every character the same width, so columns line up. */
+pre.art { font-family: var(--font-mono); font-size: var(--art); line-height: 1.18; margin: 0; white-space: pre; }
+/* Clicking (or double-clicking) the game shouldn't highlight the ASCII pictures as text (on request):
+   user-select: none switches text selection off for these. The words you read, like How to play and
+   the descriptions on the custom night screen, can still be selected on purpose. */
+pre.art, .viewport, .hud, .controls, .map, .feed-head, .wind, .icon, .trio, .card .ctrl, #scare pre {
+  user-select: none; -webkit-user-select: none;
+}
+/* Each character's color (.c-fre, .c-bon...) is made from its `color` in its chars-...js file by
+   addCharColors() in main.js. Inside the pictures every character is drawn bold. */
+pre [class*="c-"] { font-weight: 600; }
+.c-fire { color: #ff4a24; }
+/* Accent colors: a second color on parts of a few drawings (the masks in art.js). They come after the
+   character colors, so on a cell with both classes the accent wins. */
+.acc-red { color: #ff4a4a; } .acc-orange { color: #ffa21f; } .acc-yellow { color: #f2ee6b; }
+.acc-green { color: #8fe39a; } .acc-blue { color: #6fb7ff; } .acc-violet { color: #b04dff; }
+.acc-pink { color: #ff4fa3; } .acc-gold { color: #ffc94a; } .acc-bonbon { color: #6fb7ff; }
+.acc-sky { color: #9fe3ff; } .acc-lime { color: #b6ff3b; } .acc-magenta { color: #ff3fd0; } .acc-brown { color: #a8653a; }
+.acc-white { color: #ffffff; text-shadow: 0 0 4px #fff; } .acc-grey { color: #b9c2cc; }
+/* Black parts: black alone would vanish on the dark background, so a thin white glow outlines them. */
+.acc-black { color: #0a0a0a; text-shadow: 0 0 1px #fff, 0 0 1px #fff, 0 0 2px #fff, 0 0 3px rgba(255,255,255,.5); }
+/* Anything clickable in the pictures gets a pointer cursor and a slightly bigger invisible box. */
+.hit, .coin-hit, .tap, .vroom { position: relative; cursor: pointer; }
+.hit::after, .coin-hit::after { content: ""; position: absolute; inset: -4px -2px; }
+.coin { color: var(--coin); }
+pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
+/* Chica's cupcake hiding in the office: it glows a little so it can be found. */
+.cupcake { text-shadow: 0 0 6px currentColor; }
+/* The vent and duct maps: the room under the mouse lights up, the lure and the shock blink. */
+.vroom:hover { color: var(--fg); }
+.end-room { color: var(--danger); }
+.lure { color: #ffd6e8; font-weight: 600; animation: blink 0.8s steps(2) infinite; }
+.zap { color: #9fe3ff; font-weight: 600; animation: blink 0.3s steps(2) infinite; }
+.heater.on { color: var(--danger); text-shadow: 0 0 6px var(--danger); }
+.vent-shut { color: var(--fg); font-weight: 600; }
+.fan.on { color: var(--fg); }
+.fan { color: var(--dim); }
+.door { color: var(--dim); }
+/* The drink station's taps and drinks. */
+.drink-lemon { color: #f2ee6b; } .drink-punch { color: #ff4a6e; } .drink-soda { color: #a8653a; } .drink-water { color: #9fe3ff; }
+.drink-mixed { color: #8a8a6a; }
+.tap { font-weight: 600; }
+.tap.pouring { text-shadow: 0 0 8px currentColor; }
+/* The camera picture flashes when the controlled shock zaps it. */
+#feed.shocked { background: rgba(159,227,255,.18); box-shadow: 0 0 20px rgba(159,227,255,.35); }
+/* A character's tiny 3-line face on the menus (ICONS in art.js). white-space: pre keeps its lines and
+   spaces exactly as drawn; the mono font keeps its columns lined up. */
+.icon { display: inline-block; white-space: pre; font-family: var(--font-mono); font-weight: 600; font-size: 13px; line-height: 1.05; }
+.icon.big { font-size: 15px; justify-self: center; }
+/* Just the middle line of the face, for one-line places like the "Best:" line. */
+.face-mini { white-space: pre; font-family: var(--font-mono); font-weight: 600; }
+.alert, .blink { animation: blink 0.8s steps(2) infinite; }
+.alert { color: var(--danger) !important; }
+.dim { color: var(--dim); }
+
+/* ---------- title ---------- */
+.title { display: flex; flex-direction: column; gap: 18px; padding-block: 24px; }
+.title .tag-line { font-size: 16px; max-width: 46ch; }
+.trio { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.trio .icon { font-size: 16px; }
+.menu { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- setup ---------- */
+.setup { display: flex; flex-direction: column; gap: 18px; }
+/* The grid of character cards. "auto-fill, minmax(104px, 1fr)" means: fit as many columns of at least
+   104px as the width allows (7 on a computer, 3 on a phone), and share out the leftover space. */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 4px 8px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+}
+.card:hover { border-color: var(--dim); }
+.card.sel { border-color: var(--fg); background: rgba(143,227,154,.06); }
+.card.off .icon, .card.off .nm { opacity: .4; }   /* switched off for tonight */
+.card .nm { font-size: 11px; line-height: 1.2; text-align: center; min-height: 2.4em; color: var(--dim); }
+/* How many times this character has got you, as a small ☠ number in the corner (only once it has). */
+.card .kills, .info .kills { color: var(--danger); }
+.card .kills { position: absolute; top: 3px; right: 5px; font-size: 11px; }
+.ctrl { display: flex; align-items: center; gap: 6px; }
+.ctrl button { padding: 3px 9px; font-size: 16px; line-height: 1; touch-action: none; user-select: none; -webkit-user-select: none; }   /* hold to repeat on phones too */
+.lv { font-family: var(--font-display); font-size: 26px; font-weight: 400; line-height: 1; min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
+/* The info box: how the character under the mouse (or the highlighted one) works. min-height keeps it
+   from changing size with the text, so the grid under it doesn't jump. */
+.info { border: 1px solid var(--line); padding: 10px 12px; min-height: 6.4em; font-size: 13px; color: var(--dim); text-align: left; background: var(--panel); }
+/* "sticky": on the custom night screen the box stays at the top of the window while you scroll down the
+   grid, so the card you tap is always explained on screen. */
+#info, #pauseInfo { position: sticky; top: 0; z-index: 2; }
+.info b { color: var(--fg); letter-spacing: .06em; font-weight: 600; }
+/* The smaller version on the pause screen: just faces and levels. */
+.grid.mini { grid-template-columns: repeat(auto-fill, 64px); justify-content: center; gap: 6px; width: 100%; max-width: 720px; }
+.grid.mini .card { padding: 6px 2px 4px; gap: 4px; }
+.grid.mini .icon { font-size: 11px; }
+.grid.mini .lv { font-size: 20px; }
+#pauseInfo { width: 100%; max-width: 720px; min-height: 5em; flex: none; }
+.setup-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* The row of challenge buttons. */
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.presets .lab { color: var(--dim); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin-right: 4px; }
+.presets button { padding: 6px 10px; font-size: 12px; }
+/* The picked challenge is outlined, and its flavour text shows under the list. */
+.presets button.picked { border-color: var(--fg); background: rgba(143,227,154,.1); }
+.flavor { color: var(--dim); font-style: italic; min-height: 1.5em; margin-top: -8px; }
+.flavor b { color: var(--fg); font-style: normal; }
+/* A beaten challenge: a gold ✓ and a gold border. */
+.tick { color: #ffd84a; font-weight: 600; }
+.presets button.done { border-color: #ffd84a; }
+.score b { color: var(--fg); font-weight: 600; }
+.best { color: var(--dim); }
+.best b { color: var(--fg); font-weight: 600; }
+
+/* ---------- game ---------- */
+.hud { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; font-variant-numeric: tabular-nums; }
+.clock { font-family: var(--font-display); font-size: 44px; line-height: 1; }
+.meter { display: flex; align-items: baseline; gap: 8px; font-size: 13px; letter-spacing: .06em; }
+.meter .lab { color: var(--dim); font-size: 11px; letter-spacing: .14em; }
+.meter b { font-family: var(--font-display); font-size: 30px; font-weight: 400; min-width: 4ch; text-align: right; }
+.meter .bars { white-space: pre; }
+.low { color: var(--danger); }
+.viewport { position: relative; display: flex; justify-content: center; margin-top: 14px; min-height: calc(var(--art) * 1.18 * 16); }
+.office { display: flex; justify-content: center; transition: color .3s; }
+.office pre[data-door] { cursor: pointer; }
+/* The flashlight shining into a doorway: it glows. */
+.office pre.lit { background: rgba(255,250,220,.12); box-shadow: 0 0 18px rgba(255,250,220,.18); }
+/* After a power-out everything goes dark. */
+.office.dark { color: var(--faint); }
+.office.dark .door, .office.dark .dim, .office.dark .fan { color: #142018; }
+
+/* The flashlight: a soft circle of light centred on the pointer (--x and --y, set by render.js).
+   radial-gradient draws a circle that's bright in the middle and fades out to nothing.
+   pointer-events: none lets clicks pass straight through it. */
+.beam { position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: screen;
+  background: radial-gradient(circle 70px at var(--x) var(--y), rgba(255,248,215,.32), rgba(255,248,215,.12) 60%, transparent 100%); }
+/* The office heat: a full-size see-through red glow, faded in by render.js. */
+.shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.heat-glow { background: radial-gradient(ellipse at 50% 100%, rgba(255,74,36,.9), rgba(255,74,36,.25) 60%, transparent 90%); z-index: 1; }
+/* Shadow Bonnie's darkness: almost black, except a hole where the flashlight shines (--x, --y and
+   --r, the hole's size, are set by render.js; --r is 0 when the flashlight is off). */
+.dark-shade { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle var(--r, 0px) at var(--x, 50%) var(--y, 50%), transparent 0 55%, rgba(2,3,2,.97) 100%); }
+/* Short messages over the top of the view. */
+.note { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  background: rgba(6,10,7,.9); border: 1px solid var(--danger); color: var(--fg); padding: 4px 12px; font-size: 13px;
+  letter-spacing: .06em; text-align: center; width: max-content; max-width: 95%; }
+/* Captions: what the characters say, in a strip under the view. It always keeps room for two lines, so
+   the view above it never jumps when a caption appears. */
+.captions { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  min-height: 3.9em; margin-top: 8px; pointer-events: none; }
+.captions p { background: rgba(0,0,0,.85); border: 1px solid var(--line); padding: 3px 10px; font-size: 13px; text-align: center; }
+/* Everything the characters show over the view (cards, buttons, a ringing phone...). The layer itself
+   lets clicks through; the things in it catch them. */
+.overlay-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.overlay-layer > * { pointer-events: auto; }
+.ring { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 95%;
+  background: rgba(0,0,0,.85); border: 1px solid currentColor; padding: 3px 10px; font-size: 12px; letter-spacing: .08em;
+  animation: blink 0.8s steps(2) infinite; pointer-events: none !important; }
+/* A box a character shows over the view: Orville's cards, Toy Freddy's request, 8-bit Baby... */
+.pop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(6,10,7,.96);
+  border: 2px solid currentColor; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-align: center; max-width: 94%; }
+.pop .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pop button { color: inherit; border-color: currentColor; }
+.pop pre { font-size: calc(var(--art) * .9); line-height: 1.1; }
+/* The game over line in the killer's voice. */
+.quote { font-style: italic; font-weight: 600; }
+/* The buttons under the camera picture (Shock, Wind, MUTE...). */
+.cam-btns { display: flex; flex-wrap: wrap; gap: 8px; min-height: 34px; }
+.cam-btns button { padding: 5px 10px; font-size: 12px; }
+.cam-btns button.on { border-color: var(--fg); background: rgba(143,227,154,.12); }
+.cam-btns button:disabled { opacity: .4; }
+/* Wearing the mask: a dark mask covers the whole view, and you only see (and can only click)
+   through its two eye holes. The holes let clicks through; the mask itself blocks them. */
+.mask-view { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.mask-view svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.mask-view path { fill: #0a110c; stroke: var(--dim); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: visiblePainted; }
+/* Lolbit's LOL screen: it covers the whole view and, unlike the shades above, it CATCHES clicks
+   (pointer-events: auto), so nothing under it can be clicked until L O L is typed. */
+.lolbit { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; background: rgba(20,10,4,.94); border: 2px solid #ffb36b; color: #ffb36b; pointer-events: auto; text-align: center; }
+.lolbit pre { font-size: var(--art); text-shadow: 0 0 8px currentColor; }
+.lol-word { font-family: var(--font-display); font-size: clamp(30px, 8vw, 60px); line-height: 1; letter-spacing: .2em; text-shadow: 0 0 12px currentColor; }
+.lol-keys { display: flex; gap: 10px; }
+.lol-keys button { color: #ffb36b; border-color: #ffb36b; font-size: 20px; min-width: 48px; padding: 4px 12px; }
+.lol-keys button.done { background: #ffb36b; color: var(--bg); }
+.lol-hint { color: var(--dim); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+/* On a phone the view is short: show just the LOL and its letters, without Lolbit's face. */
+@media (max-width: 600px) { .lolbit pre { display: none; } }
+/* Phantom Chica's jumpscare, over the view. */
+.mini-scare { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(6,10,7,.85); pointer-events: none; }
+.mini-scare pre { font-size: calc(var(--art) * 1.8); text-shadow: 0 0 10px currentColor; }
+
+/* The raised monitor: the camera feed and its map. */
+.cams { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; }
+.feed { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.feed-head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; letter-spacing: .12em; }
+.rec { color: var(--danger); }
+.rec::before { content: "\25CF  "; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.map {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Four columns: the side rooms around the middle of the pizzeria, the two halls leading down to YOU. */
+  grid-template-areas: "aud stage stage toy" "back dining dining kitchen" "cove dining dining storage" "parts whall ehall prize" ". you you .";
+  gap: 5px;
+  width: min(330px, 100%);
+  align-self: center;
+}
+.map button { padding: 7px 4px; font-size: 11px; line-height: 1.3; letter-spacing: .04em; text-transform: none; }
+.map button[aria-current="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.map .you { grid-area: you; display: grid; place-items: center; font-size: 11px; color: var(--dim); border: 1px dashed var(--faint); padding: 7px 4px; }
+/* The monitor's tabs (CAMS / DUCTS / SHOP) and the pane each one shows. */
+.tabs { display: flex; gap: 6px; width: 100%; justify-content: center; }
+.tabs button { padding: 5px 12px; font-size: 12px; }
+.tabs button[aria-current="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.pane { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; }
+/* The shop: the shopkeeper next to a list of things to buy. */
+.shop { align-items: center; }
+.shop-items { display: flex; flex-direction: column; gap: 8px; min-width: min(300px, 100%); }
+.shop-items .coins { color: var(--dim); font-size: 12px; letter-spacing: .1em; }
+.shop-items button { display: flex; justify-content: space-between; gap: 12px; text-align: left; text-transform: none; padding: 8px 12px; }
+.shop-items button:disabled { opacity: .4; cursor: not-allowed; }
+.shop-items .price { color: var(--coin); white-space: nowrap; }
+.shop-items .who-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.shop-items .who-list button { padding: 4px 8px; font-size: 12px; }
+
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.controls button { padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.controls button .state { font-size: 11px; color: var(--dim); letter-spacing: .12em; }
+.controls button.on { border-color: var(--fg); background: rgba(143,227,154,.12); }
+.controls button.on .state { color: var(--fg); }
+.controls button:disabled { opacity: .35; cursor: not-allowed; }
+.controls button.hold { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Broken by White Tiger for a few seconds. */
+.controls button.broken { border-color: var(--danger); }
+.controls button.broken .state { color: var(--danger); }
+.hint { margin-top: 10px; text-align: center; }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 5;
+  background: rgba(6,10,7,.92);
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  /* "safe center": centred, but if it's taller than the screen (a long list of who's on, on a phone)
+     it starts at the top instead of being cut off, and overflow-y lets it scroll. */
+  justify-content: safe center; overflow-y: auto;
+  padding: 20px; text-align: center;
+}
+
+/* ---------- end screens ---------- */
+.endcard { display: flex; flex-direction: column; gap: 16px; padding-block: 20px; }
+.endcard .big { font-family: var(--font-display); font-size: clamp(72px, 18vw, 140px); line-height: .9; }
+.endcard .lvls { font-size: 16px; display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; }
+
+#scare {
+  position: fixed; inset: 0; z-index: 50;
+  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  text-align: center;
+}
+/* The jumpscare drawings are small, so they're shown big: about 2.2 times the usual size. */
+#scareArt { font-size: min(5.4vw, 6.4vh); line-height: 1.1; text-shadow: 0 0 10px currentColor; }
+#scareMsg { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#scareMsg h2 { color: var(--danger); }
+.shake { animation: shake .07s linear infinite; }
+@keyframes shake { 0% { transform: translate(0,0) } 25% { transform: translate(-7px,4px) } 50% { transform: translate(6px,-5px) } 75% { transform: translate(-4px,-4px) } }
+
+/* ---------- help ---------- */
+#howto { position: fixed; inset: 0; z-index: 40; background: rgba(6,10,7,.94); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.howto-card { max-width: 640px; width: 100%; border: 1px solid var(--line); background: var(--panel); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.howto-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.howto-card table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.howto-card td { border-top: 1px solid var(--line); padding: 6px 8px 6px 0; vertical-align: top; }
+.howto-card td:first-child { color: var(--dim); white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+
+/* ---------- small screens ----------
+   @media rules only apply when their condition is true. This one kicks in on phones (560px wide or less). */
+@media (max-width: 560px) {
+  .monitor { padding: 12px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; }   /* 3 across */
+  .card .icon.big { font-size: 13px; }
+  .card .ctrl { gap: 3px; }
+  .card .ctrl button { padding: 3px 7px; }
+  .card .lv { font-size: 22px; min-width: 2.6ch; }
+  .grid.mini { grid-template-columns: repeat(auto-fill, 56px); }
+  .controls button { font-size: 11px; }
+  .controls kbd { display: none; }
+}
+/* Some players turn on "reduce motion" in their system settings; respect it by switching off shaking and blinking. */
+@media (prefers-reduced-motion: reduce) {
+  .shake, .rec::before, .alert, .blink, .warn { animation: none; }
+}
+
+/* ---------- ASCII Custom Night: Expanded additions ---------- */
+/* The title's second line. */
+.expanded { font-size: .45em; letter-spacing: .3em; color: var(--dim); }
+.howto-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 28px; margin: 6px 0 0; }
+/* The SP switch in a card's top left: dim when off, glowing red-gold when the SP version is picked. */
+.card .sp { position: absolute; top: 3px; left: 4px; padding: 0 4px; font-size: 10px; line-height: 1.4; letter-spacing: .06em; color: var(--dim); }
+.card .sp.on { color: var(--bg); background: #ff7a3d; border-color: #ff7a3d; font-weight: 600; }
+.sp-text { color: var(--dim); }
+.sp-text.on, .sp-text.on b { color: #ff7a3d; }
+/* A card set to level X. */
+.card.x { border-color: #ff3fd0; box-shadow: inset 0 0 12px rgba(255,63,208,.2); }
+.card.x .lv { color: #ff3fd0; }
+.grid.mini .lv small { font-size: 11px; color: #ff7a3d; margin-left: 2px; }
+/* Special challenges: their label and buttons in the SP orange. */
+.presets .lab { flex-basis: 100%; margin-top: 6px; }
+.presets .lab.special { color: #ff7a3d; }
+.presets button.special { border-style: dashed; }
+/* With up to eight controls, the control strip wraps into four columns on a computer. */
+.controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) { .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* On the VENTS tab both maps sit side by side (or stacked on a phone). */
+#ventPane .feed { align-items: stretch; }
+/* What the Mimic is copying right now: a small tag in the top left of the view. */
+.mimic-tag { position: absolute; top: 4px; left: 4px; font-size: 11px; letter-spacing: .1em; background: rgba(0,0,0,.8);
+  border: 1px solid currentColor; padding: 1px 6px; pointer-events: none !important; }
+/* 8-bit Baby's badge: which system she's sitting on. Click it to move her. */
+.b8-badge { position: absolute; left: 4px; bottom: 4px; font-size: 11px; padding: 3px 8px; text-transform: none;
+  background: rgba(0,0,0,.85); color: inherit; border-color: currentColor; z-index: 1; }
+/* The Mimic's Jackie jumpscare: it flies at you from far away, shaking. */
+#scareArt.lunge { animation: lunge .5s ease-in both, shake .07s linear .5s infinite; }
+@keyframes lunge { from { transform: scale(.15); opacity: .2; } to { transform: scale(1.05); opacity: 1; } }
+.topbar .narrow { display: none; }
+/* ---------- phones (narrow screens) ---------- */
+@media (max-width: 600px) {
+  /* The meters two to a row instead of one per line, so the view gets more of the screen. */
+  .hud { display: grid; grid-template-columns: auto 1fr 1fr; gap: 2px 12px; align-items: baseline; }
+  .hud .clock { grid-row: span 3; font-size: 36px; }
+  .meter b { font-size: 24px; min-width: 3ch; }
+  /* The info box on the custom night screen doesn't stick to the top on a phone (it would cover a third
+     of the screen); it stays above the grid instead. */
+  #info { position: static; }
+  /* A shorter name in the top bar, so "fan game" still shows. */
+  .topbar .id { font-size: 10px; letter-spacing: .06em; }
+  .topbar .wide { display: none; }
+  .topbar .narrow { display: inline; }
+  .captions p { font-size: 12px; }
+}
+/* The Simple / Stats switch, and the Stats table. */
+.info-mode { display: flex; gap: 6px; align-items: center; margin-bottom: -10px; }
+.info-mode .lab { color: var(--dim); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin-right: 4px; }
+.info-mode button { padding: 3px 10px; font-size: 11px; }
+.info-mode button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.info table.stats { border-collapse: collapse; margin-top: 4px; font-size: 12px; }
+.info table.stats td { padding: 1px 14px 1px 0; vertical-align: top; }
+.info table.stats td:first-child { color: var(--dim); white-space: nowrap; }
+.info table.stats td:last-child { color: var(--fg); }
+#pause .info-mode { margin-bottom: 0; }
