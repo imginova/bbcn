@@ -102,12 +102,18 @@ const COINS_ON_CAMS = 4;            // at most this many at once (3 before the t
 // a coin per point: they were 15, 5, 18 and 25 (and the guitar 10 to 30). Then up 1.5 times again on
 // request ("increase the price of everything"), after the games' long-run bonus: from 23, 8, 27 and 38
 // (and the guitar 15 to 45).
+// The death coin went from 3 a night to 1 on request (2026-12-23), when the Mimic Ball came in.
 const SHOP = {
-  death:    { cost: 35, stock: 3 },                 // takes one character out for the night
+  death:    { cost: 35, stock: 1 },                 // takes one character out for the night
   battery:  { cost: 12, stock: 5, power: 10 },      // +10% power
   beartrap: { cost: 41, stock: 1 },                 // an extra life
   faster:   { cost: 57, stock: 2, boost: 0.5 },     // time runs 50% faster for the rest of the night
+  mimic:    { stock: 1 },                           // the Mimic Ball: a copy of the last item (priceOf in game.js)
 };
+// The Mimic Ball costs this many times the price of the item it copies (like Five Nights at Frickbear's 3).
+const MIMIC_BALL_MARKUP = 1.5;
+// The items' names, for messages.
+const SHOP_NAMES = { death: 'Death coin', battery: 'Battery pack', beartrap: 'Beartrap', faster: 'Time faster' };
 // Rockstar Bonnie's guitar costs this much at level 1 and at level 20 (guitarBase in game.js).
 const GUITAR_PRICE = [23, 68];
 

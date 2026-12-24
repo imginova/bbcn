@@ -211,10 +211,12 @@ function renderShop() {
   const items = [];
   if (G.picking) {
     // Choosing who to use the death coin on: everyone still on tonight.
-    const who = CHARS.filter(c => isOn(c.id));
-    items.push(`<p class="coins">Use the death coin on who? (${deathCost()} coins)</p><div class="who-list">` +
+    // (A Mimic Ball's copy is already paid for, so it has no price and can't be cancelled.)
+    const free = G.picking === 'free';
+    const who = CHARS.filter(c => isOn(c.id) && !G.removed.includes(c.id));
+    items.push(`<p class="coins">Use the death coin on who? (${free ? 'Mimic Ball copy: already paid' : deathCost() + ' coins'})</p><div class="who-list">` +
       who.map(c => `<button type="button" data-death="${c.id}">${iconHtml(c)}<span>${c.name}</span></button>`).join('') +
-      '</div><button type="button" data-shop="cancel">Cancel</button>');
+      '</div>' + (free ? '' : '<button type="button" data-shop="cancel">Cancel</button>'));
   } else {
     const row = (item, name, what, cost, stock) =>
       `<button type="button" data-shop="${item}"${G.coins < cost || stock <= 0 ? ' disabled' : ''}><span><b>${name}</b><br><span class="dim">${what}</span></span>` +
@@ -224,6 +226,10 @@ function renderShop() {
     items.push(row('battery', 'Battery pack', `+${SHOP.battery.power}% power`, priceOf('battery'), left('battery')));
     items.push(row('beartrap', 'Beartrap', 'An extra life: catches the next thing that would get you', priceOf('beartrap'), left('beartrap')));
     items.push(row('faster', 'Time faster', 'Time runs 50% faster for the rest of the night', priceOf('faster'), left('faster')));
+    // The Mimic Ball: greyed out until something has been bought (its price is 1.5 times that item's).
+    items.push(G.lastBought
+      ? row('mimic', 'Mimic Ball', `Another ${SHOP_NAMES[G.lastBought]} (a copy of your last item, used straight away)`, priceOf('mimic'), left('mimic'))
+      : `<button type="button" disabled><span><b>Mimic Ball</b><br><span class="dim">A copy of the last item you buy, for ${MIMIC_BALL_MARKUP} times its price</span></span><span class="price">? $<br><span class="dim">buy something first</span></span></button>`);
     const R = isOn('rsb') && inst('rsb');
     if (R) items.push(R.paid ? '<p class="dim">Rockstar Bonnie has his guitar back.</p>'
       : row('guitar', 'Rockstar Bonnie\'s guitar', 'Buy it back before 6 AM, or he comes for it', guitarCost(), 1));
