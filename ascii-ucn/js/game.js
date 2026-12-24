@@ -96,6 +96,8 @@ let uidNext = 1;     // every instance gets its own number (used to tell clicks 
 
 // The keyboard, mouse and Flashlight button can each hold the flashlight on (input.js sets these).
 let flashKey = false, flashMouse = false, flashButton = false;
+// The heater is HELD (like Frickbears): the Q key, or either Heater button. input.js sets these.
+let heaterKey = false, heaterButton = false;
 // Where the pointer is aiming (filled in by input.js):
 //   where   'L' or 'R' (a doorway), 'office', 'feed' (the camera picture) or null
 //   r, c    the row and column of characters it's over in that picture
@@ -126,6 +128,7 @@ function newGame() {
     lure: null, lureCool: 0, lureT: 0, lureTick: false,
     heaterT: 0, heaterTick: false,
     vshock: null, vshockCool: 0,
+    snare: null, ventTool: 'snare',   // the vent snare's room (or null), and which tool a vent click uses
     shockCool: 0, shockFlash: 0,
     cup: { liquid: null, fill: 0 }, pouring: null,
     removed: [],          // ids taken out with a death coin
@@ -252,8 +255,8 @@ function lit(where, r, c, rx = BEAM_C, ry = BEAM_R) {
 }
 // Is the light in a doorway at all? (A shut door blocks it.)
 const litDoor = side => flashOn() && !G.cam && aim.where === side && !doorShut(side);
-// Which tabs the monitor has tonight.
-const tabsOn = () => ['cams', ...(crawlersOn('vent') || crawlersOn('duct') ? ['vents'] : []), 'shop'];
+// Which tabs the monitor has tonight. (GAMES, the minigames in minigames.js, is there every night.)
+const tabsOn = () => ['cams', ...(crawlersOn('vent') || crawlersOn('duct') ? ['vents'] : []), 'shop', 'games'];
 // Is anyone crawling in the vents (or the ducts) tonight? The Mimic can copy a crawler, so it counts too.
 const crawlersOn = sys => !!G && G.insts.some(me => (me.def.sys === sys && !me.mimic) || (me.id === 'mim' && CHARS.some(c => c.sys === sys && c.mimic && isOn(c.id))));
 
@@ -283,8 +286,12 @@ function update(dt) {
     if (G.real >= G.lure.until || sysOff('sound')) G.lure = null;
   }
   G.lureCool = Math.max(0, G.lureCool - dt);
+  // The heater runs only while it's held (Q or a Heater button). The first push comes HEATER_STEP after
+  // you start holding it.
+  const held = (heaterKey || heaterButton) && !sysOff('heater');
+  if (held !== G.heater) { G.heater = held; G.heaterT = HEATER_STEP; sfx.heater(held); dirty = true; }
   G.heaterTick = false;
-  if (G.heater && !sysOff('heater')) {
+  if (G.heater) {
     G.heaterT -= dt;
     if (G.heaterT <= 0) { G.heaterT = HEATER_STEP; G.heaterTick = true; }
   }
@@ -307,6 +314,7 @@ function update(dt) {
   updateHeat(dt);
   if (G.over) return;
   updateCoins(dt);
+  updateMinigame(dt);   // the GAMES tab (minigames.js): a game being played moves on, or stops if you left it
   G.captions = G.captions.filter(c => c.until > G.real);
 }
 
@@ -440,13 +448,12 @@ function toggleFan() {
   sfx.fan(G.fan);
   dirty = true;
 }
-function toggleHeater() {
-  if (!G || G.over || G.paused) return;
-  if (sysOff('heater')) { sfx.deny(); return; }
-  G.heater = !G.heater;
-  G.heaterT = HEATER_STEP;
-  sfx.heater(G.heater);
-  dirty = true;
+// The heater is held, not switched (like Frickbears): see heaterKey / heaterButton, and the top of update().
+// Pressing it while it can't work (8-bit Baby, broken, no power) gives the "can't do that" sound.
+function heaterDenied() {
+  if (!G || G.over || G.paused || !sysOff('heater')) return false;
+  sfx.deny();
+  return true;
 }
 // The Wind button (or W on a camera): whoever has a music box on this camera gets wound.
 function windHere() {
@@ -513,30 +520,49 @@ function updateVentShock(dt) {
   dirty = true;
 }
 
-// ---------- crawling through the vents and ducts ----------
-// Start a crawler at the beginning of its map.
-function crawlStart(me) {
-  me.sys = me.def.sys;
-  me.room = MAPS[me.sys].start;
-  me.moveT = me.def.every;
-  me.endT = 0;
-}
-function crawlBack(me) {
-  me.room = MAPS[me.sys].start;
-  me.moveT = me.def.every;
-  me.endT = 0;
+// ---------- the vents: the vent snare (like UCN) ----------
+// One snare at a time, on one of the three rooms around the end of the right vent (MAPS.vent.snares).
+// A crawler with `snare: true` (Mangle) that steps into it is caught and sent back to the start (a coin);
+// the others crawl straight through. Clicking the snare's room again takes it away.
+function placeSnare(room) {
+  if (!G || G.over || G.paused) return;
+  if (sysOff('vents') || !MAPS.vent.snares.includes(room)) { sfx.deny(); return; }
+  G.snare = G.snare === room ? null : room;
+  sfx.tone(G.snare ? 520 : 300, 0.1, { type: 'square', vol: 0.1, pan: 0.6 });
   dirty = true;
 }
-// Move a crawler along. Returns 'arrived' on the frame it reaches the end of its map.
-// The lure, the heater and the vent shock's wind-up all work on it here, each as strongly as the
-// character's own `lure`, `heat` and `shock` say.
+// Which tool a click on the vent map uses: 'snare' or 'shock' (the two buttons over the map).
+function setVentTool(tool) { if (G) { G.ventTool = tool; sfx.click(); dirty = true; } }
+
+// ---------- crawling through the vents and ducts ----------
+// Start a crawler at the beginning of its map (one of its start rooms).
+function crawlStart(me) {
+  me.sys = me.def.sys;
+  me.room = startRoom(me.sys);
+  me.moveT = me.def.every;
+  me.endT = 0;
+  me.waitT = 0;
+  me.movedAt = G.real;
+}
+function crawlBack(me) {
+  me.room = startRoom(me.sys);
+  me.moveT = me.def.every;
+  me.endT = 0;
+  me.waitT = 0;
+  me.movedAt = G.real;
+  dirty = true;
+}
+// Move a crawler along. Returns 'arrived' on the frame it reaches an end of its map.
+// The lure, the heater, the vent snare and the vent shock's wind-up all work on it here, each as
+// strongly as the character's own `lure`, `heat`, `snare` and `shock` say.
 function crawl(me, dt) {
   const d = me.def, m = MAPS[me.sys], before = me.room;
-  if (me.sys === 'duct') {
-    if (G.lure && G.lureTick && me.room !== G.lure.room && Math.random() < d.lure * LURE_PULL) {
-      me.room = stepToward('duct', me.room, G.lure.room);
+  if (me.sys === 'duct' && !isEnd('duct', me.room)) {
+    // (Like Frickbears, a crawler already at an office vent ignores both the lure and the heater.)
+    if (G.lure && G.lureTick && me.room !== G.lure.room && Math.random() < Math.abs(d.lure) * LURE_PULL) {
+      me.room = d.lure < 0 ? stepAway('duct', me.room, G.lure.room) : stepToward('duct', me.room, G.lure.room);
     }
-    if (G.heaterTick && d.heat && me.room !== m.start) me.room = stepRoom('duct', me.room, true);
+    if (G.heaterTick && d.heat && !m.starts.includes(me.room)) me.room = stepRoom('duct', me.room, true);
   }
   let rate = 1;
   if (me.sys === 'vent' && G.vshock) {
@@ -544,30 +570,53 @@ function crawl(me, dt) {
     if (apart <= VSHOCK_SLOW_RANGE) rate = clamp(1 - (1 - VSHOCK_SLOW) * d.shock, 0.1, 1);
     if (apart === 1 && Math.random() < VSHOCK_PULL * d.shock * dt) me.room = G.vshock.room;
   }
-  if (me.room !== before) { sfx.ventMove(m.rooms[me.room].dist, me.sys === 'vent' ? 0.6 : -0.6); me.endT = 0; dirty = true; }
-  if (me.room === m.end) return null;
+  if (me.room !== before) {
+    sfx.ventMove(m.rooms[me.room].dist, me.sys === 'vent' ? 0.6 : -0.6);
+    me.endT = 0; me.movedAt = G.real; dirty = true;
+    if (snared(me)) return null;
+  }
+  if (isEnd(me.sys, me.room)) return null;
   me.moveT -= dt * G.pace * rate;
   if (me.moveT > 0) return null;
   me.moveT = d.every;
   if (!chance(me)) return null;
   me.room = stepRoom(me.sys, me.room);
+  me.movedAt = G.real;
   dirty = true;
-  if (me.room === m.end) { sfx.ventBang(me.sys === 'vent' ? 0.6 : -0.6); return 'arrived'; }
+  if (snared(me)) return null;
+  if (isEnd(me.sys, me.room)) { sfx.ventBang(me.sys === 'vent' ? 0.6 : -0.6); return 'arrived'; }
   sfx.ventMove(m.rooms[me.room].dist, me.sys === 'vent' ? 0.6 : -0.6);
   return null;
 }
+// Did a snare-able crawler just step into the vent snare? Then it's caught: back to the start.
+function snared(me) {
+  if (me.sys !== 'vent' || !me.def.snare || !G.snare || me.room !== G.snare || sysOff('vents')) return false;
+  sfx.noise(0.2, { vol: 0.4, freq: 1200, pan: 0.6 });
+  sfx.tone(180, 0.3, { type: 'square', vol: 0.15, slide: -100, pan: 0.6 });
+  crawlBack(me);
+  fended(me);
+  return true;
+}
 // The usual rules at the end of the RIGHT vent: a shut vent door sends the crawler back (a bang and a
-// coin); an open one gives you `window` seconds to shut it, or it gets you.
+// coin); an open one gives you `window` seconds to shut it, or it gets you. A crawler with `waits: true`
+// (Mangle, like in UCN) doesn't give up at a shut door: it waits behind it (the door keeps costing power)
+// and climbs in once it's opened, unless it gives up after VENT_GIVE_UP seconds (no coin).
 function ventEnd(me, dt, arrived, window = reactWindow(me.lv)) {
-  if (me.room !== MAPS.vent.end) return;
-  if (G.ventDoor) { sfx.bang('R'); crawlBack(me); fended(me); return; }
+  if (!isEnd('vent', me.room)) return;
+  if (G.ventDoor) {
+    if (!me.def.waits) { sfx.bang('R'); crawlBack(me); fended(me); return; }
+    me.endT = 0;
+    me.waitT += dt;
+    if (me.waitT > VENT_GIVE_UP) { crawlBack(me); endCycle(me); }
+    return;
+  }
   me.endT += dt;
   if (me.endT > window) lose(me);
 }
 // The usual rules at the end of the LEFT ducts: there's no door, so it climbs in after ductWindow
-// (the heater can still push it back out in time).
+// (and at an office vent neither the lure nor the heater can stop it any more).
 function ductEnd(me, dt) {
-  if (me.room !== MAPS.duct.end) return;
+  if (!isEnd('duct', me.room)) return;
   me.endT += dt;
   if (me.endT > ductWindow(me.lv)) lose(me);
 }
@@ -590,12 +639,17 @@ function pourDrink(dt) {
 function emptyCup() { G.cup = { liquid: null, fill: 0 }; dirty = true; }
 
 // ---------- the shop ----------
-const deathCost = () => SHOP.death.cost;
-const guitarCost = () => isOn('rsb') ? Math.round(byLevel(levels.rsb === LEVEL_X ? 30 : levels.rsb, 10, 30)) : 0;
+// What an item costs right now: its price (SHOP in config.js), times Funtime Chica's markup while she's
+// running the shop (chars-ps.js), rounded up.
+const shopMarkup = () => live().some(me => me.id === 'fch' && me.shop) ? fchMarkup() : 1;
+const priceOf = item => Math.ceil((item === 'guitar' ? guitarBase() : SHOP[item].cost) * shopMarkup());
+const deathCost = () => priceOf('death');
+const guitarBase = () => isOn('rsb') ? Math.round(byLevel(levels.rsb === LEVEL_X ? 30 : levels.rsb, 15, 45)) : 0;
+const guitarCost = () => priceOf('guitar');
 function buy(item) {
   if (!G || G.over || G.paused) return;
   const left = n => SHOP[item].stock - G.bought[item];
-  const cost = item === 'guitar' ? guitarCost() : SHOP[item].cost;
+  const cost = priceOf(item);
   if (G.coins < cost) { sfx.deny(); return; }
   if (item === 'guitar') {
     const R = inst('rsb');
@@ -715,7 +769,7 @@ function countKill(id) {
 function setPaused(p) {
   if (!G || G.over || currentScreen !== 'game') return;
   G.paused = p;
-  flashKey = flashMouse = flashButton = false;
+  flashKey = flashMouse = flashButton = heaterKey = heaterButton = false;
   stopPour();
   showPause(p);
   if (p) sfx.humOff(); else { if (!G.powerOut) sfx.humOn(); wakeLoop(); }

@@ -189,3 +189,17 @@ BOT_JOBS.nbb = (me, B) => {
     steps: () => B.flash('office', ...NBB_AIM, NBB_SHINE + 0.15) };
   return null;
 };
+
+// ---------- Phantom Foxy ----------
+// You see him (and hear the static) when you lower the monitor: shine him until he fades.
+BOT_JOBS.pfx = (me, B) => me.here && !G.dark ? { key: `pfx${me.uid}-here`, urgency: me.left - 1, now: !G.cam,
+  steps: () => [...B.flash('office', ...PFX_AIM, PFX_SHINE + 0.2), B.until(() => !me.here || me.done, 1)] } : null;
+
+// ---------- Phantom Puppet ----------
+// You see his face on the camera you're looking at (and heard his hum): look away straight away, to
+// the next camera along (or lower the monitor if that's what the bot was doing anyway).
+BOT_JOBS.ppu = (me, B) => {
+  if (!me.room || !viewing(me.room) || me.lookT <= 0) return null;
+  return { key: `ppu${me.uid}-away-${me.room}`, urgency: ppuLook(me.lv) - me.lookT - 0.5, now: true,
+    steps: () => [B.act(() => { if (viewing(me.room)) toggleCam(); })] };
+};

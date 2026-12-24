@@ -334,31 +334,36 @@ const DOOR_SHUT = art(String.raw`
 const DOOR_W = 12;
 
 // ---------- the VENTS tab: two maps ----------
-// The right vent (3 rows of 4 rooms) and the left ducts (3 rows of 3), each as a 40 x 11 picture like a
-// camera's. Each room is a box with its name in the top border; inside, the letters of whoever is
-// there (see each crawler's `letter`), <)) where the audio lure plays, and the controlled shock
-// winding up (ZAP). Every cell of a box carries "vroom vr-vent-v5" (or similar), so a click anywhere in
-// it knows which room it was (input.js).
+// Both maps are 3 rows of 5 rooms, drawn as a 40 x 11 picture like a camera's. Each room is a box with
+// its name in the top border (END for an opening into your office, and a * on the right vent's three
+// snare rooms); inside, the letters of whoever is there (see each crawler's `letter`). The bottom border
+// shows what's going on in that room: <)) where the audio lure plays, ZAP where the controlled shock is
+// winding up, and [#] where the vent snare is set. Every cell of a box carries "vroom vr-vent-v5" (or
+// similar), so a click anywhere in it knows which room it was (input.js).
+// Like Five Nights at Frickbear's 3, the ducts don't show crawlers all the time: a letter flashes up
+// for DUCT_SHOW seconds after it moves, and for a moment every DUCT_BLINK seconds.
+const DUCT_SHOW = 1.5, DUCT_BLINK = 4;
 function mapGrid(sys) {
   const m = MAPS[sys], g = blank(40, 11);
-  const ids = Object.keys(m.rooms);
-  const boxW = sys === 'vent' ? 9 : 12, gap = sys === 'vent' ? 10 : 13;
-  for (const id of ids) {
+  const inner = 5;   // 5 boxes of 7 columns, 1 column apart, fill the 40-column picture
+  for (const id in m.rooms) {
     const { r, c } = m.rooms[id];
-    const top = 1 + r * 3, left = 1 + c * gap;
-    const name = id === m.end ? 'END' : id.toUpperCase();
-    const inner = boxW - 2;
-    const lines = ['+-' + name + '-'.repeat(Math.max(0, inner - 1 - name.length)) + '+', '|' + ' '.repeat(inner) + '|', '+' + '-'.repeat(inner) + '+'];
+    const top = 1 + r * 3, left = 1 + c * (inner + 3);
+    const end = isEnd(sys, id), snareRoom = sys === 'vent' && m.snares.includes(id);
+    const name = end ? 'END' : id.toUpperCase();
+    const lines = ['+' + ('-' + name + (snareRoom ? '*' : '') + '-'.repeat(inner)).slice(0, inner) + '+', '|' + ' '.repeat(inner) + '|', '+' + '-'.repeat(inner) + '+'];
     const hit = `vroom vr-${sys}-${id}`;
-    lines.forEach((line, i) => write(g, top + i, left, line, hit + (id === m.end ? ' end-room' : ' dim')));
+    lines.forEach((line, i) => write(g, top + i, left, line, hit + (end ? ' end-room' : snareRoom ? '' : ' dim')));
+    if (sys === 'duct' && G.lure && G.lure.room === id) write(g, top + 2, left + 1, '<))', hit + ' lure');
+    if (sys === 'vent' && G.snare === id) write(g, top + 2, left + 1, '[#]', hit + (sysOff('vents') ? ' dim' : ' zap'));
+    if (sys === 'vent' && G.vshock && G.vshock.room === id) write(g, top + 2, left + 1, 'ZAP', hit + ' zap');
     let col = left + 1;
-    if (sys === 'duct' && G.lure && G.lure.room === id) write(g, top + 1, left + inner - 3, '<))', hit + ' lure');
-    if (sys === 'vent' && G.vshock && G.vshock.room === id) write(g, top + 1, left + inner - 3, 'ZAP', hit + ' zap');
     for (const me of G.insts) {
-      if (me.done) continue;
+      if (me.done || col > left + inner) continue;
       // A crawler is shown by its `letter`; a character can also give its own ventPos(me) instead.
       const p = me.def.ventPos ? me.def.ventPos(me) : me.def.sys && me.room ? { sys: me.def.sys, room: me.room, letter: me.def.letter } : null;
       if (!p || p.sys !== sys || p.room !== id) continue;
+      if (sys === 'duct' && !end && G.real - (me.movedAt || 0) > DUCT_SHOW && G.real % DUCT_BLINK > 0.6) continue;
       write(g, top + 1, col, p.letter, hit + ' ' + charCls(me));
       col += 2;
     }

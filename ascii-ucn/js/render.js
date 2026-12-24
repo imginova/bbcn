@@ -93,7 +93,7 @@ function renderGame(now) {
   state('Mask', G.mask ? 'ON' : G.cam ? 'CAM UP' : 'OFF', G.mask, false);
   state('Fan', out ? 'NO POWER' : sysOff('fan') ? offText('fan') : G.fan ? 'ON' : 'OFF', G.fan, sysOff('fan'));
   $('btnHeater').hidden = !crawlersOn('duct') && !isOn('rfr');
-  state('Heater', out ? 'NO POWER' : sysOff('heater') ? offText('heater') : G.heater ? 'ON' : 'OFF', G.heater, sysOff('heater'));
+  state('Heater', out ? 'NO POWER' : sysOff('heater') ? offText('heater') : G.heater ? 'ON' : 'HOLD', G.heater, sysOff('heater'));
 }
 // Why a system is off, for its button.
 const offText = name => G.baby === name ? '8-BIT BABY' : 'BROKEN';
@@ -127,9 +127,11 @@ function renderMonitor(now) {
   $('camPane').hidden = G.tab !== 'cams';
   $('ventPane').hidden = G.tab !== 'vents';
   $('shopPane').hidden = G.tab !== 'shop';
+  $('gamePane').hidden = G.tab !== 'games';
   if (G.tab === 'cams') renderCams(now);
   if (G.tab === 'vents') renderVents();
   if (G.tab === 'shop') renderShop();
+  if (G.tab === 'games') renderGamesTab();
 }
 
 function renderCams(now) {
@@ -189,13 +191,17 @@ function renderVents() {
   if (showVent) {
     setHtml($('ventMap'), toHtml(mapGrid('vent')));
     $('ventState').textContent = sysOff('vents') ? 'VENT CONTROLS OFF'
+      : G.ventTool === 'snare' ? 'click a * room: vent snare'
       : G.vshock ? 'SHOCK WINDING UP...' : G.vshockCool > 0 ? 'SHOCK RECHARGING' : 'click a room: controlled shock';
+    for (const b of document.querySelectorAll('#ventTools [data-tool]')) b.classList.toggle('on', b.dataset.tool === G.ventTool);
     $('btnVentDoor').textContent = G.ventDoor ? 'Vent door: CLOSED (R)' : 'Vent door: OPEN (R)';
     $('btnVentDoor').classList.toggle('on', G.ventDoor);
   }
   if (showDuct) {
     setHtml($('ductMap'), toHtml(mapGrid('duct')));
     $('lureState').textContent = sysOff('sound') ? 'SOUND SYSTEM OFF' : G.lure ? 'LURE PLAYING' : G.lureCool > 0 ? 'LURE RECHARGING' : 'click a room: audio lure';
+    $('btnDuctHeater').textContent = sysOff('heater') ? 'Heater: ' + offText('heater') : G.heater ? 'Heater: ON' : 'Heater (hold Q)';
+    $('btnDuctHeater').classList.toggle('on', G.heater);
   }
 }
 
@@ -215,15 +221,18 @@ function renderShop() {
       `<span class="price">${cost} $${stock < 99 ? `<br><span class="dim">${stock} left</span>` : ''}</span></button>`;
     items.push(`<p class="coins">You have <b class="coin">${G.coins}</b> Fazcoins</p>`);
     items.push(row('death', 'Death coin', 'Take any one character out for the rest of the night', deathCost(), left('death')));
-    items.push(row('battery', 'Battery pack', `+${SHOP.battery.power}% power`, SHOP.battery.cost, left('battery')));
-    items.push(row('beartrap', 'Beartrap', 'An extra life: catches the next thing that would get you', SHOP.beartrap.cost, left('beartrap')));
-    items.push(row('faster', 'Time faster', 'Time runs 50% faster for the rest of the night', SHOP.faster.cost, left('faster')));
+    items.push(row('battery', 'Battery pack', `+${SHOP.battery.power}% power`, priceOf('battery'), left('battery')));
+    items.push(row('beartrap', 'Beartrap', 'An extra life: catches the next thing that would get you', priceOf('beartrap'), left('beartrap')));
+    items.push(row('faster', 'Time faster', 'Time runs 50% faster for the rest of the night', priceOf('faster'), left('faster')));
     const R = isOn('rsb') && inst('rsb');
     if (R) items.push(R.paid ? '<p class="dim">Rockstar Bonnie has his guitar back.</p>'
       : row('guitar', 'Rockstar Bonnie\'s guitar', 'Buy it back before 6 AM, or he comes for it', guitarCost(), 1));
   }
+  // While Funtime Chica runs the shop, she's the one behind the counter (and the prices say so).
+  const F = live().find(me => me.id === 'fch' && me.shop);
+  if (F) items.unshift(`<p class="${charCls(F)}">FUNTIME CHICA'S SHOP · EVERYTHING ×${fchMarkup()} · ${Math.ceil(F.t)}s</p>`);
   setHtml($('shopItems'), items.join(''));
-  setHtml($('shopkeeper'), toHtml(grid(SHOPKEEPER, 11, '')));
+  setHtml($('shopkeeper'), toHtml(F ? grid(F.def.art.shop, 11, charCls(F)) : grid(SHOPKEEPER, 11, '')));
 }
 // The shopkeeper on the SHOP tab: a little staff bot with a monocle.
 const SHOPKEEPER = art(String.raw`
@@ -232,3 +241,23 @@ const SHOPKEEPER = art(String.raw`
  |  ___  |
  '-------'
   /|$$$|\ `);
+
+// ---------- the GAMES tab ----------
+// The list of games (the one being played is highlighted), the game's picture (minigameGrid in
+// minigames.js), its score, and its buttons: Stop, plus Left / Right in Motorist for touch screens.
+// The buttons carry data-mg (a game to start) or data-mgact (stop, left, right); input.js handles them.
+function renderGamesTab() {
+  const M = minigameState(), playing = M.game ? MINIGAMES[M.game] : null;
+  setHtml($('mgList'), MINIGAME_ORDER.map(id => {
+    const best = M.best[id] ? ` <span class="dim">best ${M.best[id]}</span>` : '';
+    return `<button type="button" data-mg="${id}" aria-current="${M.game === id}">${MINIGAMES[id].name}${best}</button>`;
+  }).join(''));
+  $('mgName').textContent = playing ? playing.name : 'FAZ-GAMES';
+  $('mgScore').textContent = playing ? `SCORE ${M.s.score} · +${M.s.score} $` : `${G.coins} $`;
+  setHtml($('mgArt'), toHtml(minigameGrid()));
+  const btns = [];
+  if (M.game === 'drive') btns.push('<button type="button" data-mgact="left">&lt;- Left</button>', '<button type="button" data-mgact="right">Right -&gt;</button>');
+  if (playing) btns.push('<button type="button" data-mgact="stop">Stop <kbd>Backspace</kbd></button>');
+  setHtml($('mgBtns'), btns.join(''));
+  $('mgHelp').textContent = playing ? playing.help + ' · Backspace: stop' : 'Pick a game. Every point you score earns one Fazcoin.';
+}
