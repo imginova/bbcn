@@ -641,10 +641,10 @@ function emptyCup() { G.cup = { liquid: null, fill: 0 }; dirty = true; }
 // ---------- the shop ----------
 // What an item costs right now: its price (SHOP in config.js), times Funtime Chica's markup while she's
 // running the shop (chars-ps.js), rounded up.
-const shopMarkup = () => live().some(me => me.id === 'fch' && me.shop) ? fchMarkup() : 1;
+const shopMarkup = () => G && live().some(me => me.id === 'fch' && me.shop) ? fchMarkup() : 1;
 const priceOf = item => Math.ceil((item === 'guitar' ? guitarBase() : SHOP[item].cost) * shopMarkup());
 const deathCost = () => priceOf('death');
-const guitarBase = () => isOn('rsb') ? Math.round(byLevel(levels.rsb === LEVEL_X ? 30 : levels.rsb, 15, 45)) : 0;
+const guitarBase = () => isOn('rsb') ? Math.round(byLevel(levels.rsb === LEVEL_X ? 30 : levels.rsb, ...GUITAR_PRICE)) : 0;
 const guitarCost = () => priceOf('guitar');
 function buy(item) {
   if (!G || G.over || G.paused) return;

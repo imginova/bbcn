@@ -312,7 +312,7 @@ defChar({
 });
 
 // ---------- Rockstar Bonnie ----------
-// His guitar has been taken away. Buy it back in the SHOP (guitarCost() in game.js: 15 to 45 coins by
+// His guitar has been taken away. Buy it back in the SHOP (guitarCost() in game.js: 23 to 68 coins by
 // his level). He reminds you at 3 AM and 5 AM; if it still isn't paid for at 5:59 AM, he gets you.
 // He has no other attack, so the Mimic can't copy him.
 const RSB_DEADLINE = NIGHT_LENGTH - 1;   // one second before 6 AM
@@ -321,13 +321,13 @@ defChar({
   // His price uses his REAL level (like guitarCost() in game.js), not the effective one; at OFF the info
   // box shows level 10's numbers.
   stats: () => [
-    ['Guitar price', `${Math.round(byLevel(levels.rsb || 10, 15, 45))} Fazcoins`],
+    ['Guitar price', `${Math.round(byLevel(levels.rsb || 10, ...GUITAR_PRICE))} Fazcoins`],
     ['Reminders', '3 AM and 5 AM'],
     ['Deadline', '5:59 AM'],
   ],
   icon: ['/\\ /\\', '(o o)', ' * * '], iconAccent: ['', ' g g', ' k k'],
   where: 'The SHOP',
-  desc: 'His guitar has been taken away, and he wants it back. Buy it in the SHOP (15 to 45 Fazcoins, more at higher levels) before 6 AM. He reminds you at 3 AM and 5 AM. If it isn\'t paid for by then, he comes for it.',
+  desc: 'His guitar has been taken away, and he wants it back. Buy it in the SHOP (23 to 68 Fazcoins, more at higher levels) before 6 AM. He reminds you at 3 AM and 5 AM. If it isn\'t paid for by then, he comes for it.',
   line: 'No guitar, no encore. Not for you, anyway.',
   mimic: false,
   noCoins: true,

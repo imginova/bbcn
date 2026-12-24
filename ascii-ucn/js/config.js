@@ -99,13 +99,17 @@ const COIN_EVERY = 6.5;             // a coin turns up on a random camera about 
 const COIN_STAY = 20;               // ...and stays this long
 const COINS_ON_CAMS = 4;            // at most this many at once (3 before the test bot)
 // Every price went up 1.5 times (rounded up) on request (2026-12-23), when the GAMES tab started paying
-// a coin per point: they were 15, 5, 18 and 25 (and the guitar 10 to 30).
+// a coin per point: they were 15, 5, 18 and 25 (and the guitar 10 to 30). Then up 1.5 times again on
+// request ("increase the price of everything"), after the games' long-run bonus: from 23, 8, 27 and 38
+// (and the guitar 15 to 45).
 const SHOP = {
-  death:    { cost: 23, stock: 3 },                 // takes one character out for the night
-  battery:  { cost: 8,  stock: 5, power: 10 },      // +10% power
-  beartrap: { cost: 27, stock: 1 },                 // an extra life
-  faster:   { cost: 38, stock: 2, boost: 0.5 },     // time runs 50% faster for the rest of the night
+  death:    { cost: 35, stock: 3 },                 // takes one character out for the night
+  battery:  { cost: 12, stock: 5, power: 10 },      // +10% power
+  beartrap: { cost: 41, stock: 1 },                 // an extra life
+  faster:   { cost: 57, stock: 2, boost: 0.5 },     // time runs 50% faster for the rest of the night
 };
+// Rockstar Bonnie's guitar costs this much at level 1 and at level 20 (guitarBase in game.js).
+const GUITAR_PRICE = [23, 68];
 
 // ---------- captions ----------
 const CAPTION_TIME = 4;             // a caption stays this many seconds
