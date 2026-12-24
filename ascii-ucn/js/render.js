@@ -253,11 +253,18 @@ function renderGamesTab() {
     return `<button type="button" data-mg="${id}" aria-current="${M.game === id}">${MINIGAMES[id].name}${best}</button>`;
   }).join(''));
   $('mgName').textContent = playing ? playing.name : 'FAZ-GAMES';
-  $('mgScore').textContent = playing ? `SCORE ${M.s.score} · +${M.s.score} $` : `${G.coins} $`;
+  // While playing: the score, the coins this run has paid, and the long-run bonus (with how many more
+  // points, or rounds, until the next step up, if there is one).
+  if (playing) {
+    const bonus = minigameBonus(M.s);
+    const left = M.s.rounds !== undefined ? 'next round' : `${bonus * MG_BONUS_EVERY - M.s.score} more`;
+    const next = bonus < MG_BONUS_MAX ? ` (x${bonus + 1}: ${left})` : '';
+    $('mgScore').textContent = `SCORE ${M.s.score} · +${M.s.coins || 0} $ · x${bonus}${next}`;
+  } else $('mgScore').textContent = `${G.coins} $`;
   setHtml($('mgArt'), toHtml(minigameGrid()));
   const btns = [];
   if (M.game === 'drive') btns.push('<button type="button" data-mgact="left">&lt;- Left</button>', '<button type="button" data-mgact="right">Right -&gt;</button>');
   if (playing) btns.push('<button type="button" data-mgact="stop">Stop <kbd>Backspace</kbd></button>');
   setHtml($('mgBtns'), btns.join(''));
-  $('mgHelp').textContent = playing ? playing.help + ' · Backspace: stop' : 'Pick a game. Every point you score earns one Fazcoin.';
+  $('mgHelp').textContent = playing ? playing.help + ' · Backspace: stop' : `Pick a game. Every point earns a Fazcoin, and each ${MG_BONUS_EVERY} points in one run (each log in Knife throw) adds 1 to the bonus, up to x${MG_BONUS_MAX}.`;
 }

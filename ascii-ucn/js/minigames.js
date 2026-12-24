@@ -1,7 +1,8 @@
 /* =====================================================================
    minigames.js: the GAMES tab on the monitor (on request, 2026-12-23).
    Four little games you play right on the monitor, and every point you
-   score earns one Fazcoin. They're the four games Toy Freddy brings to
+   score earns a Fazcoin (more the longer a run lasts: see the long-run
+   bonus below). They're the four games Toy Freddy brings to
    his arcade in Five Gamer Nights (Lock Pick, Flappy, Motorist and
    Knife throw), made smaller to fit this game's 40 x 11 camera picture.
    Here there are no high scores to beat: just coins.
@@ -34,10 +35,28 @@
 // The size of the picture: the same as a camera picture (feedGrid in render.js).
 const MG_W = 40, MG_H = 11;
 
-// One point: the score goes up and you get a Fazcoin (earnCoin in game.js plays the coin sound).
+// The LONG-RUN BONUS (on request, 2026-12-23: "have games give more coins for keeping it going long
+// enough", then "every 10 times you get a point, or every round for games that have those"): the
+// further one run of a game goes, the more each point pays. A run starts at x1, and the bonus goes up by
+// one every MG_BONUS_EVERY points, up to MG_BONUS_MAX. A game with ROUNDS counts those instead: it keeps
+// s.rounds (Knife throw: one round per log). Losing, quitting or looking away ends the run, so the next
+// one starts at x1 again.
+const MG_BONUS_EVERY = 10;   // points for each step up
+const MG_BONUS_MAX = 5;      // the most it can reach: x5
+const minigameBonus = s => Math.min(MG_BONUS_MAX, 1 + (s.rounds ?? Math.floor(s.score / MG_BONUS_EVERY)));
+
+// One point: the score goes up and you get Fazcoins (earnCoin in game.js plays the coin sound):
+// one, times the long-run bonus. s.coins adds up what this run has paid.
 function minigamePoint(s) {
+  const pay = minigameBonus(s);
   s.score++;
-  earnCoin();
+  s.coins = (s.coins || 0) + pay;
+  earnCoin(pay);
+  minigameBonusChime(s, pay);
+}
+// A rising chime when the bonus has just gone up (after a point, or after a round ends).
+function minigameBonusChime(s, before) {
+  if (minigameBonus(s) > before) [0, 1, 2].forEach(i => sfx.tone(660 + i * 220, 0.1, { type: 'square', vol: 0.08, delay: i * 0.08 }));
 }
 
 const MINIGAMES = {
@@ -177,7 +196,7 @@ const MINIGAMES = {
     name: 'KNIFE THROW',
     how: 'miss the other knives',
     help: 'Enter, up or click: throw',
-    start: () => ({ score: 0, rot: 0, speed: 3, dir: 1, knives: [], turnT: 2 }),
+    start: () => ({ score: 0, rounds: 0, rot: 0, speed: 3, dir: 1, knives: [], turnT: 2 }),
     step(s, dt) {
       s.rot = (s.rot + s.dir * s.speed * dt + 20) % 20;
       s.turnT -= dt;
@@ -190,7 +209,13 @@ const MINIGAMES = {
       if (s.knives.includes(slot)) return false;   // clang: hit another knife
       s.knives.push(slot);
       minigamePoint(s);
-      if (s.knives.length >= 10) { s.knives = []; s.speed = Math.min(8, s.speed + 1.2); }   // the log breaks: a new, faster one
+      if (s.knives.length >= 10) {   // the log breaks: a new, faster one, and the next round (the bonus goes up)
+        const before = minigameBonus(s);
+        s.knives = [];
+        s.speed = Math.min(8, s.speed + 1.2);
+        s.rounds++;
+        minigameBonusChime(s, before);
+      }
       return true;
     },
     draw(s, g) {
@@ -254,6 +279,7 @@ function stopMinigame(lost) {
   if (!M || !M.game) return;
   M.best[M.game] = Math.max(M.best[M.game] || 0, M.s.score);
   M.lastScore = M.s.score;
+  M.lastCoins = M.s.coins || 0;
   M.overUntil = lost ? G.real + 1.5 : 0;
   M.game = null;
   M.s = null;
@@ -302,7 +328,7 @@ function minigameGrid() {
   }
   if (G.real < M.overUntil) {
     center(3, 'GAME OVER', 'alert');
-    center(5, `SCORE ${M.lastScore}   +${M.lastScore} $`, 'coin');
+    center(5, `SCORE ${M.lastScore}   +${M.lastCoins} $`, 'coin');
     center(7, `Best tonight: ${M.best[M.last] || 0}`, 'dim');
     return g;
   }
@@ -311,7 +337,8 @@ function minigameGrid() {
     write(g, 2 + i, 1, MINIGAMES[id].name.padEnd(12), '');
     write(g, 2 + i, 13, MINIGAMES[id].how, 'dim');
   });
-  center(7, 'Every point = 1 Fazcoin ($)', 'coin');
+  center(6, 'Every point = 1 Fazcoin ($)', 'coin');
+  center(7, `+1 bonus every ${MG_BONUS_EVERY} points (up to x${MG_BONUS_MAX})`, 'coin');
   center(8, 'The monitor stays up: it uses power!', 'dim');
   if (M.last) center(10, `Enter: play ${MINIGAMES[M.last].name} again`, 'acc-green');
   else center(10, 'Pick a game above', 'acc-green');
