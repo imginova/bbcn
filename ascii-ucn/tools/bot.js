@@ -146,6 +146,25 @@ function makeBot(profile) {
     const nightLeft = 1 - G.t / NIGHT_LENGTH;
     if (G.power < 25 + 40 * nightLeft && spare >= priceOf('battery') && G.bought.battery < SHOP.battery.stock) jobs.push({ key: 'buy-bat', urgency: 30, steps: () => [...B.toTab('shop'), B.aim(), B.act(() => buy('battery'))] });
     else if (spare >= priceOf('beartrap') && G.power > 40 && G.bought.beartrap < SHOP.beartrap.stock) jobs.push({ key: 'buy-trap', urgency: 35, steps: () => [...B.toTab('shop'), B.aim(), B.act(() => buy('beartrap'))] });
+    // The GAMES tab (Knife throw, the one that pays best): while it's still short of what it's saving
+    // for (Toy Freddy and Rockstar Bonnie's guitar), play it in 5-second bursts when nothing is close,
+    // like a person would. It throws when the slot coming round in front looks free, at most once per
+    // `gap`. (Added when the shop prices went up the second time: without it the bot could never afford
+    // the guitar, though a person playing the games easily can.)
+    if (reserve > G.coins && !G.mask) jobs.push({ key: 'games-' + Math.floor(G.real / 5), urgency: 40, steps: () => {
+      let next = 0;
+      return [...B.toTab('games'), B.until(() => {
+        const M = minigameState();
+        if (!M.game) { if (G.real >= M.overUntil) startMinigame('knife'); return false; }
+        if (M.held) { minigameAct('go'); return false; }
+        const s = M.s;
+        if (M.game === 'knife' && now() >= next) {
+          const slot = Math.round(s.rot + s.dir * s.speed * 0.15 + 20) % 20;
+          if (!s.knives.includes(slot)) { minigameAct('go'); next = now() + profile.gap * jitter(); }
+        }
+        return G.coins >= reserve;
+      }, 5)];
+    } });
     // A coin on the camera you're looking at: grab it.
     const coin = G.cam && G.tab === 'cams' ? G.camCoins.findIndex(k => k.room === G.camRoom) : -1;
     if (coin >= 0) jobs.push({ key: 'coin-' + G.camCoins[coin].until, urgency: 50, now: true, steps: () => [B.aim(), B.act(() => collectCoin(G.camCoins.findIndex(k => k.room === G.camRoom)))] });

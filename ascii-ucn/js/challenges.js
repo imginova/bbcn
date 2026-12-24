@@ -40,15 +40,19 @@ const PRESETS = [
   // max night and the special challenges stayed as they were. Every challenge whose lineup changed went
   // up a version; ones that came out the same (Chaos 3, Party Time 3, Pizza Party 3 and each set's
   // last one from Toy Box on) kept theirs.)
+  // (When every shop price went up 1.5 times again, the challenges with Rockstar Bonnie, whose guitar
+  // got dearer, and the max night went up a version.)
   // ===== Ultimate Custom Night's sets (rebuilt so characters join as the numbers go up) =====
   // Bears: Freddy, Phantom Freddy, Rockstar Freddy, Helpy and Withered Freddy first; Toy, Glamrock,
   // Shadow, Funtime and Nightmare Freddy next; Golden and Molten Freddy last.
   { name: 'Bears Attack 1', v: 3, levels: { fre: 5, pfr: 5, rfr: 5, hlp: 5, wfr: 1, tfr: 1 } },
   { name: 'Bears Attack 2', v: 4, levels: { fre: 10, pfr: 10, rfr: 10, hlp: 10, wfr: 5, tfr: 5, gfr: 5, sfr: 5, ffr: 5, nfr: 5 } },
   { name: 'Bears Attack 3', v: 4, levels: { fre: 20, pfr: 15, rfr: 10, hlp: 15, wfr: 15, tfr: 10, gfr: 10, sfr: 10, ffr: 10, nfr: 15, gol: 15, mol: 15 } },
-  // Attention: the phone, the music box, Lolbit, Orville, BB, JJ and Helpy first; Candy Cadet, Ballora,
-  // Funtime Foxy, Music Man, Nightmare BB and the Phantom Puppet in the second.
-  { name: 'Pay Attention 1', v: 5, levels: { pho: 10, pup: 5, lol: 5, orv: 5, bb: 5, jj: 5, hlp: 5 } },
+  // Attention: the phone, the music box, Lolbit, Orville, BB, JJ, Helpy, Candy Cadet and Ballora first;
+  // Funtime Foxy, Music Man, Nightmare BB and the Phantom Puppet join in the second. (Candy Cadet and
+  // Ballora moved into the first on request, 2026-12-23, "because there is very little that can kill",
+  // and the Puppet went up to 10.)
+  { name: 'Pay Attention 1', v: 6, levels: { pho: 10, pup: 10, lol: 5, orv: 5, bb: 5, jj: 5, hlp: 5, cad: 5, bal: 5 } },
   { name: 'Pay Attention 2', v: 5, levels: { pho: 20, pup: 10, lol: 20, orv: 10, bb: 20, jj: 20, hlp: 20, cad: 10, bal: 20, ffx: 10, mus: 20, nbb: 20, ppu: 10 } },
   // The ladies: Chica, Toy Chica, Funtime Chica, 8-bit Baby, Phantom Chica and JJ first; Mangle, Circus
   // Baby, Ballora and Jack-O Chica next; Happy Frog, Bonnet, Jackie (and Funtime Foxy) last.
@@ -65,15 +69,15 @@ const PRESETS = [
   // A bit of everything: 12 easy ones (and a lot of Circus Baby), then 24, then the 32 of Chaos 3.
   { name: 'Chaos 1', v: 3, levels: { fre: 5, chi: 5, pho: 5, pup: 5, tbo: 5, wbn: 5, pfr: 5, orv: 5, rfr: 5, hlp: 5, b8b: 5, cbb: 15 } },
   { name: 'Chaos 2', v: 3, levels: { fre: 10, chi: 10, pho: 10, pup: 10, tbo: 10, wbn: 10, pfr: 10, orv: 10, rfr: 10, hlp: 10, b8b: 10, cbb: 15, tch: 5, gol: 5, pch: 5, nfr: 5, ffr: 5, frg: 5, cad: 5, lem: 5, fru: 5, gfr: 5, sun: 5, en1: 5 } },
-  { name: 'Chaos 3', v: 2, levels: { bon: 20, fox: 20, tbo: 5, tch: 5, man: 5, bb: 5, jj: 5, wbn: 20, pfr: 20, pch: 20, nfr: 20, nfx: 20, nbb: 20, job: 20, cbb: 20, bal: 20, hlp: 20, frg: 10, orv: 20, rfr: 10, rsb: 20, mus: 20, cad: 20, lem: 20, fru: 20, mol: 20, fen: 10, b8b: 20, gfr: 20, sun: 20, en1: 20, pho: 20 } },
+  { name: 'Chaos 3', v: 3, levels: { bon: 20, fox: 20, tbo: 5, tch: 5, man: 5, bb: 5, jj: 5, wbn: 20, pfr: 20, pch: 20, nfr: 20, nfx: 20, nbb: 20, job: 20, cbb: 20, bal: 20, hlp: 20, frg: 10, orv: 20, rfr: 10, rsb: 20, mus: 20, cad: 20, lem: 20, fru: 20, mol: 20, fen: 10, b8b: 20, gfr: 20, sun: 20, en1: 20, pho: 20 } },
 
   // ===== more sets in the same style (also rebuilt: the first of each has the easier ones) =====
   { name: 'Party Time 1', v: 5, levels: all(5, ['fch', 'lol', 'cbb', 'bal']) },
   { name: 'Party Time 2', v: 5, levels: all(10, ['fch', 'lol', 'cbb', 'bal', 'ffr', 'ffx']) },
   { name: 'Party Time 3', v: 4, levels: all(20, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol', 'fch']) },
-  { name: 'Pizza Party 1', v: 3, levels: all(5, ['rfr', 'hlp', 'orv', 'fch', 'rsb']) },
-  { name: 'Pizza Party 2', v: 3, levels: { ...all(10, ['rfr', 'hlp', 'orv', 'fch', 'rsb', 'lem', 'fru', 'cad']), frg: 5 } },
-  { name: 'Pizza Party 3', v: 2, levels: all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch']) },
+  { name: 'Pizza Party 1', v: 4, levels: all(5, ['rfr', 'hlp', 'orv', 'fch', 'rsb']) },
+  { name: 'Pizza Party 2', v: 4, levels: { ...all(10, ['rfr', 'hlp', 'orv', 'fch', 'rsb', 'lem', 'fru', 'cad']), frg: 5 } },
+  { name: 'Pizza Party 3', v: 3, levels: all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch']) },
   { name: 'Toy Box 1', v: 3, levels: all(5, ['tfr', 'tbo', 'tch', 'pup']) },
   { name: 'Toy Box 2', v: 2, levels: all(15, ['tfr', 'tbo', 'tch', 'man', 'bb', 'jj', 'pup', 'jac']) },
   { name: 'Door Duty 1', v: 3, levels: all(8, ['fre', 'bon', 'chi', 'fox', 'wfr']) },
@@ -92,9 +96,9 @@ const PRESETS = [
   { name: 'Ghost Story 1', v: 2, levels: all(6, ['pfr', 'pfx', 'sbn']) },
   { name: 'Ghost Story 2', levels: all(16, ['pfr', 'pch', 'pfx', 'ppu', 'sfr', 'sbn']) },
   { name: 'Withered Away', levels: { wfr: 15, wbn: 15, fox: 10, gol: 10 } },
-  { name: 'Price Hike', levels: { fch: 20, rsb: 5, tfr: 5, orv: 5 } },
+  { name: 'Price Hike', v: 2, levels: { fch: 20, rsb: 5, tfr: 5, orv: 5 } },
   // The max: everyone at 20 (like UCN's 50/20). Its name follows the roster size (see the bottom).
-  { name: '48/20', v: 4, max: true, levels: {} },
+  { name: '48/20', v: 5, max: true, levels: {} },
 
   // ===== special challenges: level X and SP versions =====
   // The owner's own challenge: the Mimic at X with Jackie at 10, and four easy characters at 1 for it to copy.
@@ -109,7 +113,7 @@ const PRESETS = [
   { name: 'Shadow Realm', v: 2, special: true, sp: ['sfr'], levels: { sfr: 10, sbn: 20, pfr: 10, pch: 10, ppu: 10 } },
   { name: 'Boop Marathon', special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5 } },
   { name: 'Who Turned Off the Lights?', v: 2, special: true, sp: ['bb'], levels: { bb: 10, fre: 10, bon: 10, chi: 10, fox: 10, gol: 10, tfr: 10, pup: 10 } },
-  { name: 'Pay Up', v: 2, special: true, sp: ['tfr'], levels: { tfr: 10, rsb: 1, orv: 10, lem: 5, fru: 5 } },
+  { name: 'Pay Up', v: 3, special: true, sp: ['tfr'], levels: { tfr: 10, rsb: 1, orv: 10, lem: 5, fru: 5 } },
   { name: 'Mimic Madness', special: true, sp: ['lol'], levels: { mim: X, lol: 10, jac: 10 } },
 ];
 // The max night: everyone at 20, named after how many there are ("48/20").
