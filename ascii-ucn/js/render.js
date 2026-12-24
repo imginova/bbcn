@@ -266,5 +266,6 @@ function renderGamesTab() {
   if (M.game === 'drive') btns.push('<button type="button" data-mgact="left">&lt;- Left</button>', '<button type="button" data-mgact="right">Right -&gt;</button>');
   if (playing) btns.push('<button type="button" data-mgact="stop">Stop <kbd>Backspace</kbd></button>');
   setHtml($('mgBtns'), btns.join(''));
-  $('mgHelp').textContent = playing ? playing.help + ' · Backspace: stop' : `Pick a game. Every point earns a Fazcoin, and each ${MG_BONUS_EVERY} points in one run (each log in Knife throw) adds 1 to the bonus, up to x${MG_BONUS_MAX}.`;
+  $('mgHelp').textContent = playing && M.held ? 'Paused: Enter or click to carry on · Backspace: stop'
+    : playing ? playing.help + ' · Backspace: stop' : `Pick a game. Every point earns a Fazcoin, and each ${MG_BONUS_EVERY} points in one run (each log in Knife throw) adds 1 to the bonus, up to x${MG_BONUS_MAX}.`;
 }

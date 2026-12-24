@@ -621,26 +621,38 @@ defChar({
 // doors, close the door on the side he goes to when he tries to get in, there is no audio cue".
 // He paces between the West hall (CAM 4) and the East hall (CAM 5), crossing the Dining area (CAM 2).
 // From a hall, a move can take him into that side's doorway instead: shut that door in time and keep it
-// shut until the BONK, like the FNAF 1 walkers. He makes NO sound at all (no footsteps, no arrival), so
-// the only way to know is to watch: the halls on the cameras, or the doorways from the office. To make up
-// for the silence he gives you WFR_EXTRA more seconds in the doorway.
+// shut until the BONK, like the FNAF 1 walkers. At first he made no sound at all; then, on request
+// (2026-12-23: "add stepping sounds to Withered Freddy when he moves"), every move got a soft, deep,
+// dragging footstep (wfrStep): from his hall's side, from the middle in the Dining area, and loudest from
+// that side when he steps into a doorway. His steps are quieter than the other walkers' and there's no
+// arrival creak, so he keeps WFR_EXTRA more seconds in the doorway.
 const WFR_PATH = ['whall', 'dining', 'ehall'];
 const WFR_EVERY = 6;          // seconds between move chances
 const WFR_DOOR = 0.5;         // the chance a move from a hall goes to that side's door (else he crosses)
-const WFR_EXTRA = 1;          // extra seconds in the doorway, because there's no sound
+const WFR_EXTRA = 1;          // extra seconds in the doorway, because his steps are soft
+const WFR_PITCH = 62;         // his footstep: lower than everyone else's
+// One footstep. `pos` is where he just stepped to on WFR_PATH, or a side ('L' / 'R') for a doorway.
+// The quiet "progress" values keep him softer than the other walkers (see sfx.step in sound.js); a
+// second, scraping step just after makes it sound like he drags a foot.
+function wfrStep(pos) {
+  const side = pos === 'L' || pos === 0 ? 'L' : pos === 'R' || pos === 2 ? 'R' : null;
+  const progress = pos === 'L' || pos === 'R' ? 0.6 : side ? 0.25 : 0.1;
+  sfx.step(progress, side, WFR_PITCH);
+  sfx.noise(0.18, { vol: 0.06 + 0.15 * progress, freq: 220, pan: sfx.panOf(side) * 0.6, delay: 0.18 });
+}
 const WFR_SLOTS = { whall: [4, 14], dining: [6, 32], ehall: [4, 13] };
 const wfrWindow = lv => reactWindow(lv) + WFR_EXTRA;
 defChar({
   id: 'wfr', name: 'Withered Freddy', game: 'FNAF 2', color: '#9b6a3a',
   icon: [' [_] ', '(o-O)', ' >#< '], iconAccent: [' xxx', ' b r', ' xxx'],
   where: 'Either door',
-  desc: 'Paces back and forth between the West hall (CAM 4) and the East hall (CAM 5), through the Dining area. Sometimes he steps into the doorway on his side instead: shut that door and keep it shut until the BONK. He makes no sound at all, so keep an eye on the halls and the doorways.',
-  line: 'Not a sound. Not a single sound.',
+  desc: 'Paces back and forth between the West hall (CAM 4) and the East hall (CAM 5), through the Dining area; from the office you see him through the window on his side. Sometimes he steps into the doorway on his side instead: shut that door and keep it shut until the BONK. Listen for his soft, dragging footsteps: they come from his side, and are loudest when he steps into a doorway.',
+  line: 'You heard me coming. You still didn\'t move.',
   stats: lv => [
     ['Moves', `a ${pct(lv / 20)} chance every ${secs(WFR_EVERY)}`],
     ['A move from a hall goes to the door', pct(WFR_DOOR) + ' of the time'],
     ['Time to shut the door', secs(wfrWindow(lv))],
-    ['Sound', 'none'],
+    ['Sound', 'a soft, dragging step each move'],
   ],
   art: {
     cam: accent(art(String.raw`
@@ -714,6 +726,7 @@ defChar({
         me.doorT = 0;
         me.bonkT = 0;
       } else me.pos = me.pos === 1 ? pick([0, 2]) : 1;
+      wfrStep(me.side || me.pos);
       dirty = true;
       return;
     }
@@ -738,6 +751,14 @@ defChar({
   },
   door(me, side, g) {
     if (me.side === side && !doorShut(side)) sprite(g, 3, 1, look(me, me.def.art.door), charCls(me));
+  },
+  // The office windows (on request, 2026-12-23: "have Withered Freddy walk between the windows"): while
+  // he's in a hall you see him through that side's window, so he walks from one window to the other as
+  // he crosses (out of sight while he's in the Dining area in the middle).
+  office(me, g) {
+    if (me.side || me.pos === 1) return;
+    const [wr, wc] = WINDOW_SPOTS[me.pos === 0 ? 'L' : 'R'];
+    sprite(g, wr, wc, look(me, me.def.art.cam), charCls(me));
   },
 });
 
