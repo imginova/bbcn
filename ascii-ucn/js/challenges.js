@@ -32,47 +32,64 @@ const PRESETS = [
   // makes no sound, joined Bears Attack 2 and 3 but left Door Duty 1 (he stays in Door Duty 2);
   // Funtime Chica, who never attacks, joined every Ladies Night and Party Time; Phantom Foxy joined Fox
   // Hunt X. Each one that got harder went up a version.)
-  // ===== Ultimate Custom Night's sets =====
-  { name: 'Bears Attack 1', v: 2, levels: { fre: 10, gol: 1, pfr: 5, nfr: 10, tfr: 1, rfr: 5, ffr: 1, mol: 5, gfr: 1, sfr: 1 } },
-  { name: 'Bears Attack 2', v: 3, levels: { fre: 10, gol: 10, pfr: 5, nfr: 10, tfr: 5, rfr: 10, ffr: 10, mol: 10, gfr: 10, sfr: 5, wfr: 5 } },
-  { name: 'Bears Attack 3', v: 3, levels: { fre: 20, gol: 20, pfr: 10, nfr: 20, tfr: 10, rfr: 10, ffr: 10, mol: 20, gfr: 10, sfr: 10, wfr: 15 } },
-  { name: 'Pay Attention 1', v: 4, levels: { bb: 5, jj: 5, pup: 5, nbb: 5, orv: 5, ffx: 5, hlp: 10, mus: 10, cad: 5, lol: 5, bal: 10, pho: 10 } },
-  { name: 'Pay Attention 2', v: 4, levels: { bb: 20, jj: 20, pup: 10, nbb: 20, orv: 10, ffx: 10, hlp: 20, mus: 20, cad: 10, lol: 20, bal: 20, pho: 20 } },
-  { name: 'Ladies Night 1', v: 3, levels: { chi: 5, tch: 5, man: 5, jj: 1, joc: 5, pch: 1, cbb: 1, bal: 1, frg: 5, bnt: 1, jac: 1, b8b: 5, fch: 1 } },
-  { name: 'Ladies Night 2', v: 3, levels: { chi: 5, tch: 10, man: 5, jj: 5, joc: 10, pch: 5, cbb: 5, bal: 5, frg: 10, bnt: 5, jac: 5, b8b: 10, fch: 5 } },
-  { name: 'Ladies Night 3', v: 4, levels: { chi: 10, tch: 20, man: 10, jj: 10, joc: 20, pch: 10, cbb: 10, bal: 10, frg: 20, bnt: 10, jac: 10, b8b: 20, ffx: 10, fch: 10 } },
-  { name: 'Creepy Crawlies 1', v: 2, levels: { man: 10, wbn: 10, pup: 5, spr: 10, frg: 5, mol: 10, tbo: 5, tch: 5, bb: 5, jj: 5, orv: 5, mus: 5 } },
-  { name: 'Creepy Crawlies 2', v: 2, levels: { man: 20, wbn: 20, pup: 10, spr: 20, frg: 20, mol: 20, tbo: 20, tch: 20, bb: 10, jj: 10, orv: 20, mus: 10, cad: 1 } },
+  // (Then, on request (2026-12-23: "redo most custom night challenges with multiple versions with the idea
+  // of being able to add characters in later versions if they seem too hard for the first"; the owner
+  // added "all with numbered ones get rebuilt with the idea that not everyone has to be there from the
+  // start"), every NUMBERED set was rebuilt: its first challenge has only the easier characters that fit
+  // the theme, and each later one raises the levels and brings in harder ones. One-off challenges, the
+  // max night and the special challenges stayed as they were. Every challenge whose lineup changed went
+  // up a version; ones that came out the same (Chaos 3, Party Time 3, Pizza Party 3 and each set's
+  // last one from Toy Box on) kept theirs.)
+  // ===== Ultimate Custom Night's sets (rebuilt so characters join as the numbers go up) =====
+  // Bears: Freddy, Phantom Freddy, Rockstar Freddy, Helpy and Withered Freddy first; Toy, Glamrock,
+  // Shadow, Funtime and Nightmare Freddy next; Golden and Molten Freddy last.
+  { name: 'Bears Attack 1', v: 3, levels: { fre: 5, pfr: 5, rfr: 5, hlp: 5, wfr: 1, tfr: 1 } },
+  { name: 'Bears Attack 2', v: 4, levels: { fre: 10, pfr: 10, rfr: 10, hlp: 10, wfr: 5, tfr: 5, gfr: 5, sfr: 5, ffr: 5, nfr: 5 } },
+  { name: 'Bears Attack 3', v: 4, levels: { fre: 20, pfr: 15, rfr: 10, hlp: 15, wfr: 15, tfr: 10, gfr: 10, sfr: 10, ffr: 10, nfr: 15, gol: 15, mol: 15 } },
+  // Attention: the phone, the music box, Lolbit, Orville, BB, JJ and Helpy first; Candy Cadet, Ballora,
+  // Funtime Foxy, Music Man, Nightmare BB and the Phantom Puppet in the second.
+  { name: 'Pay Attention 1', v: 5, levels: { pho: 10, pup: 5, lol: 5, orv: 5, bb: 5, jj: 5, hlp: 5 } },
+  { name: 'Pay Attention 2', v: 5, levels: { pho: 20, pup: 10, lol: 20, orv: 10, bb: 20, jj: 20, hlp: 20, cad: 10, bal: 20, ffx: 10, mus: 20, nbb: 20, ppu: 10 } },
+  // The ladies: Chica, Toy Chica, Funtime Chica, 8-bit Baby, Phantom Chica and JJ first; Mangle, Circus
+  // Baby, Ballora and Jack-O Chica next; Happy Frog, Bonnet, Jackie (and Funtime Foxy) last.
+  { name: 'Ladies Night 1', v: 4, levels: { chi: 5, tch: 5, fch: 5, b8b: 5, pch: 5, jj: 1 } },
+  { name: 'Ladies Night 2', v: 4, levels: { chi: 10, tch: 10, fch: 10, b8b: 10, pch: 5, jj: 5, man: 5, cbb: 5, bal: 5, joc: 5 } },
+  { name: 'Ladies Night 3', v: 5, levels: { chi: 15, tch: 20, fch: 10, b8b: 20, pch: 10, jj: 10, man: 10, cbb: 10, bal: 10, joc: 20, frg: 15, bnt: 10, jac: 10, ffx: 10 } },
+  // The crawlers: Toy Bonnie, Toy Chica, Springtrap, BB and JJ first; Mangle, Happy Frog and Molten Freddy
+  // in the second.
+  { name: 'Creepy Crawlies 1', v: 3, levels: { tbo: 10, tch: 10, spr: 10, bb: 5, jj: 5 } },
+  { name: 'Creepy Crawlies 2', v: 3, levels: { tbo: 20, tch: 20, spr: 20, bb: 15, jj: 15, man: 20, frg: 15, mol: 20 } },
   { name: 'Nightmares Attack', v: 2, levels: all(20, ['wbn', 'gol', 'nfr', 'nfx', 'job', 'joc', 'nbb', 'mus', 'mol', 'sfr', 'sbn', 'cry']) },
   { name: 'Springtrapped', v: 2, levels: { jj: 20, spr: 20, pfr: 20, pch: 20, cry: 10, sfr: 10, sbn: 10, mol: 20, pup: 10, en1: 10, pfx: 10, ppu: 10 } },
   { name: 'Old Friends', v: 2, levels: all(20, ['fre', 'bon', 'chi', 'fox', 'tfr', 'tbo', 'tch', 'man', 'bb', 'pup', 'spr', 'cbb', 'pho']) },
-  { name: 'Chaos 1', v: 2, levels: { tfr: 5, wbn: 5, pup: 5, pfr: 5, nfr: 5, joc: 5, cbb: 20, bal: 5, hlp: 5, frg: 1, rfr: 5, rsb: 5, mus: 5, orv: 1, cad: 5, lem: 5, fru: 5, fen: 1, gfr: 5, sun: 5, en1: 5, b8b: 5, jac: 5 } },
-  { name: 'Chaos 2', v: 2, levels: { fre: 5, tbo: 5, tch: 5, pup: 10, gol: 10, pfr: 20, pch: 10, nfr: 10, nbb: 5, cbb: 5, ffr: 10, hlp: 10, frg: 5, orv: 5, rfr: 5, mus: 20, cad: 10, lem: 10, fru: 10, mol: 20, b8b: 5, gfr: 10, sun: 10, en1: 10, pho: 10 } },
+  // A bit of everything: 12 easy ones (and a lot of Circus Baby), then 24, then the 32 of Chaos 3.
+  { name: 'Chaos 1', v: 3, levels: { fre: 5, chi: 5, pho: 5, pup: 5, tbo: 5, wbn: 5, pfr: 5, orv: 5, rfr: 5, hlp: 5, b8b: 5, cbb: 15 } },
+  { name: 'Chaos 2', v: 3, levels: { fre: 10, chi: 10, pho: 10, pup: 10, tbo: 10, wbn: 10, pfr: 10, orv: 10, rfr: 10, hlp: 10, b8b: 10, cbb: 15, tch: 5, gol: 5, pch: 5, nfr: 5, ffr: 5, frg: 5, cad: 5, lem: 5, fru: 5, gfr: 5, sun: 5, en1: 5 } },
   { name: 'Chaos 3', v: 2, levels: { bon: 20, fox: 20, tbo: 5, tch: 5, man: 5, bb: 5, jj: 5, wbn: 20, pfr: 20, pch: 20, nfr: 20, nfx: 20, nbb: 20, job: 20, cbb: 20, bal: 20, hlp: 20, frg: 10, orv: 20, rfr: 10, rsb: 20, mus: 20, cad: 20, lem: 20, fru: 20, mol: 20, fen: 10, b8b: 20, gfr: 20, sun: 20, en1: 20, pho: 20 } },
 
-  // ===== more sets in the same style =====
-  { name: 'Party Time 1', v: 4, levels: all(5, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol', 'fch']) },
-  { name: 'Party Time 2', v: 4, levels: all(10, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol', 'fch']) },
+  // ===== more sets in the same style (also rebuilt: the first of each has the easier ones) =====
+  { name: 'Party Time 1', v: 5, levels: all(5, ['fch', 'lol', 'cbb', 'bal']) },
+  { name: 'Party Time 2', v: 5, levels: all(10, ['fch', 'lol', 'cbb', 'bal', 'ffr', 'ffx']) },
   { name: 'Party Time 3', v: 4, levels: all(20, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol', 'fch']) },
-  { name: 'Pizza Party 1', v: 2, levels: all(5, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch']) },
-  { name: 'Pizza Party 2', v: 2, levels: all(10, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch']) },
+  { name: 'Pizza Party 1', v: 3, levels: all(5, ['rfr', 'hlp', 'orv', 'fch', 'rsb']) },
+  { name: 'Pizza Party 2', v: 3, levels: { ...all(10, ['rfr', 'hlp', 'orv', 'fch', 'rsb', 'lem', 'fru', 'cad']), frg: 5 } },
   { name: 'Pizza Party 3', v: 2, levels: all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch']) },
-  { name: 'Toy Box 1', v: 2, levels: all(5, ['tfr', 'tbo', 'tch', 'man', 'bb', 'jj', 'pup', 'jac']) },
+  { name: 'Toy Box 1', v: 3, levels: all(5, ['tfr', 'tbo', 'tch', 'pup']) },
   { name: 'Toy Box 2', v: 2, levels: all(15, ['tfr', 'tbo', 'tch', 'man', 'bb', 'jj', 'pup', 'jac']) },
-  { name: 'Door Duty 1', v: 2, levels: all(8, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad']) },
+  { name: 'Door Duty 1', v: 3, levels: all(8, ['fre', 'bon', 'chi', 'fox', 'wfr']) },
   { name: 'Door Duty 2', v: 2, levels: all(18, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad', 'wfr']) },
-  { name: 'Mask Up 1', v: 2, levels: all(10, ['gol', 'wbn', 'bb', 'jj', 'job']) },
+  { name: 'Mask Up 1', v: 3, levels: { wbn: 10, bb: 10, jj: 10, job: 5 } },
   { name: 'Mask Up 2', v: 2, levels: all(20, ['gol', 'wbn', 'bb', 'jj', 'job']) },
-  { name: 'Lights On 1', v: 2, levels: all(8, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun', 'pfx']) },
+  { name: 'Lights On 1', v: 3, levels: all(8, ['pfr', 'pfx', 'joc', 'sbn']) },
   { name: 'Lights On 2', v: 2, levels: all(16, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun', 'pfx']) },
-  { name: 'Click Frenzy 1', levels: all(8, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']) },
+  { name: 'Click Frenzy 1', v: 2, levels: all(8, ['chi', 'tfr', 'orv', 'b8b', 'hlp']) },
   { name: 'Click Frenzy 2', levels: all(16, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']) },
-  { name: 'Heat Wave 1', v: 2, levels: all(8, ['bon', 'tbo', 'tch', 'pfr', 'job', 'frg', 'rfr', 'fen']) },
+  { name: 'Heat Wave 1', v: 3, levels: all(8, ['bon', 'rfr', 'fen', 'pfr']) },
   { name: 'Heat Wave 2', v: 2, levels: all(18, ['bon', 'tbo', 'tch', 'pfr', 'job', 'frg', 'rfr', 'fen']) },
-  { name: 'Mimic\'s Workshop 1', levels: all(5, ['gfr', 'sun', 'en1', 'jac', 'mim']) },
+  { name: 'Mimic\'s Workshop 1', v: 2, levels: all(5, ['gfr', 'en1', 'jac']) },
   { name: 'Mimic\'s Workshop 2', levels: all(15, ['gfr', 'sun', 'en1', 'jac', 'mim']) },
   // Added with Withered Freddy, Phantom Foxy, Phantom Puppet and Funtime Chica (2026-12-23).
-  { name: 'Ghost Story 1', levels: all(6, ['pfr', 'pch', 'pfx', 'ppu', 'sfr', 'sbn']) },
+  { name: 'Ghost Story 1', v: 2, levels: all(6, ['pfr', 'pfx', 'sbn']) },
   { name: 'Ghost Story 2', levels: all(16, ['pfr', 'pch', 'pfx', 'ppu', 'sfr', 'sbn']) },
   { name: 'Withered Away', levels: { wfr: 15, wbn: 15, fox: 10, gol: 10 } },
   { name: 'Price Hike', levels: { fch: 20, rsb: 5, tfr: 5, orv: 5 } },
@@ -105,7 +122,8 @@ const FLAVOR = {
   'Bears Attack 1': 'Every bear in the building wants a word with you. Most of them are taking it easy.',
   'Bears Attack 2': 'The bears are getting impatient.',
   'Bears Attack 3': 'Every bear, at once, all night.',
-  'Pay Attention 1': 'Phones, music boxes, cards and cymbals. Don\'t look away.',
+  'Pay Attention 1': 'Phones, music boxes, cards and giggling babies. Don\'t look away.',
+  // (The cymbals moved to Pay Attention 2 with Music Man when the sets were rebuilt.)
   'Pay Attention 2': 'Everything needs you right now.',
   'Ladies Night 1': 'A quiet night with the girls. Mostly quiet.',
   'Ladies Night 2': 'The ladies are a little less patient tonight.',

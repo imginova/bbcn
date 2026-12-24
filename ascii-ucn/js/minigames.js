@@ -9,8 +9,8 @@
 
    The catch: playing keeps the monitor up, so it uses power like the
    cameras, and you can't watch the office (or the cameras) while you
-   play. Leaving the tab, lowering the monitor or the night ending stops
-   the game.
+   play. Leaving the tab or lowering the monitor PAUSES the game (come
+   back and press Enter or click to carry on); the night ending stops it.
 
    Controls while a game is on: Enter, the up arrow or a click on the
    picture is the game's action (pick, flap, throw); the left and right
@@ -239,6 +239,7 @@ const MINIGAME_ORDER = ['lock', 'flappy', 'drive', 'knife'];
 // Everything about the GAMES tab tonight lives in G.mg, made the first time it's needed (so a new night,
 // which makes a new G, always starts with no game on):
 //   game        which game is being played (null on the menu)
+//   held        true while that game is paused (you left the tab or lowered the monitor)
 //   s           that game's state
 //   last        the game played last (Enter on the menu plays it again)
 //   best        your best score on each game tonight
@@ -257,7 +258,10 @@ const playingMinigame = () => !!G && !!G.mg && !!G.mg.game;
 function updateMinigame(dt) {
   if (!playingMinigame()) return;
   const M = G.mg;
-  if (!onGamesTab()) { stopMinigame(false); return; }   // you left the tab or lowered the monitor
+  // Leaving the tab or lowering the monitor PAUSES the game (on request, 2026-12-23: it used to end it):
+  // it waits, score and bonus kept, until you come back and press Enter or click (see minigameAct).
+  if (!onGamesTab()) { M.held = true; return; }
+  if (M.held) return;
   if (!MINIGAMES[M.game].step(M.s, dt)) stopMinigame(true);
   dirty = true;   // redraw every frame while playing, so fast things move smoothly
 }
@@ -269,6 +273,7 @@ function startMinigame(id) {
   M.game = id;
   M.last = id;
   M.s = MINIGAMES[id].start();
+  M.held = false;
   M.overUntil = 0;
   sfx.click();
   dirty = true;
@@ -283,6 +288,7 @@ function stopMinigame(lost) {
   M.overUntil = lost ? G.real + 1.5 : 0;
   M.game = null;
   M.s = null;
+  M.held = false;
   if (lost) sfx.deny();
   dirty = true;
 }
@@ -297,6 +303,8 @@ function minigameAct(key) {
     if (key === 'go' && M.last && G.real >= M.overUntil) startMinigame(M.last);
     return;
   }
+  // Paused (you looked away): any action just carries on, so it never counts as a flap or a throw.
+  if (M.held) { M.held = false; sfx.click(); dirty = true; return; }
   if (!MINIGAMES[M.game].act(M.s, key)) stopMinigame(true);
   dirty = true;
 }
@@ -324,6 +332,14 @@ function minigameGrid() {
   const center = (r, text, cls) => write(g, r, Math.floor((MG_W - text.length) / 2), text, cls);
   if (M.game) {
     MINIGAMES[M.game].draw(M.s, g);
+    if (M.held) {
+      // A blank box over the middle of the game (each line padded to 32 characters), with the message in it.
+      const line = text => text.padStart(Math.floor((32 + text.length) / 2)).padEnd(32);
+      center(4, line(''), '');
+      center(5, line('PAUSED'), 'acc-yellow');
+      center(6, line('Enter or click to carry on'), 'acc-green');
+      center(7, line(''), '');
+    }
     return g;
   }
   if (G.real < M.overUntil) {

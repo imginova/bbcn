@@ -104,20 +104,9 @@
     steps: () => [B.mask(true), B.until(() => !me.present || me.done, 6)] } : null;
 
   // ---------- Withered Freddy ----------
-  // He makes no sound, so the bot only knows what it SEES: him in a doorway while the monitor is down,
-  // or his hall camera suddenly empty while it's looking at it. With the monitor up and no sign, a careful
-  // player glances at the office every few seconds (a new job every 4 s while the monitor is up).
-  BOT_JOBS.wfr = (me, B) => {
-    const mem = (B.wfr = B.wfr || {});
-    if (me.side) {
-      const hall = HALL_OF[me.side];
-      if (!G.cam || viewing(hall)) mem[me.uid] = true;   // noticed
-      if (mem[me.uid]) return { key: `wfr${me.uid}-door-${me.side}`, shut: me.side, urgency: wfrWindow(me.lv) - me.doorT,
-        steps: () => [B.door(me.side, true), B.until(() => !me.side || me.done, 6)] };
-    } else mem[me.uid] = false;
-    if (G.cam && !me.mimic) return { key: `wfr${me.uid}-glance-${Math.floor(G.real / 4)}`, urgency: 6, steps: () => [...B.toOffice(), B.wait(0.3)] };
-    return null;
-  };
+  // You hear his loud step from one side as he steps into that doorway: shut that door until the BONK.
+  BOT_JOBS.wfr = (me, B) => me.side ? { key: `wfr${me.uid}-door-${me.side}`, shut: me.side, urgency: wfrWindow(me.lv) - me.doorT,
+    steps: () => [B.door(me.side, true), B.until(() => !me.side || me.done, 6)] } : null;
 
   // ---------- Shadow Freddy ----------
   // The blinking symbol says he's out (not where). Go through the cameras; on the one that's black,
