@@ -59,13 +59,19 @@ function hideScare() {
 
 // ---------- 6 AM ----------
 // `challenge` is the PRESETS entry tonight matched (or null); `firstTime` says it just earned its ✓.
-function showWin(sum, isBest, challenge, firstTime) {
+// `earned` says which marks tonight's win counts for ({ coin, fast }), `newMarks` which are new.
+function showWin(sum, isBest, challenge, firstTime, earned = {}, newMarks = []) {
   $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power and ${G.coins} Fazcoins left.`;
   $('winLevels').innerHTML = CHARS.filter(c => levels[c.id] > 0)
     .map(c => `<span>${faceHtml(c)} ${levelText(levels[c.id]).trim()}${spOn(c.id) ? ' SP' : ''}</span>`).join('') +
     `<span class="dim">total ${sum} / ${MAX_SCORE()}</span>`;
   $('winBest').innerHTML = isBest ? '<b>New best.</b> This is the hardest night you have survived.' : bestText();
-  if (challenge) $('winBest').innerHTML += `<br><span class="tick">✓</span> ${firstTime ? 'Challenge complete' : 'Challenge beaten again'}: <b>${challenge.name}</b>`;
+  if (challenge) {
+    $('winBest').innerHTML += `<br><span class="tick">✓</span> ${firstTime ? 'Challenge complete' : 'Challenge beaten again'}: <b>${challenge.name}</b>`;
+    for (const kind in MARK_INFO) {
+      if (earned[kind]) $('winBest').innerHTML += `<br>${markHtml(kind)} ${MARK_INFO[kind].name}${newMarks.includes(kind) ? ': <b>new mark!</b>' : ' (already marked)'}`;
+    }
+  }
   show('win');
 }
 
@@ -93,10 +99,15 @@ function buildSetup() {
   PRESETS.forEach((p, i) => {
     const g = p.special ? 'Special challenges' : 'Challenges';
     if (g !== group) { group = g; html += `<span class="lab${p.special ? ' special' : ''}" id="lab-${p.special ? 'sp' : 'ch'}">${g}</span>`; }
-    html += `<button type="button" data-preset="${i}" class="${p.special ? 'special' : ''}"><span class="tick" id="tick${i}"></span>${p.name} <span class="dim">${presetPoints(p)}</span></button>`;
+    html += `<button type="button" data-preset="${i}" class="${p.special ? 'special' : ''}"><span class="tick" id="tick${i}"></span>${p.name} <span class="dim">${presetPoints(p)}</span><span class="marks" id="marks${i}"></span></button>`;
   });
+  // What the marks mean.
+  html += `<p class="dim marks-key">${Object.keys(MARK_INFO).map(k => `${markHtml(k)} ${MARK_INFO[k].text.toLowerCase()}`).join(' · ')}</p>`;
   $('presets').innerHTML = html;
 }
+// One mark as HTML. The death coin one is a crossed-out skull (no death coin); the other is 1× (time
+// never sped up).
+const markHtml = kind => `<span class="mark mark-${kind}" title="${MARK_INFO[kind].text}">${MARK_INFO[kind].sym}</span>`;
 
 // Update the numbers, score and selected card on the custom night screen.
 function renderSetup() {
@@ -116,12 +127,14 @@ function renderSetup() {
   PRESETS.forEach((p, i) => {
     const done = cleared.includes(clearKey(p));
     $('tick' + i).textContent = done ? '✓ ' : '';
+    setHtml($('marks' + i), Object.keys(MARK_INFO).filter(k => hasMark(k, p)).map(markHtml).join(''));
     $('tick' + i).parentElement.classList.toggle('done', done);
     $('tick' + i).parentElement.classList.toggle('picked', p === picked);
   });
   const count = special => {
     const list = PRESETS.filter(p => !!p.special === special);
-    return `${list.filter(p => cleared.includes(clearKey(p))).length}/${list.length}`;
+    const marked = Object.keys(MARK_INFO).map(k => ` · ${MARK_INFO[k].sym} ${list.filter(p => hasMark(k, p)).length}`).join('');
+    return `${list.filter(p => cleared.includes(clearKey(p))).length}/${list.length}${marked}`;
   };
   if ($('lab-ch')) $('lab-ch').textContent = `Challenges ${count(false)}`;
   if ($('lab-sp')) $('lab-sp').textContent = `Special challenges ${count(true)}`;

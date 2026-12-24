@@ -214,6 +214,11 @@ pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
 /* A beaten challenge: a gold ✓ and a gold border. */
 .tick { color: #ffd84a; font-weight: 600; }
 .presets button.done { border-color: #ffd84a; }
+/* The two marks (game.js MARK_INFO): a crossed-out skull (no death coin) and 1× (no Time faster). */
+.mark { display: inline-block; margin-left: 5px; padding: 0 3px; border: 1px solid currentColor; border-radius: 3px; font-size: .8em; line-height: 1.2; }
+.mark-coin { color: #ff8a8a; text-decoration: line-through; }
+.mark-fast { color: #7fd0ff; }
+.marks-key { width: 100%; margin: 4px 0 0; font-size: .85em; }
 .score b { color: var(--fg); font-weight: 600; }
 .best { color: var(--dim); }
 .best b { color: var(--fg); font-weight: 600; }
