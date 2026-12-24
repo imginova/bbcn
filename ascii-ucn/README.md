@@ -29,6 +29,7 @@ Each file has one job, so you always know where to look:
 | `js/chars-ps.js` | Pizzeria Simulator's |
 | `js/chars-later.js` | Special Delivery's, Security Breach's and Secret of the Mimic's (the Mimic is last) |
 | `js/challenges.js` | The challenges and their flavour text |
+| `js/minigames.js` | The GAMES tab: four little games on the monitor (Lock Pick, Flappy, Motorist, Knife throw); every point earns a Fazcoin |
 | `js/render.js` | Draws the night onto the screen |
 | `js/screens.js` | The title, the custom night grid, pause, game over, How to play |
 | `js/input.js` | Mouse and keyboard |

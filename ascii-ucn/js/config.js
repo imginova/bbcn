@@ -62,23 +62,30 @@ const HOT_WARN = [70, 85];          // a heavy breath at each of these
 // then zaps everyone in that room back to the start of the vent. While it winds up it slows down
 // crawlers nearby and pulls in anyone right next to it (each crawler has its own `shock` strength:
 // Mangle feels it more, Springtrap less).
-const VSHOCK_WINDUP = 2.5;
-const VSHOCK_COOL = 5;              // seconds before it can be placed again
+// (Nerfed on request, 2026-12-23: a longer wind-up, a longer recharge, a weaker slow and pull. It was
+// 2.5 s, 5 s, 0.5 and 0.35.)
+const VSHOCK_WINDUP = 3.5;
+const VSHOCK_COOL = 8;              // seconds before it can be placed again
 const VSHOCK_SLOW_RANGE = 2;        // how many rooms away the wind-up slows crawlers down
-const VSHOCK_SLOW = 0.5;            // ...to this share of their usual speed (times their `shock`)
-const VSHOCK_PULL = 0.35;           // chance a second, times their `shock`, to be pulled in from next door
+const VSHOCK_SLOW = 0.7;            // ...to this share of their usual speed (times their `shock`)
+const VSHOCK_PULL = 0.2;            // chance a second, times their `shock`, to be pulled in from next door
+// A crawler that waits behind a shut vent door instead of leaving (Mangle, like in UCN) gives up and goes
+// back to the start after this long (a default).
+const VENT_GIVE_UP = 8;              // (15 at first: the test bot ran out of power on busy nights)
 
 // ---------- the ducts (left side) ----------
 // The audio lure plays for LURE_TIME seconds in the duct room you click. Every LURE_TICK seconds,
-// each duct crawler has a chance (its `lure` times LURE_PULL) to be tugged one room toward it.
+// each duct crawler has a chance (its `lure` times LURE_PULL) to be tugged one room toward it (a
+// crawler with a NEGATIVE `lure` is pushed away from it instead), except one already at an office vent.
 const LURE_TIME = 4;
 const LURE_COOL = 2;
 const LURE_TICK = 0.25;
 const LURE_PULL = 0.15;
-// The heater pushes every duct crawler (except Happy Frog) one room back every HEATER_STEP seconds.
+// While the heater is HELD, it pushes every duct crawler that feels it one room back every HEATER_STEP
+// seconds, except one that has already reached an office vent (like Frickbears).
 const HEATER_STEP = 2;     // (2.5 before the test bot)
-// A crawler at the end of the ducts climbs in and gets you after this long: short, but enough time
-// for a last-second heater to push it back out.
+// A crawler at an office vent climbs in and gets you after this long (neither the lure nor the heater
+// can reach it there, like Frickbears).
 const ductWindow = lv => byLevel(lv, 3, 2);
 
 // ---------- the controlled shock on the cameras ----------
@@ -91,11 +98,13 @@ const SHOCK_COOL = 1.5;
 const COIN_EVERY = 6.5;             // a coin turns up on a random camera about this often...
 const COIN_STAY = 20;               // ...and stays this long
 const COINS_ON_CAMS = 4;            // at most this many at once (3 before the test bot)
+// Every price went up 1.5 times (rounded up) on request (2026-12-23), when the GAMES tab started paying
+// a coin per point: they were 15, 5, 18 and 25 (and the guitar 10 to 30).
 const SHOP = {
-  death:    { cost: 15, stock: 3 },                 // takes one character out for the night
-  battery:  { cost: 5,  stock: 5, power: 10 },      // +10% power
-  beartrap: { cost: 18, stock: 1 },                 // an extra life
-  faster:   { cost: 25, stock: 2, boost: 0.5 },     // time runs 50% faster for the rest of the night
+  death:    { cost: 23, stock: 3 },                 // takes one character out for the night
+  battery:  { cost: 8,  stock: 5, power: 10 },      // +10% power
+  beartrap: { cost: 27, stock: 1 },                 // an extra life
+  faster:   { cost: 38, stock: 2, boost: 0.5 },     // time runs 50% faster for the rest of the night
 };
 
 // ---------- captions ----------

@@ -32,28 +32,45 @@ const otherSide = side => side === 'L' ? 'R' : 'L';
 const sideName = side => side === 'L' ? 'left' : 'right';
 
 // ---------- the vents (right) and the ducts (left) ----------
-// Both are grids of small rooms. Everyone starts in the top-left room and heads for the bottom-right
-// one, which opens into your office: the vent door covers the end of the vent, and the end of the
-// ducts has no door at all (the audio lure and the heater are your only help there).
+// Both are grids of small rooms, 3 rows of 5 (rebuilt on request, 2026-12-23: "make the right vent UCN's
+// vents and the left vent Frickbears vents"). Crawlers start at the top and head for an END room, which
+// opens into your office.
+// - The right vent (like Ultimate Custom Night's): they start in a top corner (v1 or v5) and head for the
+//   one end in the bottom middle (v13), covered by the vent door. The three rooms around the end (left
+//   v12, top v8, right v14) are where you can put a VENT SNARE (one at a time): it catches Mangle and
+//   sends him back, but Springtrap and Molten Freddy go straight through it (only the vent door stops
+//   them). The controlled shock works anywhere in the vent.
+// - The left ducts (like Five Nights at Frickbear's 3): they start in the top middle (d3) and head for one
+//   of the two office vents in the bottom corners (d11, d15). There's no door: the audio lure and the
+//   (held) heater are your only help, and neither works on a crawler that has already reached an office
+//   vent. Crawlers only show on the duct map now and then (their icon flashes).
 // makeMap builds one: each room knows its row and column, its neighbors (the rooms beside, above and
-// below it) and `dist`, how many moves it still is from the end.
-function makeMap(prefix, rows, cols) {
+// below it) and `dist`, how many moves it still is from the nearest end.
+function makeMap(prefix, rows, cols, ends) {
   const map = {};
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    map[prefix + (r * cols + c + 1)] = { r, c, dist: (rows - 1 - r) + (cols - 1 - c) };
-  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) map[prefix + (r * cols + c + 1)] = { r, c };
   for (const id in map) {
     const { r, c } = map[id];
     map[id].next = Object.keys(map).filter(o => Math.abs(map[o].r - r) + Math.abs(map[o].c - c) === 1);
+    map[id].dist = Math.min(...ends.map(e => Math.abs(map[e].r - r) + Math.abs(map[e].c - c)));
   }
   return map;
 }
-const VENTS = makeMap('v', 3, 4);    // v1 ... v12
-const DUCTS = makeMap('d', 3, 3);    // d1 ... d9
+const VENTS = makeMap('v', 3, 5, ['v13']);           // v1 ... v15
+const DUCTS = makeMap('d', 3, 5, ['d11', 'd15']);    // d1 ... d15
 const MAPS = {
-  vent: { rooms: VENTS, start: 'v1', end: 'v12', name: 'VENT' },
-  duct: { rooms: DUCTS, start: 'd1', end: 'd9', name: 'DUCT' },
+  vent: { rooms: VENTS, start: 'v1', starts: ['v1', 'v5'], ends: ['v13'], snares: ['v12', 'v8', 'v14'], name: 'VENT' },
+  duct: { rooms: DUCTS, start: 'd3', starts: ['d3'], ends: ['d11', 'd15'], name: 'DUCT' },
 };
+// Is this room an end (an opening into your office)? And a random start room for a new trip.
+const isEnd = (sys, room) => MAPS[sys].ends.includes(room);
+const startRoom = sys => pick(MAPS[sys].starts);
+// One step from `room` AWAY from `target` (a crawler that a lure pushes away instead of pulling).
+function stepAway(sys, room, target) {
+  const m = MAPS[sys].rooms;
+  const options = m[room].next.filter(o => roomsApart(sys, o, target) > roomsApart(sys, room, target) && !isEnd(sys, o));
+  return options.length ? pick(options) : room;
+}
 // One room closer to the end (or back toward the start, when `back` is true). When two rooms are
 // equally good, it picks one at random.
 function stepRoom(sys, room, back = false) {

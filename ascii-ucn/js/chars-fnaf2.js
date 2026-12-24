@@ -17,13 +17,13 @@
 // Their face, peeking out of the duct opening in the office (DUCT_SPOT, "[###]") once they reach the end.
 // A Mimic copy shows the Mimic's face there instead.
 function ductFace(me, g, face) {
-  if (me.room === MAPS.duct.end) write(g, DUCT_SPOT[0], DUCT_SPOT[1] + 1, me.mimic ? 'o_O' : face, charCls(me));
+  if (isEnd('duct', me.room)) write(g, DUCT_SPOT[0], DUCT_SPOT[1] + 1, me.mimic ? 'o_O' : face, charCls(me));
 }
 // The Stats rows every duct crawler shares (for the info box's Stats view): how it moves and what the
 // lure and the heater do to it. `c` is its defChar.
 const ductStats = (c, lv) => [
   ['Moves through the ducts', `a ${pct(lv / 20)} chance every ${secs(c.every)}`],
-  ['Audio lure fools it', c.lure >= 1 ? 'always' : `${pct(c.lure)} of the time`],
+  c.lure < 0 ? ['Audio lure pushes it away', `${pct(-c.lure)} of the time`] : ['Audio lure fools it', c.lure >= 1 ? 'always' : `${pct(c.lure)} of the time`],
   ['Heater pushes it back', c.heat ? 'yes' : 'no'],
 ];
 // Toy Bonnie and Toy Chica: they climb in a moment after reaching the end.
@@ -35,7 +35,7 @@ const babyStats = (c, lv) => [...ductStats(c, lv), ['Time to put the mask on', s
 // Mimic copy leaves then (there's no coin for it: the ducts have no door to bang on).
 function toyDuct(me, dt) {
   crawl(me, dt);
-  if (me.room === MAPS.duct.end) me.atEnd = true;
+  if (isEnd('duct', me.room)) me.atEnd = true;
   else if (me.atEnd) { me.atEnd = false; endCycle(me); }
   ductEnd(me, dt);
 }
@@ -45,7 +45,7 @@ function toyDuct(me, dt) {
 const BABY_BREAK = 15;   // seconds the flashlight (BB) or the doors (JJ) stay broken
 function babyDuct(me, dt, cue, breakIt) {
   crawl(me, dt);
-  if (me.room !== MAPS.duct.end) { me.cued = false; return; }
+  if (!isEnd('duct', me.room)) { me.cued = false; return; }
   if (!me.cued) { me.cued = true; me.endT = 0; cue(me); }   // just got here (the lure or a move)
   if (G.mask) {
     // Fooled by the mask: back to the start of the ducts.
@@ -285,14 +285,16 @@ defChar({
   id: 'man', name: 'Mangle', game: 'FNAF 2', color: '#f4eef6',
   icon: ['_/\\_ ', '(o-0)~', ' \\/\\/'], iconAccent: [' pp', '    y'],
   where: 'Right vent',
-  desc: 'Crawls fast through the right vent (M on the vent map); you hear her radio static when she\'s close. Shut the vent door before she gets in, or zap her with the controlled shock: its wind-up slows her and pulls her in more than anyone.',
+  desc: 'Crawls fast through the right vent (M on the vent map); you hear her radio static when she\'s close. Like in Ultimate Custom Night, a VENT SNARE in a room she steps into catches her and sends her back. A shut vent door doesn\'t send her away: she waits behind it (the door keeps costing power) and gives up after 8 seconds. The controlled shock\'s wind-up slows her and pulls her in more than anyone.',
   line: 'kkzzt... found... you... kkzzt',
   stats: lv => [
     ['Moves through the vent', `a ${pct(lv / 20)} chance every ${secs(CHAR.man.every)}`],
+    ['Vent snare', 'catches her'],
+    ['Waits behind the shut vent door', secs(VENT_GIVE_UP)],
     ['Controlled shock slows and pulls her', `${CHAR.man.shock} times as much as usual`],
     ['Time to shut the vent door', secs(reactWindow(lv))],
   ],
-  sys: 'vent', every: 3, letter: 'M', lure: 0, heat: false, shock: 1.6,
+  sys: 'vent', every: 3, letter: 'M', lure: 0, heat: false, shock: 1.6, snare: true, waits: true,
   scare: accent(art(String.raw`
           _/\_
     .o   /    \   0.
@@ -321,7 +323,7 @@ defChar({
   },
   office(me, g) {
     // Her face in the open vent (VENT_SPOT, "[   ]") once she's at the end.
-    if (me.room === MAPS.vent.end && !G.ventDoor) write(g, VENT_SPOT[0], VENT_SPOT[1] + 1, me.mimic ? 'o_O' : 'o-0', charCls(me));
+    if (isEnd('vent', me.room) && !G.ventDoor) write(g, VENT_SPOT[0], VENT_SPOT[1] + 1, me.mimic ? 'o_O' : 'o-0', charCls(me));
   },
 });
 
@@ -381,13 +383,13 @@ defChar({
   id: 'jj', name: 'JJ', game: 'FNAF 2', color: '#f7b8c8',
   icon: [' -+- ', '(^u^)', ' /#\\ '], iconAccent: [' vvv', ' m m', '  p'],
   where: 'Left ducts',
-  desc: 'Crawls through the left ducts (j on the duct map); the lure and the heater both work on her. When she reaches the end you hear her giggle: put the mask on quickly and she crawls back. Too slow, and she jumpscares you and breaks your doors for 15 seconds (both fly open). She never kills.',
+  desc: 'Crawls through the left ducts (j on the duct map); the heater pushes her back, but she\'s contrary (like some Frickbears crawlers): the audio lure pushes her AWAY from it, so play it on the far side of her. When she reaches the end you hear her giggle: put the mask on quickly and she crawls back. Too slow, and she jumpscares you and breaks your doors for 15 seconds (both fly open). She never kills.',
   line: 'Hee hee! Doors are no fun anyway.',
   stats: lv => [
     ...babyStats(CHAR.jj, lv),
     ['If you\'re too slow', `your doors break for ${BABY_BREAK} s`],
   ],
-  sys: 'duct', every: 5, letter: 'j', lure: 0.6, heat: true, shock: 0,
+  sys: 'duct', every: 5, letter: 'j', lure: -0.6, heat: true, shock: 0,
   scare: accent(art(String.raw`
           --+--
          _.---._
@@ -612,6 +614,131 @@ defChar({
     if (me.left <= 0) lose(me);
   },
   office(me, g) { if (me.present) sprite(g, ...WBN_SPOT, look(me, me.def.art.office), charCls(me)); },
+});
+
+// ---------- Withered Freddy ----------
+// Added on request (2026-12-23): "can be seen walking through the left and right side going between
+// doors, close the door on the side he goes to when he tries to get in, there is no audio cue".
+// He paces between the West hall (CAM 4) and the East hall (CAM 5), crossing the Dining area (CAM 2).
+// From a hall, a move can take him into that side's doorway instead: shut that door in time and keep it
+// shut until the BONK, like the FNAF 1 walkers. He makes NO sound at all (no footsteps, no arrival), so
+// the only way to know is to watch: the halls on the cameras, or the doorways from the office. To make up
+// for the silence he gives you WFR_EXTRA more seconds in the doorway.
+const WFR_PATH = ['whall', 'dining', 'ehall'];
+const WFR_EVERY = 6;          // seconds between move chances
+const WFR_DOOR = 0.5;         // the chance a move from a hall goes to that side's door (else he crosses)
+const WFR_EXTRA = 1;          // extra seconds in the doorway, because there's no sound
+const WFR_SLOTS = { whall: [4, 14], dining: [6, 32], ehall: [4, 13] };
+const wfrWindow = lv => reactWindow(lv) + WFR_EXTRA;
+defChar({
+  id: 'wfr', name: 'Withered Freddy', game: 'FNAF 2', color: '#9b6a3a',
+  icon: [' [_] ', '(o-O)', ' >#< '], iconAccent: [' xxx', ' b r', ' xxx'],
+  where: 'Either door',
+  desc: 'Paces back and forth between the West hall (CAM 4) and the East hall (CAM 5), through the Dining area. Sometimes he steps into the doorway on his side instead: shut that door and keep it shut until the BONK. He makes no sound at all, so keep an eye on the halls and the doorways.',
+  line: 'Not a sound. Not a single sound.',
+  stats: lv => [
+    ['Moves', `a ${pct(lv / 20)} chance every ${secs(WFR_EVERY)}`],
+    ['A move from a hall goes to the door', pct(WFR_DOOR) + ' of the time'],
+    ['Time to shut the door', secs(wfrWindow(lv))],
+    ['Sound', 'none'],
+  ],
+  art: {
+    cam: accent(art(String.raw`
+ [_]
+(o-O)
+ >#<`), String.raw`
+ xxx
+ b r
+ xxx`),
+    // 9 wide, so it fits inside the doorway's frame: torn ears, one eye hanging, wires in the jaw.
+    door: accent(art(String.raw`
+  [___]
+ _|___|_
+/ _     \
+| O   . |
+|  /^\  |
+| |#v#| |
+ \_____/
+   >#<`), String.raw`
+  xxxxx
+ xxxxxxx
+
+  b   r
+
+
+
+   xxx`),
+  },
+  scare: accent(art(String.raw`
+        _______
+       |    _  |
+     __|_______|__
+  .-.             .-.
+ ( # )  _______  (   )
+  '-'  / _     \  '-'
+      |  O   .  |
+      |   /^\   |
+      |  .___.  |
+      |  |#v#|  |
+       \ '---' /
+        \_#___/
+          >#<`), String.raw`
+        xxxxxxx
+       xxxxxxxxx
+     xxxxxxxxxxxxx
+
+
+
+         b   r
+
+
+
+
+
+          xxx`),
+  init(me) {
+    me.pos = pick([0, 2]);     // where on WFR_PATH he is (0 = West hall, 2 = East hall)
+    me.side = null;            // 'L' or 'R' while he's in a doorway
+    me.moveT = 0;
+    me.doorT = 0;
+    me.bonkT = 0;
+  },
+  update(me, dt) {
+    if (!me.side) {
+      me.moveT += dt * G.pace;
+      if (me.moveT < WFR_EVERY) return;
+      me.moveT = 0;
+      if (!chance(me)) return;
+      if (me.pos !== 1 && Math.random() < WFR_DOOR) {
+        me.side = me.pos === 0 ? 'L' : 'R';
+        me.doorT = 0;
+        me.bonkT = 0;
+      } else me.pos = me.pos === 1 ? pick([0, 2]) : 1;
+      dirty = true;
+      return;
+    }
+    // In the doorway: the same rules as the FNAF 1 walkers (shut it, keep it shut until the BONK).
+    if (doorShut(me.side)) {
+      me.bonkT += dt;
+      if (me.bonkT >= BONK_DELAY) {
+        sfx.bonk(me.side);
+        fended(me);
+        me.pos = me.side === 'L' ? 0 : 2;   // back into his hall
+        me.side = null;
+        dirty = true;
+      }
+      return;
+    }
+    if (me.bonkT > 0) { lose(me); return; }
+    me.doorT += dt;
+    if (me.doorT > wfrWindow(me.lv)) lose(me);
+  },
+  cam(me, room, g) {
+    if (!me.side && WFR_PATH[me.pos] === room) sprite(g, ...WFR_SLOTS[room], look(me, me.def.art.cam, 'cam'), charCls(me));
+  },
+  door(me, side, g) {
+    if (me.side === side && !doorShut(side)) sprite(g, 3, 1, look(me, me.def.art.door), charCls(me));
+  },
 });
 
 // ---------- Shadow Freddy ----------

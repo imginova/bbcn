@@ -110,6 +110,7 @@
             <button type="button" data-tab="cams">Cams <kbd>C</kbd></button>
             <button type="button" data-tab="vents">Vents <kbd>V</kbd></button>
             <button type="button" data-tab="shop">Shop <kbd>B</kbd></button>
+            <button type="button" data-tab="games">Games <kbd>G</kbd></button>
           </div>
           <div class="pane" id="camPane">
             <div class="feed">
@@ -139,17 +140,33 @@
             <div class="feed" id="ventBox">
               <div class="feed-head"><span>RIGHT VENT</span><span id="ventState"></span></div>
               <pre class="art" id="ventMap"></pre>
-              <div class="cam-btns"><button type="button" id="btnVentDoor">Vent door</button></div>
+              <div class="cam-btns" id="ventTools">
+                <button type="button" data-tool="snare">Snare</button>
+                <button type="button" data-tool="shock">Shock</button>
+                <button type="button" id="btnVentDoor">Vent door</button>
+              </div>
             </div>
             <div class="feed" id="ductBox">
               <div class="feed-head"><span>LEFT DUCTS</span><span id="lureState"></span></div>
               <pre class="art" id="ductMap"></pre>
+              <div class="cam-btns"><button type="button" id="btnDuctHeater" class="hold">Heater (hold Q)</button></div>
             </div>
           </div>
           <!-- SHOP: buy things with Fazcoins. Filled in by renderShop (render.js). -->
           <div class="pane shop" id="shopPane" hidden>
             <pre class="art" id="shopkeeper"></pre>
             <div class="shop-items" id="shopItems"></div>
+          </div>
+          <!-- GAMES: four little games; every point earns a Fazcoin (minigames.js). Filled in by
+               renderGamesTab (render.js): the list of games, the game's picture and its buttons. -->
+          <div class="pane" id="gamePane" hidden>
+            <div class="feed">
+              <div class="cam-btns mg-list" id="mgList"></div>
+              <div class="feed-head"><span id="mgName">FAZ-GAMES</span><span id="mgScore" class="coin"></span></div>
+              <pre class="art" id="mgArt"></pre>
+              <div class="cam-btns" id="mgBtns"></div>
+              <p class="keys" id="mgHelp"></p>
+            </div>
           </div>
         </div>
         <!-- The flashlight's circle of light; render.js moves it to the pointer. -->
@@ -183,9 +200,9 @@
         <button id="btnFlash" type="button" class="hold"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stFlash">HOLD</span></button>
         <button id="btnMask" type="button"><span>Mask<kbd>W</kbd></span><span class="state" id="stMask">OFF</span></button>
         <button id="btnFan" type="button"><span>Fan<kbd>E</kbd></span><span class="state" id="stFan">OFF</span></button>
-        <button id="btnHeater" type="button" hidden><span>Heater<kbd>Q</kbd></span><span class="state" id="stHeater">OFF</span></button>
+        <button id="btnHeater" type="button" class="hold" hidden><span>Heater<kbd>Q</kbd></span><span class="state" id="stHeater">HOLD</span></button>
       </div>
-      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points · 1–9, 0, - and = pick a camera · C / V / B: cams, vents, shop · W: mask in the office, wind on the cameras · X shock · P pauses · M sound</p>
+      <p class="keys hint">Hold F or the right mouse button to shine the flashlight where the mouse points · 1–9, 0, - and = pick a camera · C / V / B / G: cams, vents, shop, games · W: mask in the office, wind on the cameras · X shock · P pauses · M sound</p>
 
       <div class="overlay" id="pause" hidden>
         <h2>PAUSED</h2>
@@ -239,10 +256,11 @@
       <li><b>Heat:</b> your office slowly heats up all night (the HEAT meter). Turn on the fan to cool it down. At 100% you pass out. The heater warms it up fast.</li>
       <li><b>The flashlight</b> lights up the area around your mouse pointer, in the office and on the cameras: point at something, then hold F or the right mouse button. It doesn't work with the mask on.</li>
       <li><b>The mask</b> can't be worn with the monitor up, and the monitor can't go up while it's on.</li>
-      <li><b>The right vent</b> (VENTS tab): the vent door (R) closes its end; anyone who hits it goes back to the start. Or click a vent room to place the controlled shock: it winds up for a moment, slowing down and pulling in anyone close, then zaps everyone in that room back to the start.</li>
-      <li><b>The left ducts</b> (VENTS tab): there's no door. Click a duct room to play the audio lure there and pull crawlers toward it, or turn on the heater to push them back (it uses power and heats the office).</li>
+      <li><b>The right vent</b> (VENTS tab, like Ultimate Custom Night's): crawlers start in a top corner and head for the END in the bottom middle. The vent door (R) closes it; most crawlers who hit it go back to the start, but Mangle waits behind it for a while. Pick <b>Snare</b> and click one of the three rooms marked * to set the vent snare there (one at a time): it catches Mangle, but not Springtrap or Molten Freddy. Or pick <b>Shock</b> and click any vent room: the controlled shock winds up, slowing down and pulling in anyone close, then zaps everyone in that room back to the start.</li>
+      <li><b>The left ducts</b> (VENTS tab, like Five Nights at Frickbear's 3): crawlers start at the top and head for one of the two office vents (END) in the bottom corners. There's no door, and you only glimpse them now and then (their letters flash up when they move). Click a duct room to play the audio lure there (most crawlers follow it; JJ goes the other way), or HOLD the heater (Q) to push them back (it uses power and heats the office). Neither works on someone already at an office vent.</li>
       <li><b>The controlled shock</b> on the cameras (X) zaps the camera you're watching.</li>
-      <li><b class="coin">Fazcoins:</b> coins <span class="coin">($)</span> turn up on the cameras (click them), and you get one each time you clearly fend someone off. Spend them in the SHOP: a death coin (15, takes anyone out for the night, 3 a night), a battery pack (+10% power), a beartrap (an extra life) and Time faster (the night goes 50% quicker).</li>
+      <li><b class="coin">Fazcoins:</b> coins <span class="coin">($)</span> turn up on the cameras (click them), and you get one each time you clearly fend someone off. Spend them in the SHOP (Funtime Chica raises the prices while she runs it): a death coin (23, takes anyone out for the night, 3 a night), a battery pack (+10% power), a beartrap (an extra life) and Time faster (the night goes 50% quicker).</li>
+      <li><b>Games</b> (GAMES tab, G): four little games (Lock Pick, Flappy, Motorist and Knife throw). Every point you score earns a <span class="coin">Fazcoin</span>. But the monitor stays up while you play, so it uses power, and you can't watch the office or the cameras.</li>
       <li><b>Captions:</b> anything someone says shows at the bottom of the view (the Captions button at the top turns them off).</li>
       <li><b>Crowded nights:</b> the more characters are on, the less often each one acts, so even everyone at 20 can be survived.</li>
       <li><b>The Mimic</b> can copy almost anyone who's on tonight, for one attack, at its own level. It acts exactly like them, but it looks like the Mimic.</li>
@@ -255,11 +273,12 @@
         <tr><td>Vent door</td><td>R</td></tr>
         <tr><td>Monitor up / down</td><td>Space or S</td></tr>
         <tr><td>Pick a camera</td><td>1 to 9, 0, - and = (CAMs 1 to 12), or click the map</td></tr>
-        <tr><td>Monitor tabs</td><td>C cams, V vents, B shop</td></tr>
+        <tr><td>Monitor tabs</td><td>C cams, V vents, B shop, G games</td></tr>
+        <tr><td>Play a game (GAMES tab)</td><td>Enter, up arrow or click: the action · left / right arrows: steer in Motorist · Backspace: stop</td></tr>
         <tr><td>Flashlight</td><td>Hold F or the right mouse button and point with the mouse</td></tr>
         <tr><td>Mask</td><td>W in the office</td></tr>
         <tr><td>Wind a music box</td><td>W on its camera</td></tr>
-        <tr><td>Fan / heater</td><td>E / Q</td></tr>
+        <tr><td>Fan / heater</td><td>E / hold Q</td></tr>
         <tr><td>Controlled shock (cameras)</td><td>X</td></tr>
         <tr><td>Mute the phone</td><td>N (monitor up)</td></tr>
         <tr><td>Reboot the sound system</td><td>T</td></tr>
@@ -288,6 +307,7 @@
 <script src="js/chars-ps.js"></script>
 <script src="js/chars-later.js"></script>
 <script src="js/challenges.js"></script>    <!-- the challenges -->
+<script src="js/minigames.js"></script>     <!-- the GAMES tab: four little games that earn Fazcoins -->
 <script src="js/render.js"></script>        <!-- draws the night onto the screen -->
 <script src="js/screens.js"></script>       <!-- switching screens, custom night, how to play -->
 <script src="js/input.js"></script>         <!-- mouse and keyboard controls -->

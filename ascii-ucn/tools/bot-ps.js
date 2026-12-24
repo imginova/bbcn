@@ -16,9 +16,9 @@
 
 // Happy Frog: bot.js lures duct crawlers back when they're one room from the end, but for her that's
 // too late (the lure only tugs now and then, and the heater does nothing to her). A careful player
-// lures her back to the start as soon as her clanks get loud, two rooms out. The lure is free.
+// lures her back to the start as soon as her clanks get loud, up to three rooms out. The lure is free.
 BOT_JOBS.frg = (me, B) => {
-  if (!me.room || DUCTS[me.room].dist > 2 || G.lure || G.lureCool > 0 || !B.can('sound')) return null;
+  if (!me.room || DUCTS[me.room].dist > 3 || DUCTS[me.room].dist === 0 || G.lure || G.lureCool > 0 || !B.can('sound')) return null;
   return { key: `frg${me.uid}-lure-${me.room}`, urgency: 2 + DUCTS[me.room].dist * 2,
     steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); playLure(MAPS.duct.start); })] };
 };
@@ -37,11 +37,11 @@ BOT_JOBS.rfr = (me, B) => {
   // It's one key press (Q), and his RFR_WARM seconds of warming then run while you do other things, so
   // a careful player presses it straight away: a low urgency (at most 1).
   // If 8-bit Baby sits on the heater, move her off first (B.free; B.can says the heater would work then).
-  if (me.here && !G.heater && B.can('heater')) return { key: `rfr${me.uid}-heat`, urgency: Math.min(1, me.t - RFR_WARM), steps: () => [B.act(() => { B.free('heater'); if (!G.heater) toggleHeater(); })] };
+  if (me.here && !G.heater && B.can('heater')) return { key: `rfr${me.uid}-heat`, urgency: Math.min(1, me.t - RFR_WARM), steps: () => [B.act(() => { B.free('heater'); heaterKey = true; })] };
   const anyHere = live().some(o => o.id === 'rfr' && o.here);
-  const ductClose = live().some(o => o.def.sys === 'duct' && o.def.heat && o.room && DUCTS[o.room].dist <= 1);
+  const ductClose = live().some(o => o.def.sys === 'duct' && o.def.heat && o.room && DUCTS[o.room].dist >= 1 && DUCTS[o.room].dist <= 2);
   if (!anyHere && G.heater && !ductClose && me === live().find(o => o.id === 'rfr')) {
-    return { key: 'rfr-heater-off', urgency: 20, steps: () => [B.act(() => { if (G.heater) toggleHeater(); })] };
+    return { key: 'rfr-heater-off', urgency: 20, steps: () => [B.act(() => { heaterKey = false; })] };
   }
   return null;
 };
@@ -117,7 +117,7 @@ BOT_JOBS.cad = (me, B) => me.order ? {
 
 // Molten Freddy: bot.js shuts the vent door when vent crawlers clank close. His laugh at the end of the
 // vent is a second, louder cue: shut the vent door right away.
-BOT_JOBS.mol = (me, B) => me.room === MAPS.vent.end && !G.ventDoor ? {
+BOT_JOBS.mol = (me, B) => isEnd('vent', me.room) && !G.ventDoor ? {
   key: `mol${me.uid}-laugh`, shut: 'V', urgency: reactWindow(me.lv) - me.endT,
   steps: () => [B.ventDoor(true)],
 } : null;

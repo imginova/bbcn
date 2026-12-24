@@ -458,3 +458,8 @@ pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
 .info table.stats td:first-child { color: var(--dim); white-space: nowrap; }
 .info table.stats td:last-child { color: var(--fg); }
 #pause .info-mode { margin-bottom: 0; }
+/* The GAMES tab: the list of games (the one being played lit up) and the game picture, which you can click. */
+.mg-list button[aria-current="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.mg-list button[aria-current="true"] .dim { color: var(--bg); }
+#mgArt { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#gamePane .feed-head .coin { letter-spacing: .06em; }

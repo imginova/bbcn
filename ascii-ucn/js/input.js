@@ -36,7 +36,6 @@ onClick('btnVentDoor', toggleVentDoor);
 onClick('btnCam', toggleCam);
 onClick('btnMask', toggleMask);
 onClick('btnFan', toggleFan);
-onClick('btnHeater', toggleHeater);
 onClick('btnResume', () => setPaused(false));
 onClick('btnQuit', () => { showPause(false); goSetup(); });
 onClick('btnAgainWin', startNight);
@@ -113,6 +112,28 @@ btnFlash.addEventListener('pointerdown', e => {
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btnFlash.addEventListener(ev, () => { flashButton = false; });
 btnFlash.addEventListener('contextmenu', e => e.preventDefault());
+// The heater is HELD too (like Five Nights at Frickbear's 3): the Heater button in the office and the
+// one under the duct map both work while held down.
+for (const id of ['btnHeater', 'btnDuctHeater']) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => {
+    sfx.init();
+    if (heaterDenied()) return;
+    heaterButton = true;
+    b.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { heaterButton = false; });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+// The vent map's two tools: a click on a room places a snare there, or a controlled shock.
+$('ventTools').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tool]');
+  if (!b) return;
+  sfx.init();
+  setVentTool(b.dataset.tool);
+  if (e.detail) b.blur();
+});
 
 // ---------- clicking things in the pictures ----------
 // The office, doorways and camera picture are redrawn many times a second, and a "click" only counts if
@@ -137,7 +158,9 @@ function picturePress(e) {
   else if (el.classList.contains('tap')) startPour([...el.classList].find(n => n.startsWith('tap-')).slice(4));
   else if (el.classList.contains('vroom')) {
     const [, sys, room] = [...el.classList].find(n => n.startsWith('vr-')).split('-');   // "vr-vent-v5"
-    if (sys === 'vent') placeVentShock(room); else playLure(room);
+    if (sys === 'duct') playLure(room);
+    else if (G && G.ventTool === 'snare') placeSnare(room);
+    else placeVentShock(room);
   }
   e.preventDefault();
 }
@@ -185,6 +208,30 @@ function shopPress(e) {
 }
 $('shopItems').addEventListener('mousedown', e => { if (e.button === 0) shopPress(e); });
 $('shopItems').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') shopPress(e); });
+
+// The GAMES tab (minigames.js). Like the shop, these react the moment the button goes down, and
+// preventDefault() stops the button taking keyboard focus (a focused button would swallow Enter, which
+// is the games' action key).
+//   the list:     data-mg="flappy" starts that game
+//   the buttons:  data-mgact="stop", "left" or "right"
+//   the picture:  a press is the game's action (in Motorist, the left or right half steers)
+function gamesPress(e) {
+  if (!G || G.over || G.paused) return;
+  sfx.init();
+  const b = e.target.closest('button');
+  if (b && b.dataset.mg) startMinigame(b.dataset.mg);
+  else if (b && b.dataset.mgact === 'stop') stopMinigame(false);
+  else if (b && b.dataset.mgact) minigameAct(b.dataset.mgact);
+  else if (e.currentTarget.id === 'mgArt') {
+    const r = e.currentTarget.getBoundingClientRect();
+    minigameClick((e.clientX - r.left) / r.width);
+  } else return;
+  e.preventDefault();
+}
+for (const id of ['mgList', 'mgBtns', 'mgArt']) {
+  $(id).addEventListener('mousedown', e => { if (e.button === 0) gamesPress(e); });
+  $(id).addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') gamesPress(e); });
+}
 
 // ---------- custom night grid ----------
 // The − and + buttons change a level, SP switches the SP version, and clicking anywhere else on a card
@@ -294,6 +341,12 @@ document.addEventListener('keydown', e => {
     if (k === 'p' || k === 'Escape') { setPaused(!G.paused); return; }
     if (G.paused) return;
     if (k === 'f') { flashKey = true; return; }          // held: released in keyup below
+    if (k === 'q') { if (!e.repeat && !heaterDenied()) heaterKey = true; return; }   // held, like F
+    // On the GAMES tab, the keys its games use (Enter, the arrows, Backspace: MINIGAME_KEYS in minigames.js)
+    // belong to the game, so they do nothing else (preventDefault also stops the arrows scrolling the page).
+    // A key held down repeats; those repeats are ignored, so one press is one flap. Every other key (the
+    // doors, Space...) still works as usual.
+    if (onGamesTab() && MINIGAME_KEYS[k]) { e.preventDefault(); if (!e.repeat) minigameKey(k); return; }
     if (e.repeat) { if (k === ' ') e.preventDefault(); return; }
     // Characters get the first look at a key (Lolbit wants L and O, Phone Guy N...).
     for (const me of live()) if (me.def.key && me.def.key(me, k)) return;
@@ -305,12 +358,12 @@ document.addEventListener('keydown', e => {
     // it off. That works because the mask can't be worn with the monitor up.
     else if (k === 'w') { if (G.cam) windHere(); else toggleMask(); }
     else if (k === 'e') toggleFan();
-    else if (k === 'q') toggleHeater();
     else if (k === 'x') camShock();
     else if (k === 't') rebootSound();
     else if (k === 'c') setTab('cams');
     else if (k === 'v') setTab('vents');
     else if (k === 'b') setTab('shop');
+    else if (k === 'g') setTab('games');
     else if (CAM_ORDER.some(room => ROOMS[room].key === k)) { e.preventDefault(); setCam(CAM_ORDER.find(room => ROOMS[room].key === k)); }
     else if (k === 'h') openHowto();
 
@@ -319,9 +372,13 @@ document.addEventListener('keydown', e => {
     else if (k === 'c' || k === 'Escape') goSetup();
   }
 });
-document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'f') flashKey = false; });
+document.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'f') flashKey = false;
+  if (k === 'q') heaterKey = false;
+});
 // If the window loses focus while a key is held, we would never see it being released, so let go.
-window.addEventListener('blur', () => { flashKey = flashMouse = flashButton = false; stopPour(); });
+window.addEventListener('blur', () => { flashKey = flashMouse = flashButton = heaterKey = heaterButton = false; stopPour(); });
 
 // Switching to another tab pauses the game and puts the sound engine to sleep.
 document.addEventListener('visibilitychange', () => {

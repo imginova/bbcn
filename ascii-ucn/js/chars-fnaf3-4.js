@@ -88,7 +88,7 @@ defChar({
   },
   // At the end of the vent with the vent door open: his pinprick eyes in the vent opening.
   office(me, g) {
-    if (me.room === MAPS.vent.end && !G.ventDoor) write(g, VENT_SPOT[0], VENT_SPOT[1] + 1, 'o o', charCls(me) + ' blink');
+    if (isEnd('vent', me.room) && !G.ventDoor) write(g, VENT_SPOT[0], VENT_SPOT[1] + 1, 'o o', charCls(me) + ' blink');
   },
 });
 
@@ -315,6 +315,197 @@ function pchDone(me) {
   me.state = 'wait';
   me.cups = [];
   me.t = rand(...pchWait(me.lv));
+  dirty = true;
+}
+
+// ---------- Phantom Foxy ----------
+// Added on request (2026-12-23): "can appear when flipping down the camera, shine him or you will be
+// jumpscared and door system will be disabled". Each time you lower the monitor there's a chance he's
+// crouching in front of your desk (a crackle of static). Shine the flashlight on him for PFX_SHINE
+// seconds before pfxWindow runs out and he fades (a coin). Too slow: he jumpscares you (you live) and
+// the doors break for PFX_BREAK seconds (both fly open). He hides during Shadow Bonnie's blackout.
+const PFX_WAKE = 0.4;       // each time you lower the monitor: level / 20 times this that he's there
+const PFX_SHINE = 0.5;      // seconds of light to make him fade
+const PFX_BREAK = 10;       // seconds the doors stay broken after his jumpscare
+const pfxWindow = lv => reactWindow(lv) + 0.5;
+const pfxRest = lv => [byLevel(lv, 25, 10), byLevel(lv, 40, 18)];   // he can't come back sooner than this
+const PFX_SPOT = [11, 20];  // crouched in front of the desk, on the right
+const PFX_AIM = [12, 23];   // the middle of him, for the flashlight
+defChar({
+  id: 'pfx', name: 'Phantom Foxy', game: 'FNAF 3', color: '#b86a4a',
+  icon: [' /\\_/\\', '( o .)>', ' /|_|\\'], iconAccent: ['', '  w'],
+  where: 'Your office',
+  desc: 'Sometimes when you lower the monitor he\'s crouching in front of your desk, with a crackle of static. Shine the flashlight on him quickly until he fades. Too slow, and he jumpscares you: you live, but your doors break for 10 seconds (both fly open).',
+  line: 'Yarr... the fire took my ship, not my speed.',
+  stats: lv => [
+    ['There when you lower the monitor', `a ${pct(lv / 20 * PFX_WAKE)} chance each time`],
+    ['Time to shine him', secs(pfxWindow(lv))],
+    ['Light to make him fade', secs(PFX_SHINE)],
+    ['Doors broken after his jumpscare', secs(PFX_BREAK)],
+  ],
+  art: {
+    // Burnt and crouching: torn ears, one eye out, his hook.
+    office: accent(art(String.raw`
+ /\_/\
+( o .)>
+ /|_|\ `), String.raw`
+
+  w`),
+  },
+  scare: accent(art(String.raw`
+      /\         /\
+     /  \_______/  \
+    |   .       .   |
+    |  (o)     ( )  |
+    |       ^       |
+     \  /\/\/\/\/  /
+      \ \/\/\/\/\ /    _
+       '---------'   _| |
+          |   |     (_  )
+          |###|       ||`), String.raw`
+
+
+
+       w`),
+  init(me) {
+    me.here = false;
+    me.restT = waitFor(me, 8, 16);   // he can't turn up until this runs out
+    me.left = 0;
+    me.shineT = 0;
+  },
+  camDown(me) {
+    if (G.dark || me.here || me.restT > 0 || !chance(me, me.mimic ? 4 : PFX_WAKE)) return;
+    me.here = true;
+    me.left = pfxWindow(me.lv);
+    me.shineT = 0;
+    sfx.noise(0.5, { vol: 0.18, freq: 2500, type: 'highpass' });
+    sfx.tone(140, 0.5, { type: 'sawtooth', vol: 0.08, slide: -40 });
+    dirty = true;
+  },
+  update(me, dt) {
+    if (!me.here) { me.restT -= dt * G.pace; return; }
+    if (G.dark) return;   // hiding in the blackout: the clock waits too
+    if (lit('office', ...PFX_AIM)) {
+      me.shineT += dt;
+      if (me.shineT >= PFX_SHINE) {
+        me.here = false;
+        me.restT = rand(...pfxRest(me.lv));
+        sfx.tone(320, 0.5, { type: 'sine', vol: 0.12, slide: -220 });
+        fended(me);
+        dirty = true;
+      }
+      return;
+    }
+    me.shineT = 0;
+    me.left -= dt;   // timing YOU, so plain dt
+    if (me.left > 0) return;
+    me.here = false;
+    me.restT = rand(...pfxRest(me.lv));
+    miniScare(me);
+    breakSys('doors', PFX_BREAK);
+    note('THE DOORS ARE BROKEN');
+    endCycle(me);
+  },
+  office(me, g) {
+    if (!me.here || G.dark) return;
+    formingSprite(g, ...PFX_SPOT, look(me, me.def.art.office), charCls(me), 1 - me.shineT / PFX_SHINE * 0.6);
+  },
+});
+
+// ---------- Phantom Puppet ----------
+// Added on request (2026-12-23): "can appear in any camera, and being on that camera with the Phantom
+// Puppet [too long]: jumpscare". Every so often his face drifts onto one camera (not the one you're
+// on) with a low hum, and stays there for a while before he fades. Looking at that camera is fine for a
+// moment, but staying on it for more than ppuLook seconds in a row gets you a jumpscare (you live), and
+// the cameras break for PPU_BREAK seconds. Switching away in time, once you've seen him, earns a coin
+// when he fades.
+const ppuWait = lv => [byLevel(lv, 30, 12), byLevel(lv, 50, 22)];
+const PPU_STAY = 15;        // seconds he stays on his camera
+const ppuLook = lv => byLevel(lv, 2.5, 1.2);   // seconds in a row you can look at him
+const PPU_BREAK = 10;       // seconds the cameras stay broken after his jumpscare
+const PPU_SPOT = [1, 19];   // near the top middle of the camera picture, drawn over the room
+defChar({
+  id: 'ppu', name: 'Phantom Puppet', game: 'FNAF 3', color: '#d9d2e6', layer: 5,
+  icon: ['  ___ ', ' /o o\\', ' |\\_/|'], iconAccent: ['', '  v v'],
+  where: 'Any camera',
+  desc: 'Every so often his face drifts onto one of the cameras, with a low hum. Don\'t stay on that camera: looking at him for more than a moment gets you a jumpscare (you live), and the cameras break for 10 seconds. Look away in time and you get a coin when he fades.',
+  line: 'Look away. Look away. Look away.',
+  stats: lv => [
+    ['Comes back every', secsRange(ppuWait(lv))],
+    ['Stays on his camera', secs(PPU_STAY)],
+    ['You can look at him for', secs(ppuLook(lv))],
+    ['Cameras broken after his jumpscare', secs(PPU_BREAK)],
+  ],
+  art: {
+    cam: accent(art(String.raw`
+  ____
+ /o  o\
+ |\__/|
+  \__/`), String.raw`
+
+  v  v`),
+  },
+  scare: accent(art(String.raw`
+        ________
+      .'        '.
+     /  ##    ##  \
+    |  #()#  #()#  |
+    |   v      v   |
+    |   v  __  v   |
+     \  .'    '.  /
+      '.\______/.'
+        |      |
+        '------'`), String.raw`
+
+
+          v    v
+
+
+    v      v`),
+  init(me) {
+    me.room = null;              // the camera he's on (null = not out)
+    me.t = waitFor(me, ...ppuWait(me.lv));
+    me.lookT = 0;
+    me.seen = false;
+  },
+  update(me, dt) {
+    if (!me.room) {
+      me.t -= dt * G.pace;
+      if (me.t > 0) return;
+      me.room = pick(CAM_ORDER.filter(r => !(G.cam && r === G.camRoom)));
+      me.t = PPU_STAY;
+      me.lookT = 0;
+      me.seen = false;
+      sfx.tone(55, 1.5, { type: 'sine', vol: 0.18, slide: 8 });
+      dirty = true;
+      return;
+    }
+    if (viewing(me.room) && G.real >= G.staticUntil) {
+      me.seen = true;
+      me.lookT += dt;
+      if (me.lookT >= ppuLook(me.lv)) {
+        miniScare(me);
+        breakSys('cams', PPU_BREAK);
+        note('THE CAMERAS ARE DOWN');
+        ppuGone(me);
+        endCycle(me);
+      }
+      return;
+    }
+    me.lookT = 0;
+    me.t -= dt * G.pace;
+    if (me.t <= 0) {
+      if (me.seen) fended(me); else endCycle(me);
+      ppuGone(me);
+    }
+  },
+  cam(me, room, g) {
+    if (me.room === room) sprite(g, ...PPU_SPOT, look(me, me.def.art.cam, 'cam'), charCls(me));
+  },
+});
+function ppuGone(me) {
+  me.room = null;
+  me.t = rand(...ppuWait(me.lv));
   dirty = true;
 }
 

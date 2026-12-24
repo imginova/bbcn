@@ -78,7 +78,7 @@ defChar({
   update(me, dt) {
     if (G.lure) {
       // Following the lure (see FROG_FOLLOW). Her own move timer waits meanwhile.
-      if (G.lureTick && me.room !== G.lure.room && Math.random() < FROG_FOLLOW) {
+      if (G.lureTick && me.room !== G.lure.room && !isEnd('duct', me.room) && Math.random() < FROG_FOLLOW) {
         me.room = stepToward('duct', me.room, G.lure.room);
         me.endT = 0;
         sfx.ventMove(DUCTS[me.room].dist, -0.6);
@@ -92,12 +92,12 @@ defChar({
       if (me.copyT <= 0 || (me.wentOut && me.room === MAPS.duct.start)) { endCycle(me); return; }
     }
     // Like ductEnd() in game.js, with her extra moment (see FROG_END_EXTRA).
-    if (me.room !== MAPS.duct.end) return;
+    if (!isEnd('duct', me.room)) return;
     me.endT += dt;
     if (me.endT > ductWindow(me.lv) + FROG_END_EXTRA) lose(me);
   },
   office(me, g) {
-    if (me.room === MAPS.duct.end) sprite(g, DUCT_SPOT[0] + 1, DUCT_SPOT[1], look(me, me.def.art.peek), charCls(me));
+    if (isEnd('duct', me.room)) sprite(g, DUCT_SPOT[0] + 1, DUCT_SPOT[1], look(me, me.def.art.peek), charCls(me));
   },
 });
 
@@ -307,12 +307,12 @@ defChar({
   // picture so the bar doesn't cover anyone.
   overlay(me) {
     if (!me.here) return '';
-    return `<div class="ring ${charCls(me)}" style="top:4px;left:auto;right:6px;transform:none">ROCKSTAR FREDDY · HEATER (Q) ${bar(Math.floor(me.warm / RFR_WARM * 6), 6)}</div>`;
+    return `<div class="ring ${charCls(me)}" style="top:4px;left:auto;right:6px;transform:none">ROCKSTAR FREDDY · HOLD THE HEATER (Q) ${bar(Math.floor(me.warm / RFR_WARM * 6), 6)}</div>`;
   },
 });
 
 // ---------- Rockstar Bonnie ----------
-// His guitar has been taken away. Buy it back in the SHOP (guitarCost() in game.js: 10 to 30 coins by
+// His guitar has been taken away. Buy it back in the SHOP (guitarCost() in game.js: 15 to 45 coins by
 // his level). He reminds you at 3 AM and 5 AM; if it still isn't paid for at 5:59 AM, he gets you.
 // He has no other attack, so the Mimic can't copy him.
 const RSB_DEADLINE = NIGHT_LENGTH - 1;   // one second before 6 AM
@@ -321,13 +321,13 @@ defChar({
   // His price uses his REAL level (like guitarCost() in game.js), not the effective one; at OFF the info
   // box shows level 10's numbers.
   stats: () => [
-    ['Guitar price', `${Math.round(byLevel(levels.rsb || 10, 10, 30))} Fazcoins`],
+    ['Guitar price', `${Math.round(byLevel(levels.rsb || 10, 15, 45))} Fazcoins`],
     ['Reminders', '3 AM and 5 AM'],
     ['Deadline', '5:59 AM'],
   ],
   icon: ['/\\ /\\', '(o o)', ' * * '], iconAccent: ['', ' g g', ' k k'],
   where: 'The SHOP',
-  desc: 'His guitar has been taken away, and he wants it back. Buy it in the SHOP (10 to 30 Fazcoins, more at higher levels) before 6 AM. He reminds you at 3 AM and 5 AM. If it isn\'t paid for by then, he comes for it.',
+  desc: 'His guitar has been taken away, and he wants it back. Buy it in the SHOP (15 to 45 Fazcoins, more at higher levels) before 6 AM. He reminds you at 3 AM and 5 AM. If it isn\'t paid for by then, he comes for it.',
   line: 'No guitar, no encore. Not for you, anyway.',
   mimic: false,
   noCoins: true,
@@ -915,6 +915,77 @@ defChar({
     ventEnd(me, dt, arrived);
   },
   office(me, g) {
-    if (me.room === MAPS.vent.end && !G.ventDoor) write(g, VENT_SPOT[0], VENT_SPOT[1] + 1, 'o.O', charCls(me));
+    if (isEnd('vent', me.room) && !G.ventDoor) write(g, VENT_SPOT[0], VENT_SPOT[1] + 1, 'o.O', charCls(me));
   },
+});
+
+// ---------- Funtime Chica ----------
+// Added on request (2026-12-23): "takes over the shop and increases prices". Every so often she takes
+// over the SHOP for FCH_STAY seconds (with a line, so you know): while she runs it, every price is
+// fchMarkup() times higher (rounded up). She never attacks, so the only way round her is to buy before
+// she comes or wait until she's gone. Her markup uses her REAL level, like Rockstar Bonnie's price:
+// 1.05 times at level 1, double at level 20, 2.5 times at X.
+const FCH_STAY = 40;
+const fchWait = lv => [byLevel(lv, 50, 20), byLevel(lv, 80, 35)];
+const fchMarkup = () => Math.round((1 + (levels.fch === LEVEL_X ? 30 : levels.fch || 10) / 20) * 100) / 100;
+defChar({
+  id: 'fch', name: 'Funtime Chica', game: 'Pizzeria Simulator', color: '#ff8fc8',
+  icon: ['[=][=]', '(>v<)', '/|$|\\'], iconAccent: ['kk  kk', ' yyy'],
+  where: 'The SHOP',
+  desc: 'Every so often she takes over the SHOP for 40 seconds ("My shop now!"). While she runs it, every price goes up: a little at low levels, double at level 20. She never attacks: buy what you need before she comes, or wait until she leaves.',
+  line: 'Strike a pose! ...and pay up, superstar.',
+  stats: () => [
+    ['Prices while she runs the shop', `×${fchMarkup()}`],
+    ['Takes over the shop for', secs(FCH_STAY)],
+    ['Comes back every', secsRange(fchWait(effLevel(levels.fch || 10)))],
+  ],
+  mimic: false, noCoins: true,
+  art: {
+    // Behind the shop counter (11 wide): sunglasses pushed up, beak, the cash box.
+    shop: accent(art(String.raw`
+  [=] [=]
+ .-------.
+ | >   < |
+ |  \v/  |
+ '-------'
+  /|$$$|\ `), String.raw`
+  kkk kkk
+
+   p   p
+    yyy`),
+  },
+  scare: accent(art(String.raw`
+      [==]   [==]
+     .-----------.
+    /  ___   ___  \
+   |  ( > ) ( < )  |
+   |      ___      |
+   |      \v/      |
+    \     '-'     /
+     '-----------'
+      /|  $$$  |\
+     / |  $$$  | \ `), String.raw`
+      kkkk   kkkk
+
+
+
+          yyy
+          yyy`),
+  init(me) {
+    me.shop = false;
+    me.t = waitFor(me, ...fchWait(me.lv));
+  },
+  update(me, dt) {
+    me.t -= dt * G.pace;
+    if (me.t > 0) return;
+    me.shop = !me.shop;
+    me.t = me.shop ? FCH_STAY : rand(...fchWait(me.lv));
+    if (me.shop) {
+      psSay(me, 'This is MY shop now! Prices just went up, superstar!', 620);
+      sfx.tone(880, 0.12, { type: 'square', vol: 0.1 });
+      sfx.tone(1320, 0.18, { type: 'square', vol: 0.1, delay: 0.12 });
+    } else note('FUNTIME CHICA LEFT THE SHOP');
+    dirty = true;
+  },
+  removed(me) { me.shop = false; },
 });

@@ -111,18 +111,27 @@ function makeBot(profile) {
     // Heat: the fan on above 60%, off again below 35% (it costs power).
     if (!G.fan && G.heat > 60 && B.can('fan')) jobs.push({ key: 'fan-on', urgency: (100 - G.heat) / 4, steps: () => [B.act(() => { B.free('fan'); toggleFan(); })] });
     if (G.fan && G.heat < 35 && !(isOn('fen') && inst('fen').here)) jobs.push({ key: 'fan-off', urgency: 40, steps: () => [B.act(toggleFan)] });
-    // The heater: on while a heat-pushed duct crawler is close to the end (you hear its clanks get
-    // loud), off when they're all far away.
+    // The heater (held, like Frickbears): held while a heat-pushed duct crawler is close to an office
+    // vent (you hear its clanks get loud), let go when they're all far away. It does nothing to one that
+    // has already reached an office vent.
     const ducts = live().filter(me => me.def.sys === 'duct' && me.room);
-    const close = ducts.some(me => me.def.heat && DUCTS[me.room].dist <= 1);
-    if (close && !G.heater && B.can('heater')) jobs.push({ key: 'heater-on', urgency: 2, steps: () => [B.act(() => { B.free('heater'); toggleHeater(); })] });
-    if (G.heater && !close && !isOn('rfr')) jobs.push({ key: 'heater-off', urgency: 20, steps: () => [B.act(toggleHeater)] });
+    const close = ducts.some(me => me.def.heat && DUCTS[me.room].dist >= 1 && DUCTS[me.room].dist <= 2);
+    if (close && !heaterKey && B.can('heater')) jobs.push({ key: 'heater-on', urgency: 2, steps: () => [B.act(() => { B.free('heater'); heaterKey = true; })] });
+    if (heaterKey && !close && !isOn('rfr')) jobs.push({ key: 'heater-off', urgency: 20, steps: () => [B.act(() => { heaterKey = false; })] });
     // The audio lure, for duct crawlers the heater doesn't push (Happy Frog) or when the heater is off:
-    // lure them back toward the start when they're close.
-    const lureMe = ducts.find(me => me.def.lure > 0 && DUCTS[me.room].dist <= 1 && (!me.def.heat || !B.can('heater')));
-    if (lureMe && !G.lure && G.lureCool <= 0 && B.can('sound')) jobs.push({ key: 'lure-' + lureMe.uid, urgency: 3, steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); playLure('d1'); })] });
+    // lure them back toward the start when they're close (but not yet at an office vent).
+    const lureMe = ducts.find(me => me.def.lure > 0 && DUCTS[me.room].dist === 1 && (!me.def.heat || !B.can('heater')));
+    if (lureMe && !G.lure && G.lureCool <= 0 && B.can('sound')) jobs.push({ key: 'lure-' + lureMe.uid, urgency: 3, steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); playLure(MAPS.duct.start); })] });
+    // The vent snare: when a crawler it catches (Mangle) is 2 rooms from the vent door, set the snare in
+    // a room she could step into next (a guess when there are two).
+    for (const me of live().filter(m => m.def.sys === 'vent' && m.def.snare && m.room && VENTS[m.room].dist === 2)) {
+      const options = VENTS[me.room].next.filter(o => VENTS[o].dist === 1 && MAPS.vent.snares.includes(o));
+      if (options.length && !options.includes(G.snare) && B.can('vents')) {
+        jobs.push({ key: `snare${me.uid}-${me.room}`, urgency: 2, steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('vents'); const room = pick(options); if (G.snare !== room) placeSnare(room); })] });
+      }
+    }
     // The vent door: shut when a vent crawler bangs at the end of the vent (a person hears it), open after.
-    const vent = live().filter(me => me.def.sys === 'vent' && me.room === 'v12');
+    const vent = live().filter(me => me.def.sys === 'vent' && me.room && isEnd('vent', me.room));
     if (vent.length) jobs.push({ key: 'vent-shut', shut: 'V', urgency: 1, steps: () => [B.ventDoor(true)] });
     else if (G.ventDoor) jobs.push({ key: 'vent-open', urgency: 30, now: true, steps: () => [B.ventDoor(false)] });
     // Doors nobody needs shut any more: open them (they cost power).
@@ -135,8 +144,8 @@ function makeBot(profile) {
     const reserve = (isOn('tfr') ? 10 : 0) + (R && !R.paid ? guitarCost() : 0);
     const spare = G.coins - reserve;
     const nightLeft = 1 - G.t / NIGHT_LENGTH;
-    if (G.power < 25 + 40 * nightLeft && spare >= SHOP.battery.cost && G.bought.battery < SHOP.battery.stock) jobs.push({ key: 'buy-bat', urgency: 30, steps: () => [...B.toTab('shop'), B.aim(), B.act(() => buy('battery'))] });
-    else if (spare >= SHOP.beartrap.cost && G.power > 40 && G.bought.beartrap < SHOP.beartrap.stock) jobs.push({ key: 'buy-trap', urgency: 35, steps: () => [...B.toTab('shop'), B.aim(), B.act(() => buy('beartrap'))] });
+    if (G.power < 25 + 40 * nightLeft && spare >= priceOf('battery') && G.bought.battery < SHOP.battery.stock) jobs.push({ key: 'buy-bat', urgency: 30, steps: () => [...B.toTab('shop'), B.aim(), B.act(() => buy('battery'))] });
+    else if (spare >= priceOf('beartrap') && G.power > 40 && G.bought.beartrap < SHOP.beartrap.stock) jobs.push({ key: 'buy-trap', urgency: 35, steps: () => [...B.toTab('shop'), B.aim(), B.act(() => buy('beartrap'))] });
     // A coin on the camera you're looking at: grab it.
     const coin = G.cam && G.tab === 'cams' ? G.camCoins.findIndex(k => k.room === G.camRoom) : -1;
     if (coin >= 0) jobs.push({ key: 'coin-' + G.camCoins[coin].until, urgency: 50, now: true, steps: () => [B.aim(), B.act(() => collectCoin(G.camCoins.findIndex(k => k.room === G.camRoom)))] });
@@ -277,11 +286,11 @@ BOT_JOBS.pho = (me, B) => me.state !== 'wait' ? { key: `pho${me.uid}-${me.state}
 function botSysNeed(s) {
   const anyOn = ids => ids.some(isOn);
   return ({
-    doors: anyOn(['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad', 'jac']) ? 10 : 2,
+    doors: anyOn(['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad', 'jac', 'wfr']) ? 10 : 2,
     cams: 9,
     vents: 8,
     sound: anyOn(['pup', 'jac', 'frg', 'tch', 'tbo', 'bb', 'jj']) ? 8 : 1,
-    light: anyOn(['sun', 'sfr', 'sbn', 'nfr', 'nfx', 'joc', 'nbb', 'pfr']) ? 9 : 2,
+    light: anyOn(['sun', 'sfr', 'sbn', 'nfr', 'nfx', 'joc', 'nbb', 'pfr', 'pfx']) ? 9 : 2,
     heater: anyOn(['rfr', 'tbo', 'tch', 'bb', 'jj']) ? 7 : 1,
     fan: isOn('fen') ? 9 : 3 + (G.heat > 45 ? 7 : 0),
   })[s];
