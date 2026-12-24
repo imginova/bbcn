@@ -66,6 +66,17 @@ let best = null;      // the hardest night survived: { sum, levels }
 let cleared = [];     // beaten challenges, as clearKey(): "Name v1"
 let savedTicks = [];  // everything saved in `cleared`, including challenges this version doesn't know
 let kills = {};       // how many times each character has got you: { fre: 3 }
+// The two MARKS a challenge can earn on top of its ✓ (on request, 2026-12-23): `coin` for beating it
+// without using a death coin, `fast` for beating it without Time faster. Each is a list of clearKey()s,
+// saved as 'marks' (a new key, so nothing saved before changes, and challenges beaten before this
+// version have no marks until they're beaten again that way). Like the ✓s, nothing in it is ever
+// removed, even keys this version doesn't know.
+let marks = { coin: [], fast: [] };
+const MARK_INFO = {
+  coin: { sym: '☠', text: 'Beaten without a death coin', name: 'No death coin' },
+  fast: { sym: '1×', text: 'Beaten without Time faster', name: 'No speed up' },
+};
+const hasMark = (kind, p) => marks[kind].includes(clearKey(p)) && cleared.includes(clearKey(p));
 let captionsOn = true;
 
 function loadProgress() {
@@ -78,6 +89,8 @@ function loadProgress() {
   savedTicks = store.get('cleared', []);
   cleared = savedTicks.filter(k => PRESETS.some(p => clearKey(p) === k));
   kills = store.get('kills', {});
+  const savedMarks = store.get('marks', {});
+  for (const kind in MARK_INFO) marks[kind] = Array.isArray(savedMarks[kind]) ? savedMarks[kind] : [];
   captionsOn = store.get('captions', true);
 }
 const saveLevels = () => { store.set('levels', levels); store.set('sp', spPicked); };
@@ -714,13 +727,22 @@ function win() {
   if (isBest) { best = { sum, levels: { ...levels } }; store.set('best', best); }
   const challenge = matchingPreset();
   let firstTime = false;
+  const earned = {}, newMarks = [];
   if (challenge) {
     const key = clearKey(challenge);
     firstTime = !savedTicks.includes(key);
     if (firstTime) { savedTicks.push(key); store.set('cleared', savedTicks); }
     if (!cleared.includes(key)) cleared.push(key);
+    // The marks: no death coin used tonight (G.removed lists everyone one took out, a Mimic Ball copy
+    // too), and no Time faster (G.timeMult only goes above 1 when one is bought or copied).
+    earned.coin = G.removed.length === 0;
+    earned.fast = G.timeMult === 1;
+    for (const kind in MARK_INFO) {
+      if (earned[kind] && !marks[kind].includes(key)) { marks[kind].push(key); newMarks.push(kind); }
+    }
+    if (newMarks.length) store.set('marks', marks);
   }
-  showWin(sum, isBest, challenge, firstTime);
+  showWin(sum, isBest, challenge, firstTime, earned, newMarks);
 }
 
 // Something got you. `me` is the instance (or a stand-in like the power-out Freddy).
