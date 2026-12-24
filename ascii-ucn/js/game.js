@@ -71,10 +71,13 @@ let kills = {};       // how many times each character has got you: { fre: 3 }
 // saved as 'marks' (a new key, so nothing saved before changes, and challenges beaten before this
 // version have no marks until they're beaten again that way). Like the ✓s, nothing in it is ever
 // removed, even keys this version doesn't know.
-let marks = { coin: [], fast: [] };
+// A third mark, `both` (a purple dual check, on request, 2026-12-24), is for doing both in ONE night:
+// having the other two from different nights doesn't give it.
+let marks = { coin: [], fast: [], both: [] };
 const MARK_INFO = {
   coin: { sym: '☠', text: 'Beaten without a death coin', name: 'No death coin' },
   fast: { sym: '1×', text: 'Beaten without Time faster', name: 'No speed up' },
+  both: { sym: '✓✓', text: 'Beaten without either, in one night', name: 'No death coin and no speed up' },
 };
 const hasMark = (kind, p) => marks[kind].includes(clearKey(p)) && cleared.includes(clearKey(p));
 let captionsOn = true;
@@ -737,6 +740,7 @@ function win() {
     // too), and no Time faster (G.timeMult only goes above 1 when one is bought or copied).
     earned.coin = G.removed.length === 0;
     earned.fast = G.timeMult === 1;
+    earned.both = earned.coin && earned.fast;
     for (const kind in MARK_INFO) {
       if (earned[kind] && !marks[kind].includes(key)) { marks[kind].push(key); newMarks.push(kind); }
     }

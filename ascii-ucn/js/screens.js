@@ -105,8 +105,8 @@ function buildSetup() {
   html += `<p class="dim marks-key">${Object.keys(MARK_INFO).map(k => `${markHtml(k)} ${MARK_INFO[k].text.toLowerCase()}`).join(' · ')}</p>`;
   $('presets').innerHTML = html;
 }
-// One mark as HTML. The death coin one is a crossed-out skull (no death coin); the other is 1× (time
-// never sped up).
+// One mark as HTML. The death coin one is a crossed-out skull (no death coin); 1× is time never sped
+// up; the purple ✓✓ is both in one night.
 const markHtml = kind => `<span class="mark mark-${kind}" title="${MARK_INFO[kind].text}">${MARK_INFO[kind].sym}</span>`;
 
 // Update the numbers, score and selected card on the custom night screen.
