@@ -134,7 +134,8 @@ function newGame() {
     removed: [],          // ids taken out with a death coin
     mini: null,           // a jumpscare that doesn't kill, while it shows: { id, lines, until }
     dark: false,          // Shadow Bonnie's darkness is over everything
-    bought: { death: 0, battery: 0, beartrap: 0, faster: 0 },
+    bought: { death: 0, battery: 0, beartrap: 0, faster: 0, mimic: 0 },
+    lastBought: null,     // the last shop item bought (what the Mimic Ball copies)
     picking: false,       // choosing who to use a death coin on
     over: false, paused: false, pace: 1,
   };
@@ -429,7 +430,7 @@ function setTab(tab) {
   if (!G.cam) toggleCam();
   if (!G.cam) return;
   G.tab = tab;
-  G.picking = false;
+  if (G.picking !== 'free') G.picking = false;   // (a Mimic Ball's free death coin waits until it's used)
   sfx.click();
   dirty = true;
 }
@@ -642,10 +643,21 @@ function emptyCup() { G.cup = { liquid: null, fill: 0 }; dirty = true; }
 // What an item costs right now: its price (SHOP in config.js), times Funtime Chica's markup while she's
 // running the shop (chars-ps.js), rounded up.
 const shopMarkup = () => G && live().some(me => me.id === 'fch' && me.shop) ? fchMarkup() : 1;
-const priceOf = item => Math.ceil((item === 'guitar' ? guitarBase() : SHOP[item].cost) * shopMarkup());
+// The MIMIC BALL (on request, 2026-12-23: "works like FB3", from the Five Nights at Frickbear's 3 wiki):
+// a copy of the last item you bought (G.lastBought), for MIMIC_BALL_MARKUP times that item's price. The
+// copy ignores the item's stock (that's the point), and it's used straight away, like the item would be
+// (a copied death coin lets you pick someone, already paid for). Rockstar Bonnie's guitar can't be copied.
+const lastItemBase = () => G && G.lastBought ? SHOP[G.lastBought].cost * MIMIC_BALL_MARKUP : 0;
+const priceOf = item => Math.ceil((item === 'guitar' ? guitarBase() : item === 'mimic' ? lastItemBase() : SHOP[item].cost) * shopMarkup());
 const deathCost = () => priceOf('death');
 const guitarBase = () => isOn('rsb') ? Math.round(byLevel(levels.rsb === LEVEL_X ? 30 : levels.rsb, ...GUITAR_PRICE)) : 0;
 const guitarCost = () => priceOf('guitar');
+// What an item does (for buying it, and for a Mimic Ball copy of it).
+function useItem(item) {
+  if (item === 'battery') G.power = Math.min(100, G.power + SHOP.battery.power);
+  if (item === 'beartrap') G.lives++;
+  if (item === 'faster') G.timeMult += SHOP.faster.boost;
+}
 function buy(item) {
   if (!G || G.over || G.paused) return;
   const left = n => SHOP[item].stock - G.bought[item];
@@ -657,24 +669,31 @@ function buy(item) {
     R.paid = true;
     sfx.buy();
     note('ROCKSTAR BONNIE HAS HIS GUITAR BACK');
+  } else if (item === 'mimic') {
+    if (left() <= 0 || !G.lastBought) { sfx.deny(); return; }
+    G.bought.mimic++;
+    sfx.buy();
+    note(`MIMIC BALL: ANOTHER ${SHOP_NAMES[G.lastBought].toUpperCase()}`);
+    if (G.lastBought === 'death') { G.coins -= cost; G.picking = 'free'; dirty = true; return; }   // pick who (already paid)
+    useItem(G.lastBought);
   } else {
     if (left() <= 0) { sfx.deny(); return; }
     if (item === 'death') { G.picking = true; sfx.click(); dirty = true; return; }   // pick who first
     G.bought[item]++;
-    if (item === 'battery') G.power = Math.min(100, G.power + SHOP.battery.power);
-    if (item === 'beartrap') G.lives++;
-    if (item === 'faster') G.timeMult += SHOP.faster.boost;
+    G.lastBought = item;
+    useItem(item);
     sfx.buy();
   }
   G.coins -= cost;
   dirty = true;
 }
 // A death coin, used on character id: gone for the rest of the night (its Mimic copies too).
+// (G.picking is 'free' for a Mimic Ball copy: already paid, and it doesn't count against the stock.)
 function useDeathCoin(id) {
-  if (!G || !G.picking || G.coins < deathCost() || G.bought.death >= SHOP.death.stock) return;
+  const free = G && G.picking === 'free';
+  if (!G || !G.picking || (!free && (G.coins < deathCost() || G.bought.death >= SHOP.death.stock))) return;
   if (!isOn(id)) return;
-  G.coins -= deathCost();
-  G.bought.death++;
+  if (!free) { G.coins -= deathCost(); G.bought.death++; G.lastBought = 'death'; }
   G.removed.push(id);
   for (const me of G.insts) if (me.id === id) { me.done = true; if (me.def.removed) me.def.removed(me); }
   G.picking = false;
