@@ -214,7 +214,7 @@ function overlayPress(e) {
   dirty = true;
   e.preventDefault();
 }
-for (const id of ['overlay', 'camBtns']) {
+for (const id of ['overlay', 'camBtns', 'statusBar']) {
   $(id).addEventListener('mousedown', e => { if (e.button === 0) overlayPress(e); });
   $(id).addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') overlayPress(e); });
 }

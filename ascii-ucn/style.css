@@ -432,9 +432,13 @@ pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
 /* What the Mimic is copying right now: a small tag in the top left of the view. */
 .mimic-tag { position: absolute; top: 4px; left: 4px; font-size: 11px; letter-spacing: .1em; background: rgba(0,0,0,.8);
   border: 1px solid currentColor; padding: 1px 6px; pointer-events: none !important; }
-/* 8-bit Baby's badge: which system she's sitting on. Click it to move her. */
-.b8-badge { position: absolute; left: 4px; bottom: 4px; font-size: 11px; padding: 3px 8px; text-transform: none;
-  background: rgba(0,0,0,.85); color: inherit; border-color: currentColor; z-index: 1; }
+/* The strip under the view (character bar() hooks): hidden when empty. */
+.status-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+.status-bar:empty { display: none; }
+/* 8-bit Baby's badge, in that strip: which system she's sitting on. Click it to move her. (It used to sit
+   in the bottom left of the view, where it could cover things.) */
+.b8-badge { display: inline-block; font-size: 11px; padding: 3px 8px; text-transform: none;
+  background: rgba(0,0,0,.85); color: inherit; border: 1px solid currentColor; }
 /* The Mimic's Jackie jumpscare: it flies at you from far away, shaking. */
 #scareArt.lunge { animation: lunge .5s ease-in both, shake .07s linear .5s infinite; }
 @keyframes lunge { from { transform: scale(.15); opacity: .2; } to { transform: scale(1.05); opacity: 1; } }

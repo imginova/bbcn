@@ -216,6 +216,9 @@
         <!-- A jumpscare that doesn't end the night. -->
         <div class="mini-scare" id="miniScare" hidden><pre class="art shake" id="miniScareArt"></pre></div>
       </div>
+      <!-- A strip under the view for things that stay up all night (8-bit Baby's badge: a character's
+           bar() hook), so they never cover the picture. Empty (and hidden) on nights without one. -->
+      <div class="status-bar" id="statusBar"></div>
       <!-- Captions: what the characters say. They sit UNDER the view, so they never cover anything you
            need to see or click (a strip that's always there, so nothing jumps when one appears). -->
       <div class="captions" id="captions" aria-live="polite"></div>
