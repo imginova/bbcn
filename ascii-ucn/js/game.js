@@ -349,10 +349,18 @@ function updatePower(dt) {
     if (G.outT <= 0) lose({ def: CHAR.fre, id: 'fre', mimic: false }, { dark: true });
     return;
   }
-  G.power -= powerUnits() * UNIT_DRAIN * dt;
+  G.power -= powerUnits() * UNIT_DRAIN * (G.powerMul || 1) * dt;   // (powerMul: Draft night's Power saver)
   if (G.power <= 0) powerOutStart();
 }
 function powerOutStart() {
+  // Draft night's Backup generator: the first power-out of a night puts the power back instead.
+  if (G.backup && !G.backupUsed) {
+    G.backupUsed = true;
+    G.power = BACKUP_POWER;
+    sfx.tone(110, 0.6, { type: 'sawtooth', vol: 0.15, slide: 160 });
+    note('BACKUP GENERATOR: POWER BACK TO ' + BACKUP_POWER + '%', 3);
+    return;
+  }
   G.power = 0;
   G.powerOut = true;
   G.outT = rand(...POWER_OUT_DELAY);
@@ -369,7 +377,7 @@ function powerOutStart() {
 
 // ---------- heat ----------
 function updateHeat(dt) {
-  let rate = AMBIENT_HEAT;
+  let rate = AMBIENT_HEAT * (G.heatMul || 1);   // (heatMul: Draft night's Cool fan)
   if (G.heater && !sysOff('heater')) rate += HEATER_HEAT;
   if (G.fan && !sysOff('fan')) rate -= FAN_COOL * G.fanMult;
   G.heat = clamp(G.heat + rate * dt, 0, 100);
@@ -386,7 +394,7 @@ function updateCoins(dt) {
   G.camCoins = G.camCoins.filter(k => k.until > G.real);
   G.coinT -= dt;
   if (G.coinT > 0) return;
-  G.coinT = COIN_EVERY * rand(0.7, 1.3);
+  G.coinT = COIN_EVERY * (G.coinMul || 1) * rand(0.7, 1.3);   // (coinMul: Draft night's Coin finder)
   if (G.camCoins.length >= COINS_ON_CAMS) return;
   const room = pick(CAM_ORDER);
   // In the Kitchen, coins stay above the drink taps (rows 3 to 7), so they never cover a tap.
@@ -665,7 +673,8 @@ const shopMarkup = () => G && live().some(me => me.id === 'fch' && me.shop) ? fc
 // (a copied death coin lets you pick someone, already paid for). Rockstar Bonnie's guitar can't be copied.
 const lastItemBase = () => G && G.lastBought ? SHOP[G.lastBought].cost * MIMIC_BALL_MARKUP : 0;
 const priceOf = item => Math.ceil((item === 'guitar' ? guitarBase() : item === 'mimic' ? lastItemBase() : SHOP[item].cost) * shopMarkup());
-const deathCost = () => priceOf('death');
+// (Draft night's "Free death coin" head start makes the night's first death coin cost nothing: G.freeDeath.)
+const deathCost = () => G && G.freeDeath ? 0 : priceOf('death');
 const guitarBase = () => isOn('rsb') ? Math.round(byLevel(levels.rsb === LEVEL_X ? 30 : levels.rsb, ...GUITAR_PRICE)) : 0;
 const guitarCost = () => priceOf('guitar');
 // What an item does (for buying it, and for a Mimic Ball copy of it).
@@ -677,7 +686,7 @@ function useItem(item) {
 function buy(item) {
   if (!G || G.over || G.paused) return;
   const left = n => SHOP[item].stock - G.bought[item];
-  const cost = priceOf(item);
+  const cost = item === 'death' ? deathCost() : priceOf(item);
   if (G.coins < cost) { sfx.deny(); return; }
   if (item === 'guitar') {
     const R = inst('rsb');
@@ -709,7 +718,7 @@ function useDeathCoin(id) {
   const free = G && G.picking === 'free';
   if (!G || !G.picking || (!free && (G.coins < deathCost() || G.bought.death >= SHOP.death.stock))) return;
   if (!isOn(id)) return;
-  if (!free) { G.coins -= deathCost(); G.bought.death++; G.lastBought = 'death'; }
+  if (!free) { G.coins -= deathCost(); G.bought.death++; G.lastBought = 'death'; G.freeDeath = false; }
   G.removed.push(id);
   for (const me of G.insts) if (me.id === id) { me.done = true; if (me.def.removed) me.def.removed(me); }
   G.picking = false;
@@ -725,6 +734,8 @@ function win() {
   sfx.silence(false);
   sfx.duck(false);
   sfx.chime();
+  // A Draft night: run.js decides what happens next, and no best score, ✓ or mark is touched.
+  if (draft) { showDraftWin(draftNightWon()); return; }
   const sum = nightScore();
   const isBest = !best || sum > best.sum;
   if (isBest) { best = { sum, levels: { ...levels } }; store.set('best', best); }
@@ -780,6 +791,7 @@ function lose(me, opts = {}) {
   const times = kills[who.id];
   showScare(`${killer}<br><span class="quote ${'c-' + who.id}">"${who.line || '...'}"</span>` +
     `<br><span class="dim">${who.name} has got you ${times === 1 ? 'once' : times + ' times'}.</span>`, toHtml(g), true, special ? 'lunge' : '');
+  if (draft) draftCaught();
 }
 // Passing out from the heat: not a character, so no jumpscare (a woozy face instead).
 const PASSED_OUT = art(String.raw`
@@ -802,6 +814,7 @@ function passOut() {
   const g = blank(artW(PASSED_OUT), PASSED_OUT.length);
   sprite(g, 0, 0, PASSED_OUT, 'c-fire');
   showScare('You passed out from the heat. Use the fan!', toHtml(g), false);
+  if (draft) draftCaught();
 }
 // The kill tally (saved): one more for whoever got you. Unknown ids in the saved tally are kept.
 function countKill(id) {
@@ -823,6 +836,7 @@ function startNight() {
   sfx.init();
   hideScare();
   newGame();
+  if (draft) draftNightSetup();   // Draft night's head starts and upgrades (run.js)
   sfx.silence(G.insts.some(me => me.id === 'bal' && me.sp));   // SP Ballora: a silent night
   sfx.duck(false);
   show('game');

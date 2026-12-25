@@ -15,21 +15,31 @@ let scareTimer = 0;     // the timer that swaps the jumpscare for the Game Over 
 // Show one screen and hide the others.
 function show(name) {
   currentScreen = name;
-  for (const s of ['title', 'setup', 'game', 'win']) $('scr-' + s).hidden = s !== name;
+  for (const s of ['title', 'setup', 'game', 'win', 'draft']) $('scr-' + s).hidden = s !== name;
   if (name === 'setup') { renderSetup(); fitInfo(); }
   if (name === 'game') dirty = true;
 }
 
 function showPause(visible) {
   if (visible) buildPauseWho();
+  $('btnQuit').textContent = draft ? 'Quit to the draft' : 'Quit to setup';
   $('pause').hidden = !visible;
 }
 
-// Leave the night (or the game over screen) and go back to the custom night.
-function goSetup() {
+// Stop whatever night is on (and hide the game over screen).
+function leaveNight() {
   hideScare();
   if (G) { G.over = true; sfx.humOff(); sfx.duck(false); sfx.silence(false); }
+}
+// Leave the night (or the game over screen) and go back to the custom night.
+function goSetup() {
+  leaveNight();
   show('setup');
+}
+// The two buttons on the 6 AM and game over screens: their words (with the key in a <kbd>).
+function endButtons(win, primary, secondary) {
+  $(win ? 'btnAgainWin' : 'btnRetry').innerHTML = primary + ' <kbd>Enter</kbd>';
+  $(win ? 'btnLevelsWin' : 'btnLevelsLose').innerHTML = secondary + ' <kbd>C</kbd>';
 }
 
 // ---------- jumpscare and game over ----------
@@ -39,6 +49,8 @@ function goSetup() {
 function showScare(message, artHtml, shake = true, extra = '') {
   const art = $('scareArt');
   $('loseMsg').innerHTML = message;
+  $('scareTitle').textContent = 'GAME OVER';
+  endButtons(false, 'Retry', 'Change levels');   // (a Draft night changes these: draftCaught)
   art.innerHTML = artHtml;
   art.hidden = false;
   $('scareMsg').hidden = true;
@@ -61,6 +73,8 @@ function hideScare() {
 // `challenge` is the PRESETS entry tonight matched (or null); `firstTime` says it just earned its ✓.
 // `earned` says which marks tonight's win counts for ({ coin, fast }), `newMarks` which are new.
 function showWin(sum, isBest, challenge, firstTime, earned = {}, newMarks = []) {
+  $('winEyebrow').textContent = 'Shift complete';
+  endButtons(true, 'Play again', 'Change levels');
   $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power and ${G.coins} Fazcoins left.`;
   $('winLevels').innerHTML = CHARS.filter(c => levels[c.id] > 0)
     .map(c => `<span>${faceHtml(c)} ${levelText(levels[c.id]).trim()}${spOn(c.id) ? ' SP' : ''}</span>`).join('') +
@@ -302,4 +316,83 @@ function toggleCaptions() {
   store.set('captions', captionsOn);
   renderMute();
   dirty = true;
+}
+
+// ---------- Draft night (run.js has the rules) ----------
+// The draft screen: with no run, the difficulty buttons and New run; with a run, the night's cards, the
+// lineup, the shop between nights and Start night.
+let draftHover = null;   // the id of the card or lineup face the mouse is over (for the info box)
+function showDraft() {
+  leaveNight();
+  abandonArmed = false;
+  draftHover = null;
+  show('draft');
+  renderDraft();
+}
+const rarityTag = id => `<span class="rar rar-${rarityOf(id)}">${RARITIES[rarityOf(id)].name} · ${pointsOf(id)}</span>`;
+function renderDraft() {
+  const R = draftRun;
+  $('draftNew').hidden = !!R;
+  $('draftRunBox').hidden = !R;
+  $('btnDraftAbandon').hidden = !R;
+  $('btnDraftAbandon').innerHTML = abandonArmed ? 'Really give up the run? <kbd>X</kbd>' : 'Abandon run <kbd>X</kbd>';
+  const rec = draftRecords;
+  $('draftRecords').innerHTML = `Runs ${rec.runs || 0} · won ${rec.wins || 0} · furthest night ${rec.bestNight || 0}` +
+    RUN_DIFF_ORDER.map(d => ` · ${RUN_DIFFS[d].name} ${((rec.diffs || {})[d] || {}).wins || 0}`).join('');
+  if (!R) {
+    $('draftTitle').textContent = 'DRAFT NIGHT';
+    $('draftSub').textContent = 'Pick a difficulty and start a run.';
+    $('draftDiffs').innerHTML = RUN_DIFF_ORDER.map((d, i) => `<button type="button" data-diff="${d}" aria-pressed="${d === draftDiff}">` +
+      `${RUN_DIFFS[d].name} <kbd>${i + 1}</kbd><br><span class="dim">goal ${RUN_DIFFS[d].goal} · everyone at level ${RUN_DIFFS[d].level}</span></button>`).join('');
+    $('btnDraftStart').innerHTML = 'New run <kbd>Enter</kbd>';
+    return;
+  }
+  const d = RUN_DIFFS[R.diff], have = lineupPoints(), adding = R.picked.reduce((s, id) => s + pointsOf(id), 0);
+  $('draftTitle').textContent = `NIGHT ${R.night}`;
+  $('draftSub').innerHTML = `${d.name} · everyone at level ${d.level} · lives ${'♥'.repeat(R.lives)}<span class="dim">${'♡'.repeat(Math.max(0, MAX_LIVES - R.lives))}</span>` +
+    ` · lineup <b>${have}${adding ? ` + ${adding}` : ''}</b> / ${d.goal} points` +
+    (have + adding >= d.goal ? ' · <b class="coin">enough to win: survive tonight!</b>' : '');
+  // The cards. A taken card is highlighted; 1 to 5 take them too.
+  $('draftCards').innerHTML = R.offer.length ? R.offer.map((id, i) => {
+    const c = CHAR[id];
+    return `<button type="button" class="draft-card rar-${rarityOf(id)}${R.picked.includes(id) ? ' taken' : ''}" data-card="${id}">` +
+      `<kbd>${i + 1}</kbd>${iconHtml(c, ' big')}<span class="nm">${c.name}</span>${rarityTag(id)}` +
+      `<span class="dim">${R.picked.includes(id) ? 'TAKEN' : 'take'}</span></button>`;
+  }).join('') : '<p class="dim">Nobody left to offer: everyone is in your lineup.</p>';
+  $('draftLineup').innerHTML = lineupChars().length
+    ? lineupChars().map(id => `<span class="draft-face rar-${rarityOf(id)}" data-who="${id}">${faceHtml(CHAR[id])} ${CHAR[id].name}</span>`).join('')
+    : '<span class="dim">Nobody yet. Take some cards!</span>';
+  // The shop between nights.
+  $('runShop').innerHTML = `<p class="coins">You have <b class="coin">$${R.coins}</b> in Paychecks</p>` +
+    Object.keys(RUN_SHOP).map(key => {
+      const it = RUN_SHOP[key], why = cantBuy(key);
+      const state = why === 'owned' ? 'OWNED' : why === 'bought' ? 'BOUGHT' : why === 'full' ? 'FULL' : `$${runPrice(key)}`;
+      return `<button type="button" data-runshop="${key}"${why ? ' disabled' : ''}><span><b>${it.name}</b>${it.upgrade ? ' <span class="dim">(whole run)</span>' : ''}<br>` +
+        `<span class="dim">${it.desc}</span></span><span class="price">${state}</span></button>`;
+    }).join('');
+  $('btnDraftStart').innerHTML = `Start night ${R.night} <kbd>Enter</kbd>`;
+  const who = draftHover && CHAR[draftHover];
+  $('draftInfo').innerHTML = who ? `${rarityTag(who.id)} ${charInfo(who)}` : 'Point at a card to see how that character works. Take as many as you like: they stay for the whole run.';
+}
+// 6 AM on a Draft night. `info` comes from draftNightWon (run.js).
+function showDraftWin(info) {
+  const won = draft.result === 'won';
+  $('winEyebrow').textContent = won ? 'Run complete!' : `Night ${info.night} survived`;
+  $('winMsg').textContent = won
+    ? `You won the run (${RUN_DIFFS[info.diff].name}) on night ${info.night}, with a lineup worth ${info.points} points (goal ${info.goal}).`
+    : `Your lineup is worth ${info.points} of the ${info.goal} points you need.`;
+  $('winLevels').innerHTML = info.lineup.filter(id => CHAR[id]).map(id => `<span class="rar-${rarityOf(id)}">${faceHtml(CHAR[id])} ${pointsOf(id)}</span>`).join('');
+  $('winBest').innerHTML = won ? '<b>Run won!</b>' : `You earned <b class="coin">$${info.pay}</b> in Paychecks for the shop.`;
+  endButtons(true, won ? 'New run' : `Pick for night ${info.night + 1}`, 'Title');
+  if (won) sfx.chime();
+  show('win');
+}
+// Caught on a Draft night: change the game over screen to say what happens to the run.
+function draftCaught() {
+  const lives = draftNightLost();
+  $('scareTitle').textContent = lives ? 'CAUGHT' : 'RUN OVER';
+  $('loseMsg').innerHTML += lives
+    ? `<br><b>${lives} ${lives === 1 ? 'life' : 'lives'} left.</b> Play the night again.`
+    : '<br><b>No lives left: the run is over.</b>';
+  endButtons(false, lives ? 'Retry the night' : 'New run', 'Title');
 }

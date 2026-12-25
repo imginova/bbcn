@@ -469,3 +469,25 @@ pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
 .mg-list button[aria-current="true"] .dim { color: var(--bg); }
 #mgArt { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 #gamePane .feed-head .coin { letter-spacing: .06em; }
+
+/* ---------- Draft night (run.js, renderDraft in screens.js) ---------- */
+/* The rarity colors: grey, green, blue, purple, gold. */
+.rar-common    { --rar: #b9c2bb; }
+.rar-uncommon  { --rar: #6fdc6f; }
+.rar-rare      { --rar: #5aa8ff; }
+.rar-epic      { --rar: #c98bff; }
+.rar-legendary { --rar: #ffc24a; }
+.rar { color: var(--rar); font-size: 12px; letter-spacing: .05em; }
+.draft-diffs button { text-transform: none; }
+.draft-diffs button[aria-pressed="true"] { border-color: var(--fg); background: rgba(143,227,154,.12); }
+.draft-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.draft-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; text-transform: none; border-color: var(--rar); position: relative; }
+.draft-card kbd { position: absolute; top: 4px; left: 4px; }
+.draft-card .nm { font-size: 13px; }
+.draft-card.taken { background: rgba(255,255,255,.08); box-shadow: 0 0 10px var(--rar) inset; }
+.draft-card.taken .dim { color: var(--rar); font-weight: 600; }
+.draft-lineup { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.draft-face { border-bottom: 2px solid var(--rar); padding-bottom: 2px; font-size: 13px; }
+.run-shop { max-width: 640px; }
+#winLevels .rar-common, #winLevels .rar-uncommon, #winLevels .rar-rare, #winLevels .rar-epic, #winLevels .rar-legendary { border-bottom: 2px solid var(--rar); }
+#draftRunBox:not([hidden]) { display: flex; flex-direction: column; gap: 12px; }
