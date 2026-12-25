@@ -74,15 +74,19 @@ const VSHOCK_PULL = 0.2;            // chance a second, times their `shock`, to 
 const VENT_GIVE_UP = 8;              // (15 at first: the test bot ran out of power on busy nights)
 
 // ---------- the ducts (left side) ----------
-// The audio lure plays for LURE_TIME seconds in the duct room you click. Every LURE_TICK seconds,
-// each duct crawler has a chance (its `lure` times LURE_PULL) to be tugged one room toward it (a
-// crawler with a NEGATIVE `lure` is pushed away from it instead), except one already at an office vent.
-// And, like Five Nights at Frickbear's 3 (on request, 2026-12-24: "have the lure work like it does in
-// frickbears 3"), a lure playing in a crawler's own room holds it there (see crawl in game.js).
-const LURE_TIME = 4;
-const LURE_COOL = 2;
+// The audio lure works like Five Nights at Frickbear's 3's (on request, 2026-12-24: "it being permanent
+// but being moveable and having a lower chance of working"): click a duct room and the lure plays there
+// until you click another room (it moves there) or the same room again (it stops). There's no time
+// limit and no recharge. Every LURE_TICK seconds, each duct crawler has a chance (its `lure` times
+// LURE_PULL) to be tugged one room toward it (a NEGATIVE `lure` would push it away), and a lure in a
+// crawler's own room holds it there (see crawl in game.js); neither works at an office vent.
+// (It used to play for 4 seconds with a 2-second recharge, and tug at 0.15: now it never stops, so the
+// tug is weaker.)
 const LURE_TICK = 0.25;
-const LURE_PULL = 0.15;
+const LURE_PULL = 0.05;
+// A lure in a crawler's own room holds it: each move it would make is skipped with a chance of its
+// `lure` times LURE_HOLD (JJ at 1 is held 60% of the time, Toy Bonnie 48%, BB 15%).
+const LURE_HOLD = 0.6;
 // While the heater is HELD, it pushes every duct crawler that feels it one room back every HEATER_STEP
 // seconds, except one that has already reached an office vent (like Frickbears).
 const HEATER_STEP = 2;     // (2.5 before the test bot)

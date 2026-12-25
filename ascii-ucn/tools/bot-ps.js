@@ -14,14 +14,9 @@
    clanks close.
    ===================================================================== */
 
-// Happy Frog: bot.js lures duct crawlers back when they're one room from the end, but for her that's
-// too late (the lure only tugs now and then, and the heater does nothing to her). A careful player
-// lures her back to the start as soon as her clanks get loud, up to three rooms out. The lure is free.
-BOT_JOBS.frg = (me, B) => {
-  if (!me.room || DUCTS[me.room].dist > 3 || DUCTS[me.room].dist === 0 || G.lure || G.lureCool > 0 || !B.can('sound')) return null;
-  return { key: `frg${me.uid}-lure-${me.room}`, urgency: 2 + DUCTS[me.room].dist * 2,
-    steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); playLure(MAPS.duct.start); })] };
-};
+// Happy Frog needs no job of her own any more: bot.js keeps the (now permanent) audio lure on the room of
+// whichever lure-able duct crawler is closest, and she's first in line, since the heater does nothing
+// to her.
 
 // Orville Elephant: you hear the trumpet and see 5 cards: read them and click the highest one.
 BOT_JOBS.orv = (me, B) => me.cards ? {

@@ -141,7 +141,7 @@ function newGame() {
     insts: [],            // every character instance in play tonight
     captions: [], note: '', noteUntil: 0,
     camCoins: [], coinT: COIN_EVERY,
-    lure: null, lureCool: 0, lureT: 0, lureTick: false,
+    lure: null, lureT: 0, lureTick: false,   // the audio lure: { room } while it plays
     heaterT: 0, heaterTick: false,
     vshock: null, vshockCool: 0,
     snare: null, ventTool: 'snare',   // the vent snare's room (or null), and which tool a vent click uses
@@ -300,9 +300,8 @@ function update(dt) {
   if (G.lure) {
     G.lureT -= dt;
     if (G.lureT <= 0) { G.lureT = LURE_TICK; G.lureTick = true; }
-    if (G.real >= G.lure.until || sysOff('sound')) G.lure = null;
+    if (sysOff('sound')) G.lure = null;   // (the lure itself never runs out: see playLure)
   }
-  G.lureCool = Math.max(0, G.lureCool - dt);
   // The heater runs only while it's held (Q or a Heater button). The first push comes HEATER_STEP after
   // you start holding it.
   const held = (heaterKey || heaterButton) && !sysOff('heater');
@@ -508,13 +507,14 @@ function rebootSound() {
 }
 
 // ---------- the ducts: the audio lure ----------
+// The audio lure (like Frickbears 3's): it keeps playing in its room until you move it to another room,
+// or click its own room again to stop it. Only one plays at a time.
 function playLure(room) {
   if (!G || G.over || G.paused) return;
   if (sysOff('sound')) { sfx.deny(); note('THE SOUND SYSTEM IS OFF'); return; }
-  if (G.lureCool > 0) { sfx.deny(); return; }
-  G.lure = { room, until: G.real + LURE_TIME };
+  if (G.lure && G.lure.room === room) { G.lure = null; sfx.click(); dirty = true; return; }
+  G.lure = { room };
   G.lureT = 0;
-  G.lureCool = LURE_TIME + LURE_COOL;
   sfx.lure();
   dirty = true;
 }
@@ -606,8 +606,8 @@ function crawl(me, dt) {
   me.moveT = d.every;
   if (!chance(me)) return null;
   // Like Five Nights at Frickbear's 3, a lure playing in a crawler's OWN room holds it in place: each
-  // move it would make is skipped with a chance of its `lure` (JJ, at 1, never moves while it plays).
-  if (me.sys === 'duct' && G.lure && G.lure.room === me.room && d.lure > 0 && Math.random() < d.lure) return null;
+  // move it would make is skipped with a chance of its `lure` times LURE_HOLD (config.js).
+  if (me.sys === 'duct' && G.lure && G.lure.room === me.room && d.lure > 0 && Math.random() < d.lure * LURE_HOLD) return null;
   me.room = stepRoom(me.sys, me.room);
   me.movedAt = G.real;
   dirty = true;
