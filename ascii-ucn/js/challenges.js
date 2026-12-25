@@ -129,7 +129,10 @@ const PRESETS = [
   // The new SP versions (2026-12-25), one special challenge each.
   { name: 'Lights Out', special: true, sp: ['sbn'], levels: { sbn: 10, fre: 10, chi: 10, pfr: 10, pfx: 10, ppu: 10 } },
   { name: 'Baby Steps', special: true, sp: ['b8b'], levels: { b8b: 10, fre: 10, bon: 10, chi: 10, fox: 10, pup: 10 } },
-  { name: 'Copy Everything', special: true, sp: ['mim'], levels: { mim: 10, pup: 5, lol: 5, b8b: 5, pfr: 5, cry: 5, fch: 5 } },
+  // (Copy Everything is SP Mimic with EVERY character the Mimic usually can't copy (mimic: false), on
+  // request, 2026-12-25: it had six of them at first, so it went up a version. Written out on purpose:
+  // when a new non-mimic character comes in, add it here and raise `v`.)
+  { name: 'Copy Everything', v: 2, special: true, sp: ['mim'], levels: { mim: 10, ...all(5, ['pup', 'sbn', 'pfr', 'pch', 'pfx', 'ppu', 'cry', 'nfx', 'job', 'nbb', 'b8b', 'gfr', 'rsb', 'hlp', 'lem', 'fru', 'cad', 'fch', 'ffr', 'ffx', 'lol']) } },
   { name: 'Price Gouging', special: true, sp: ['fch'], levels: { fch: 10, rsb: 5, tfr: 10, orv: 5 } },
 ];
 // The max night: everyone at 20, named after how many there are ("48/20").
