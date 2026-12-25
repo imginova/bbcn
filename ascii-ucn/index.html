@@ -54,10 +54,38 @@
       <p class="trio" id="titleTags" aria-hidden="true"></p>
       <div class="menu">
         <button id="btnPlay" type="button" class="primary">Custom night <kbd>Enter</kbd></button>
+        <button id="btnDraft" type="button">Draft night <kbd>D</kbd></button>
         <button id="btnHowTitle" type="button">How to play <kbd>H</kbd></button>
       </div>
       <p class="keys">Turn sound on: most of them warn you with a sound first. Anything someone says shows as a caption.</p>
       <p class="keys">A free fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's.</p>
+    </section>
+
+    <!-- DRAFT NIGHT: the roguelite mode's screen (run.js has the rules; renderDraft in screens.js
+         fills it in). With no run: the difficulties and New run. With a run: the cards, the lineup and
+         the shop between nights. -->
+    <section id="scr-draft" class="setup draft" hidden>
+      <p class="eyebrow">Draft night</p>
+      <h2 id="draftTitle">DRAFT NIGHT</h2>
+      <p class="sub" id="draftSub"></p>
+      <div id="draftNew">
+        <p class="sub">A run is several nights in a row. Before each night, take any of 5 cards: whoever you take stays for the whole run. Each one is worth points by how rare (and hard) they are. Survive a night with a lineup worth the goal to win. You have 3 lives; the difficulty also sets everyone's level.</p>
+        <div class="menu draft-diffs" id="draftDiffs"></div>
+      </div>
+      <div id="draftRunBox" hidden>
+        <div class="info" id="draftInfo"></div>
+        <div class="draft-cards" id="draftCards"></div>
+        <p class="sub">Your lineup</p>
+        <div class="draft-lineup" id="draftLineup"></div>
+        <p class="sub">Shop between nights</p>
+        <div class="shop-items run-shop" id="runShop"></div>
+      </div>
+      <div class="menu">
+        <button id="btnDraftStart" type="button" class="primary">New run <kbd>Enter</kbd></button>
+        <button id="btnDraftAbandon" type="button" hidden>Abandon run <kbd>X</kbd></button>
+        <button id="btnDraftBack" type="button">Title <kbd>Esc</kbd></button>
+      </div>
+      <p class="best" id="draftRecords"></p>
     </section>
 
     <!-- SETUP -->
@@ -220,7 +248,7 @@
 
     <!-- WIN -->
     <section id="scr-win" class="endcard" hidden>
-      <p class="eyebrow">Shift complete</p>
+      <p class="eyebrow" id="winEyebrow">Shift complete</p>
       <div class="big">6:00 AM</div>
       <p id="winMsg">You made it to morning.</p>
       <div class="lvls" id="winLevels"></div>
@@ -237,7 +265,7 @@
 <div id="scare" hidden>
   <pre class="art" id="scareArt"></pre>
   <div id="scareMsg" hidden>
-    <h2>GAME OVER</h2>
+    <h2 id="scareTitle">GAME OVER</h2>
     <p id="loseMsg"></p>
     <div class="menu">
       <button id="btnRetry" type="button" class="primary">Retry <kbd>Enter</kbd></button>
@@ -261,6 +289,7 @@
       <li><b>The controlled shock</b> on the cameras (X) zaps the camera you're watching.</li>
       <li><b class="coin">Fazcoins:</b> coins <span class="coin">($)</span> turn up on the cameras (click them), and you get one each time you clearly fend someone off. Spend them in the SHOP (Funtime Chica raises the prices while she runs it): a death coin (35, takes anyone out for the night, 1 a night), a battery pack (+10% power), a beartrap (an extra life), Time faster (the night goes 50% quicker) and the Mimic Ball (another of the last item you bought, for 1.5 times its price, once a night).</li>
       <li><b>Games</b> (GAMES tab, G): four little games (Lock Pick, Flappy, Motorist and Knife throw). Every point you score earns a <span class="coin">Fazcoin</span>, and the further one run goes, the more each point pays: twice as much after 10 points, three times after 20, and so on up to five times (in Knife throw it goes up with each log you finish). But the monitor stays up while you play, so it uses power, and you can't watch the office or the cameras. Switch tabs or lower the monitor and the game pauses; come back and press Enter or click to carry on.</li>
+      <li><b>Draft night</b> (on the title screen, D): a run of several nights. Before each one, take any of 5 cards; whoever you take stays for the whole run, worth points by their rarity (Common 5, Uncommon 10, Rare 20, Epic 35, Legendary 50). Survive a night with a lineup worth the goal to win (Easy 100, Normal 150, Hard 250, Nightmare 400); the difficulty also sets the level everyone plays at (5, 10, 15 or 20). You have 3 lives: getting caught costs one and you play that night again. Survived nights pay <b class="coin">Paychecks</b> for the shop between nights (lives, rerolls, head starts and upgrades). Quitting from the pause menu keeps the run.</li>
       <li><b>Captions:</b> anything someone says shows at the bottom of the view (the Captions button at the top turns them off).</li>
       <li><b>Crowded nights:</b> the more characters are on, the less often each one acts, so even everyone at 20 can be survived.</li>
       <li><b>The Mimic</b> can copy almost anyone who's on tonight, for one attack, at its own level. It acts exactly like them, but it looks like the Mimic.</li>
@@ -307,6 +336,7 @@
 <script src="js/chars-ps.js"></script>
 <script src="js/chars-later.js"></script>
 <script src="js/challenges.js"></script>    <!-- the challenges -->
+<script src="js/run.js"></script>           <!-- Draft night: the roguelite mode (runs, cards, the shop between nights) -->
 <script src="js/minigames.js"></script>     <!-- the GAMES tab: four little games that earn Fazcoins -->
 <script src="js/render.js"></script>        <!-- draws the night onto the screen -->
 <script src="js/screens.js"></script>       <!-- switching screens, custom night, how to play -->

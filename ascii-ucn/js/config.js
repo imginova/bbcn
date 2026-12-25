@@ -122,3 +122,47 @@ const CAPTION_TIME = 4;             // a caption stays this many seconds
 
 // ---------- score ----------
 // Tonight's score is the sum of the levels (X counts as 30). SP versions add nothing.
+
+// ---------- Draft night (run.js) ----------
+// A roguelite mode, like the owner's ASCII FNAF: Draft Night (on request, 2026-12-24: "add a draft
+// night mode to this game, don't add anyone [new]"). A run is several nights in a row: before each
+// night you take any of 5 cards, and whoever you take stays for the rest of the run. Each character
+// has a RARITY (RARITY_OF in run.js) that says how many points it's worth; win the run by surviving a
+// night with a lineup worth the difficulty's goal. The owner's choices: rarity per character, Draft
+// Night's rules, and the difficulty also sets the level everyone plays at; a shop between nights.
+// The rarities: points each, and how likely a card is to be that rarity (out of 100).
+const RARITIES = {
+  common:    { name: 'Common',    points: 5,  weight: 40 },
+  uncommon:  { name: 'Uncommon',  points: 10, weight: 27 },
+  rare:      { name: 'Rare',      points: 20, weight: 18 },
+  epic:      { name: 'Epic',      points: 35, weight: 10 },
+  legendary: { name: 'Legendary', points: 50, weight: 5 },
+};
+const RARITY_ORDER = Object.keys(RARITIES);
+// The difficulties: the points goal, and the level everyone in the lineup plays at.
+const RUN_DIFFS = {
+  easy:      { name: 'Easy',      goal: 100, level: 5 },
+  normal:    { name: 'Normal',    goal: 150, level: 10 },
+  hard:      { name: 'Hard',      goal: 250, level: 15 },
+  nightmare: { name: 'Nightmare', goal: 400, level: 20 },
+};
+const RUN_DIFF_ORDER = Object.keys(RUN_DIFFS);
+const OFFER_SIZE = 5;                // cards before each night
+const START_LIVES = 3, MAX_LIVES = 5;
+// A survived night pays Paychecks ($) for the shop between nights: PAY_BASE, plus 1 for every
+// PAY_POINTS points in the lineup, plus 1 for every POWER_PER_COIN % of power left, plus every Fazcoin
+// still in your pocket. (A lost night pays nothing.)
+const PAY_BASE = 5, PAY_POINTS = 25, POWER_PER_COIN = 5;
+// The shop between nights (Draft Night's, trimmed). `once`: once per pick screen; `upgrade`: bought once,
+// lasts the rest of the run; `step`: the price goes up this much each time on the same pick screen.
+const RUN_SHOP = {
+  life:      { name: 'Extra life',       price: 40, desc: `One more life (up to ${MAX_LIVES})` },
+  reroll:    { name: 'Reroll',           price: 6, step: 3, desc: 'New cards (the ones you took go back)' },
+  pocket:    { name: 'Pocket coins',     price: 8, once: true, desc: 'Start the next night with 10 Fazcoins' },
+  freeDeath: { name: 'Free death coin',  price: 12, once: true, desc: 'Next night\'s death coin costs nothing' },
+  saver:     { name: 'Power saver',      price: 30, upgrade: true, desc: 'Everything uses 15% less power' },
+  coolFan:   { name: 'Cool fan',         price: 25, upgrade: true, desc: 'The office heats up 20% slower' },
+  finder:    { name: 'Coin finder',      price: 25, upgrade: true, desc: 'Coins turn up on the cameras more often' },
+  backup:    { name: 'Backup generator', price: 40, upgrade: true, desc: 'The first power-out each night puts the power back to 15%' },
+};
+const POCKET_COINS = 10, SAVER_DRAIN = 0.85, COOL_HEAT = 0.8, FINDER_WAIT = 0.6, BACKUP_POWER = 15;

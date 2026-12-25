@@ -37,11 +37,43 @@ onClick('btnCam', toggleCam);
 onClick('btnMask', toggleMask);
 onClick('btnFan', toggleFan);
 onClick('btnResume', () => setPaused(false));
-onClick('btnQuit', () => { showPause(false); goSetup(); });
-onClick('btnAgainWin', startNight);
-onClick('btnLevelsWin', goSetup);
-onClick('btnRetry', startNight);
-onClick('btnLevelsLose', goSetup);
+// On a Draft night (run.js) these buttons go to the run instead: `draft` is set while one is on.
+const endAgain = () => draft ? draftAgain() : startNight();
+const endLeave = () => draft ? draftLeave() : goSetup();
+onClick('btnQuit', () => { showPause(false); if (draft) quitDraftNight(); else goSetup(); });
+onClick('btnAgainWin', endAgain);
+onClick('btnLevelsWin', endLeave);
+onClick('btnRetry', endAgain);
+onClick('btnLevelsLose', endLeave);
+
+// ---------- Draft night ----------
+onClick('btnDraft', showDraft);
+onClick('btnDraftStart', () => { if (draftRun) beginDraftNight(); else { newDraftRun(); renderDraft(); } });
+onClick('btnDraftAbandon', () => { abandonDraftRun(); renderDraft(); });
+onClick('btnDraftBack', () => show('title'));
+$('draftDiffs').addEventListener('click', e => {
+  const b = e.target.closest('[data-diff]');
+  if (!b) return;
+  setDraftDiff(b.dataset.diff);
+  sfx.click();
+  renderDraft();
+});
+// Cards, lineup faces and shop items react on pointerdown (they're redrawn after every change).
+$('draftRunBox').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const card = e.target.closest('[data-card]'), item = e.target.closest('[data-runshop]');
+  if (card) togglePick(card.dataset.card);
+  else if (item && !item.disabled) buyRun(item.dataset.runshop);
+  else return;
+  sfx.init();
+  renderDraft();
+  e.preventDefault();
+});
+$('draftRunBox').addEventListener('pointerover', e => {
+  const el = e.target.closest('[data-card], [data-who]');
+  const id = el ? el.dataset.card || el.dataset.who : null;
+  if (id && id !== draftHover) { draftHover = id; renderDraft(); }
+});
 
 // Clicking the doors themselves works too.
 $('doorL').addEventListener('click', () => toggleDoor('L'));
@@ -317,14 +349,28 @@ document.addEventListener('keydown', e => {
   }
   if (!$('scare').hidden) {
     if ($('scareMsg').hidden) return;
-    if (k === 'Enter' || k === 'r') { e.preventDefault(); startNight(); }
-    else if (k === 'c' || k === 'Escape') goSetup();
+    if (k === 'Enter' || k === 'r') { e.preventDefault(); endAgain(); }
+    else if (k === 'c' || k === 'Escape') endLeave();
     return;
   }
 
   if (currentScreen === 'title') {
     if (k === 'Enter') { e.preventDefault(); show('setup'); }
     else if (k === 'h') openHowto();
+    else if (k === 'd') showDraft();
+
+  } else if (currentScreen === 'draft') {
+    // Enter starts (a new run, or the night); 1 to 5 take a card (or pick a difficulty with no run).
+    if (k === 'Enter') { e.preventDefault(); $('btnDraftStart').click(); }
+    else if (k === 'Escape') show('title');
+    else if (k === 'h') openHowto();
+    else if (k === 'x' && draftRun) { abandonDraftRun(); renderDraft(); }
+    else if (/^[1-5]$/.test(k)) {
+      const i = Number(k) - 1;
+      if (draftRun && draftRun.offer[i]) togglePick(draftRun.offer[i]);
+      else if (!draftRun && RUN_DIFF_ORDER[i]) { setDraftDiff(RUN_DIFF_ORDER[i]); sfx.click(); }
+      renderDraft();
+    }
 
   } else if (currentScreen === 'setup') {
     if (k === 'ArrowUp' || k === 'w') { e.preventDefault(); moveSel(0, -1); }
@@ -368,8 +414,8 @@ document.addEventListener('keydown', e => {
     else if (k === 'h') openHowto();
 
   } else if (currentScreen === 'win') {
-    if (k === 'Enter' || k === 'r') { e.preventDefault(); startNight(); }
-    else if (k === 'c' || k === 'Escape') goSetup();
+    if (k === 'Enter' || k === 'r') { e.preventDefault(); endAgain(); }
+    else if (k === 'c' || k === 'Escape') endLeave();
   }
 });
 document.addEventListener('keyup', e => {
