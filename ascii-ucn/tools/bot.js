@@ -118,10 +118,16 @@ function makeBot(profile) {
     const close = ducts.some(me => me.def.heat && DUCTS[me.room].dist >= 1 && DUCTS[me.room].dist <= 2);
     if (close && !heaterKey && B.can('heater')) jobs.push({ key: 'heater-on', urgency: 2, steps: () => [B.act(() => { B.free('heater'); heaterKey = true; })] });
     if (heaterKey && !close && !isOn('rfr')) jobs.push({ key: 'heater-off', urgency: 20, steps: () => [B.act(() => { heaterKey = false; })] });
-    // The audio lure, for duct crawlers the heater doesn't push (Happy Frog) or when the heater is off:
-    // lure them back toward the start when they're close (but not yet at an office vent).
-    const lureMe = ducts.find(me => me.def.lure > 0 && DUCTS[me.room].dist === 1 && (!me.def.heat || !B.can('heater')));
-    if (lureMe && !G.lure && G.lureCool <= 0 && B.can('sound')) jobs.push({ key: 'lure-' + lureMe.uid, urgency: 3, steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); playLure(MAPS.duct.start); })] });
+    // The audio lure (it stays on until it's moved, like Frickbears 3's): with any lure-able duct crawler
+    // around, keep it at the start of the ducts. It tugs them back faster than they crawl forward, and
+    // holds whoever it has pulled all the way back. (Holding one in its own room instead wasn't enough:
+    // the hold only works part of the time, so it still crept forward.)
+    const lureMe = ducts.find(me => me.def.lure > 0 && !isEnd('duct', me.room));
+    const home = MAPS.duct.start;
+    if (lureMe && (!G.lure || G.lure.room !== home) && B.can('sound')) {
+      jobs.push({ key: 'lure-home', urgency: 2 + Math.min(...ducts.filter(m => m.def.lure > 0).map(m => DUCTS[m.room].dist)),
+        steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); if (!G.lure || G.lure.room !== home) playLure(home); })] });
+    }
     // The vent snare: when a crawler it catches (Mangle) is 2 rooms from the vent door, set the snare in
     // a room she could step into next (a guess when there are two).
     for (const me of live().filter(m => m.def.sys === 'vent' && m.def.snare && m.room && VENTS[m.room].dist === 2)) {

@@ -199,7 +199,7 @@ function renderVents() {
   }
   if (showDuct) {
     setHtml($('ductMap'), toHtml(mapGrid('duct')));
-    $('lureState').textContent = sysOff('sound') ? 'SOUND SYSTEM OFF' : G.lure ? 'LURE PLAYING' : G.lureCool > 0 ? 'LURE RECHARGING' : 'click a room: audio lure';
+    $('lureState').textContent = sysOff('sound') ? 'SOUND SYSTEM OFF' : G.lure ? `LURE IN ${G.lure.room.toUpperCase()}: click another room to move it` : 'click a room: audio lure';
     $('btnDuctHeater').textContent = sysOff('heater') ? 'Heater: ' + offText('heater') : G.heater ? 'Heater: ON' : 'Heater (hold Q)';
     $('btnDuctHeater').classList.toggle('on', G.heater);
   }

@@ -22,7 +22,7 @@ function psSay(me, text, pitch) {
 }
 
 // ---------- Happy Frog ----------
-// A duct crawler (left side). The audio lure always fools her, but the heater does nothing to her.
+// A duct crawler (left side). The audio lure is the only thing that works on her (the heater does nothing).
 // At the end of the ducts she peeks out of the duct opening in your office (see office() below).
 // A Mimic copy only gets one try: it gives up after FROG_COPY_TIME seconds, or as soon as a lure has
 // pulled it all the way back to the start of the ducts.
@@ -31,23 +31,22 @@ const FROG_COPY_TIME = 30;
 // (ductWindow + FROG_END_EXTRA), because the lure, the only thing that works on her, tugs more slowly
 // than the heater pushes. Added after the test bot: with plain ductWindow an average player won 7/10.
 const FROG_END_EXTRA = 1.5;
-// "Always fooled by the lure": while an audio lure plays, she stops crawling toward you and follows it,
-// with a FROG_FOLLOW chance each lure tick (every LURE_TICK = 0.25 s) to move one room toward it.
-// (Before the tuning round she used the shared rule: a 15% tug per tick, and she kept crawling forward
-// while the lure played, so she often reached the end anyway. 0.15 -> FROG_FOLLOW, and no forward crawl.)
-const FROG_FOLLOW = 0.5;
+// The lure: she uses the shared rule (crawl in game.js) with her `lure` of 1: tugged toward it, and held
+// part of the time while it plays in her room (0.7 was too weak: the test bot won 2 of 6 at level 20). (She used to stop and follow a playing lure, a 50% step
+// each tick; that would have frozen her all night once the lure stopped running out, 2026-12-24.)
 defChar({
   id: 'frg', name: 'Happy Frog', game: 'Pizzeria Simulator', color: '#7fd36b',
   // Her numbers for the Stats view of the info box (lv is her effective level).
   stats: lv => [
     ['Moves through the ducts', `a ${pct(lv / 20)} chance every ${secs(CHAR.frg.every)}`],
-    ['Lure fools her', `always: while it plays she follows it (${pct(FROG_FOLLOW)} chance a step, 4 times a second)`],
+    ['Audio lure fools her', `${pct(CHAR.frg.lure)} of the time`],
+    ['A lure in her own room holds her', `${pct(CHAR.frg.lure * LURE_HOLD)} of her moves`],
     ['Heater pushes her back', 'no'],
     ['Time at the end before she climbs in', secs(ductWindow(lv) + FROG_END_EXTRA)],
   ],
   icon: ['(o)(o)', '(\\__/)', ' >=< '], iconAccent: [' w  w', '', ' ppp'],
   where: 'Left ducts',
-  desc: 'Crawls through the left ducts toward your office. The audio lure always fools her, so play it in a room away from the end to pull her back. The heater does nothing to her. If she reaches the end, she climbs in after a moment.',
+  desc: 'Crawls through the left ducts toward your office. The audio lure is the only thing that works on her: it usually fools her, and played right on her room it often holds her still. The heater does nothing to her. If she reaches the end, she climbs in after a moment.',
   line: 'Ribbit! Nobody ever said this frog was friendly.',
   sys: 'duct', every: 5, letter: 'H', lure: 1, heat: false, shock: 0,
   art: {
@@ -76,15 +75,7 @@ defChar({
             ppp`),
   init(me) { crawlStart(me); me.copyT = FROG_COPY_TIME; },
   update(me, dt) {
-    if (G.lure) {
-      // Following the lure (see FROG_FOLLOW). Her own move timer waits meanwhile.
-      if (G.lureTick && me.room !== G.lure.room && !isEnd('duct', me.room) && Math.random() < FROG_FOLLOW) {
-        me.room = stepToward('duct', me.room, G.lure.room);
-        me.endT = 0;
-        sfx.ventMove(DUCTS[me.room].dist, -0.6);
-        dirty = true;
-      }
-    } else crawl(me, dt);
+    crawl(me, dt);
     if (me.mimic) {
       me.copyT -= dt * G.pace;
       if (me.room !== MAPS.duct.start) me.wentOut = true;

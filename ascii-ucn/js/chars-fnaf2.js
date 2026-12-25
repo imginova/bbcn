@@ -24,7 +24,7 @@ function ductFace(me, g, face) {
 const ductStats = (c, lv) => [
   ['Moves through the ducts', `a ${pct(lv / 20)} chance every ${secs(c.every)}`],
   c.lure < 0 ? ['Audio lure pushes it away', `${pct(-c.lure)} of the time`] : ['Audio lure fools it', c.lure >= 1 ? 'always' : `${pct(c.lure)} of the time`],
-  ...(c.lure > 0 ? [['A lure in its own room holds it', c.lure >= 1 ? 'always' : `${pct(c.lure)} of its moves`]] : []),
+  ...(c.lure > 0 ? [['A lure in its own room holds it', `${pct(c.lure * LURE_HOLD)} of its moves`]] : []),
   ['Heater pushes it back', c.heat ? 'yes' : 'no'],
 ];
 // Toy Bonnie and Toy Chica: they climb in a moment after reaching the end.
@@ -212,16 +212,17 @@ function tfrAsk(me, cost) {
 }
 
 // ---------- Toy Bonnie ----------
-// Fast through the ducts, and always fooled by the audio lure. The heater pushes him back.
+// Fast through the ducts, and nearly always fooled by the audio lure. The heater pushes him back.
 defChar({
   id: 'tbo', name: 'Toy Bonnie', game: 'FNAF 2', color: '#5aa8ff',
   icon: ['/\\ /\\', '(^o^)', ' >=< '], iconAccent: ['', ' g g', ' rrr'],
   where: 'Left ducts',
-  desc: 'Crawls fast through the left ducts (B on the duct map). He always follows the audio lure, and the heater pushes him back. If he reaches the end, he climbs in a moment later unless the heater pushes him back out.',
+  desc: 'Crawls fast through the left ducts (B on the duct map). He nearly always falls for the audio lure, and the heater pushes him back. If he reaches the end, he climbs in a moment later unless the heater pushes him back out.',
   line: 'Surprise! The ducts lead right to you.',
   stats: lv => toyStats(CHAR.tbo, lv),
   noCoins: true,   // nothing to bang on in the ducts, so no Fazcoin (this makes the Stats view say so)
-  sys: 'duct', every: 3, letter: 'B', lure: 1, heat: true, shock: 0,
+  // (lure 1 until the lure stopped running out, 2026-12-24: at 1 a lure left on his room would hold him all night.)
+  sys: 'duct', every: 3, letter: 'B', lure: 0.8, heat: true, shock: 0,
   scare: accent(art(String.raw`
      /\         /\
     /  \       /  \
@@ -386,7 +387,7 @@ defChar({
   id: 'jj', name: 'JJ', game: 'FNAF 2', color: '#f7b8c8',
   icon: [' -+- ', '(^u^)', ' /#\\ '], iconAccent: [' vvv', ' m m', '  p'],
   where: 'Left ducts',
-  desc: 'Crawls through the left ducts (j on the duct map). Like in Frickbears 3, she always follows the audio lure, and a lure played right on her room holds her still, but the heater does nothing to her. When she reaches the end you hear her giggle: put the mask on quickly and she crawls back. Too slow, and she jumpscares you and breaks your doors for 15 seconds (both fly open). She never kills.',
+  desc: 'Crawls through the left ducts (j on the duct map). Like in Frickbears 3, she\'s the easiest to lure (a lure played right on her room holds her more often than anyone), but the heater does nothing to her. When she reaches the end you hear her giggle: put the mask on quickly and she crawls back. Too slow, and she jumpscares you and breaks your doors for 15 seconds (both fly open). She never kills.',
   line: 'Hee hee! Doors are no fun anyway.',
   stats: lv => [
     ...babyStats(CHAR.jj, lv),
