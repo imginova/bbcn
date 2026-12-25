@@ -24,6 +24,7 @@ function ductFace(me, g, face) {
 const ductStats = (c, lv) => [
   ['Moves through the ducts', `a ${pct(lv / 20)} chance every ${secs(c.every)}`],
   c.lure < 0 ? ['Audio lure pushes it away', `${pct(-c.lure)} of the time`] : ['Audio lure fools it', c.lure >= 1 ? 'always' : `${pct(c.lure)} of the time`],
+  ...(c.lure > 0 ? [['A lure in its own room holds it', c.lure >= 1 ? 'always' : `${pct(c.lure)} of its moves`]] : []),
   ['Heater pushes it back', c.heat ? 'yes' : 'no'],
 ];
 // Toy Bonnie and Toy Chica: they climb in a moment after reaching the end.
@@ -335,14 +336,16 @@ defChar({
   id: 'bb', name: 'BB', game: 'FNAF 2', color: '#f2b48a',
   icon: [' -+- ', '(^_^)', ' /#\\ '], iconAccent: [' brb', '', '  r'],
   where: 'Left ducts',
-  desc: 'Crawls through the left ducts (b on the duct map); the lure and the heater both work on him. When he reaches the end you hear him laugh: put the mask on quickly and he crawls back. Too slow, and he jumpscares you and steals your flashlight for 15 seconds. He never kills.',
+  desc: 'Crawls through the left ducts (b on the duct map). Like in Frickbears 3, he\'s unlikely to be fooled by the audio lure, but the heater pushes him back. When he reaches the end you hear him laugh: put the mask on quickly and he crawls back. Too slow, and he jumpscares you and steals your flashlight for 15 seconds. He never kills.',
   sp: 'He keeps your flashlight all night, from the very start.',
   line: 'Hi! Can I keep your flashlight?',
   stats: lv => [
     ...babyStats(CHAR.bb, lv),
     ['If you\'re too slow', `no flashlight for ${BABY_BREAK} s`],
   ],
-  sys: 'duct', every: 5, letter: 'b', lure: 0.6, heat: true, shock: 0,
+  // (lure 0.6 until 2026-12-24, when the lure was made like Frickbears 3's, where BB is "unlikely to be
+  // fooled by the audio lure".)
+  sys: 'duct', every: 5, letter: 'b', lure: 0.25, heat: true, shock: 0,
   scare: accent(art(String.raw`
           --+--
          _.---._
@@ -383,13 +386,15 @@ defChar({
   id: 'jj', name: 'JJ', game: 'FNAF 2', color: '#f7b8c8',
   icon: [' -+- ', '(^u^)', ' /#\\ '], iconAccent: [' vvv', ' m m', '  p'],
   where: 'Left ducts',
-  desc: 'Crawls through the left ducts (j on the duct map); the heater pushes her back, but she\'s contrary (like some Frickbears crawlers): the audio lure pushes her AWAY from it, so play it on the far side of her. When she reaches the end you hear her giggle: put the mask on quickly and she crawls back. Too slow, and she jumpscares you and breaks your doors for 15 seconds (both fly open). She never kills.',
+  desc: 'Crawls through the left ducts (j on the duct map). Like in Frickbears 3, she always follows the audio lure, and a lure played right on her room holds her still, but the heater does nothing to her. When she reaches the end you hear her giggle: put the mask on quickly and she crawls back. Too slow, and she jumpscares you and breaks your doors for 15 seconds (both fly open). She never kills.',
   line: 'Hee hee! Doors are no fun anyway.',
   stats: lv => [
     ...babyStats(CHAR.jj, lv),
     ['If you\'re too slow', `your doors break for ${BABY_BREAK} s`],
   ],
-  sys: 'duct', every: 5, letter: 'j', lure: -0.6, heat: true, shock: 0,
+  // (She was pushed AWAY by the lure until 2026-12-24; in Frickbears 3 she's "extremely susceptible to the
+  // audio lure" and "completely immune to the heater", so now she's that.)
+  sys: 'duct', every: 5, letter: 'j', lure: 1, heat: false, shock: 0,
   scare: accent(art(String.raw`
           --+--
          _.---._
@@ -887,6 +892,9 @@ defChar({
   icon: ['/\\ /\\', '(o o)', ' VVV '], iconAccent: ['', ' w w', ' www'],
   where: 'Everywhere',
   desc: 'Every so often the office and the cameras go dark for a while: hold the flashlight to see what it lights. He never gets you himself, but everyone else is harder to spot. Shadow Freddy never comes while it\'s dark.',
+  // The Mimic copies attacks, and he has none (on request, 2026-12-24: "use common sense" about who
+  // the Mimic can copy).
+  mimic: false,
   line: 'You never saw me. That was the point.',
   stats: lv => [
     ['Darkness comes every', secsRange(sbnWait(lv))],

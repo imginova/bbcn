@@ -225,6 +225,9 @@ defChar({
   icon: [' \\|/ ', '(.>.)', ' {V} '], iconAccent: ['', ' w w'],
   where: 'Office, then the cameras',
   desc: 'Appears at the top of your office, and 5 shadow cupcakes {^} hide on 5 different cameras. Find them all on the cameras and click them before time runs out. If you don\'t, she jumpscares you and the sound system switches off (no music boxes, no audio lure) until you press REBOOT SOUND on the cameras.',
+  // Each camera has ONE spot for a shadow cupcake (PCH_SPOTS), so a Mimic copy's cupcakes would land
+  // right on top of hers (on request, 2026-12-24: "use common sense" about who the Mimic can copy).
+  mimic: false,
   line: 'You missed one. You always miss one.',
   stats: lv => [
     ['Comes back every', secsRange(pchWait(lv))],
