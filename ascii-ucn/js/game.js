@@ -79,7 +79,8 @@ const MARK_INFO = {
   fast: { sym: '1×', text: 'Beaten without Time faster', name: 'No speed up' },
   both: { sym: '✓✓', text: 'Beaten without either, in one night', name: 'No death coin and no speed up' },
 };
-const hasMark = (kind, p) => marks[kind].includes(clearKey(p)) && cleared.includes(clearKey(p));
+// (A mark saved under one of the challenge's old keys counts too: presetKeys in challenges.js.)
+const hasMark = (kind, p) => presetKeys(p).some(k => marks[kind].includes(k)) && cleared.includes(clearKey(p));
 let captionsOn = true;
 
 function loadProgress() {
@@ -90,7 +91,8 @@ function loadProgress() {
   spPicked = store.get('sp', {});
   best = store.get('best', null);
   savedTicks = store.get('cleared', []);
-  cleared = savedTicks.filter(k => PRESETS.some(p => clearKey(p) === k));
+  // The ✓s that count today: each challenge whose key (or an old key in its `was`) is saved.
+  cleared = PRESETS.filter(p => presetKeys(p).some(k => savedTicks.includes(k))).map(clearKey);
   kills = store.get('kills', {});
   const savedMarks = store.get('marks', {});
   for (const kind in MARK_INFO) marks[kind] = Array.isArray(savedMarks[kind]) ? savedMarks[kind] : [];
@@ -746,9 +748,10 @@ function win() {
   let firstTime = false;
   const earned = {}, newMarks = [];
   if (challenge) {
-    const key = clearKey(challenge);
-    firstTime = !savedTicks.includes(key);
-    if (firstTime) { savedTicks.push(key); store.set('cleared', savedTicks); }
+    const key = clearKey(challenge), keys = presetKeys(challenge);
+    // (An old key in `was` counts as already beaten; the new key is saved either way.)
+    firstTime = !keys.some(k => savedTicks.includes(k));
+    if (!savedTicks.includes(key)) { savedTicks.push(key); store.set('cleared', savedTicks); }
     if (!cleared.includes(key)) cleared.push(key);
     // The marks: no death coin used tonight (G.removed lists everyone one took out, a Mimic Ball copy
     // too), and no Time faster (G.timeMult only goes above 1 when one is bought or copied).
@@ -756,9 +759,11 @@ function win() {
     earned.fast = G.timeMult === 1;
     earned.both = earned.coin && earned.fast;
     for (const kind in MARK_INFO) {
-      if (earned[kind] && !marks[kind].includes(key)) { marks[kind].push(key); newMarks.push(kind); }
+      if (!earned[kind] || marks[kind].includes(key)) continue;
+      marks[kind].push(key);
+      if (!keys.some(k => marks[kind].includes(k) && k !== key)) newMarks.push(kind);   // (not new if an old key had it)
     }
-    if (newMarks.length) store.set('marks', marks);
+    store.set('marks', marks);
   }
   showWin(sum, isBest, challenge, firstTime, earned, newMarks);
 }

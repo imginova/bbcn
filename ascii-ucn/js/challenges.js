@@ -53,11 +53,16 @@ const PRESETS = [
   { name: 'Bears Attack 2', v: 4, levels: { fre: 10, pfr: 10, rfr: 10, hlp: 10, wfr: 5, tfr: 5, gfr: 5, sfr: 5, ffr: 5, nfr: 5 } },
   { name: 'Bears Attack 3', v: 4, levels: { fre: 20, pfr: 15, rfr: 10, hlp: 15, wfr: 15, tfr: 10, gfr: 10, sfr: 10, ffr: 10, nfr: 15, gol: 15, mol: 15 } },
   // Attention: the phone, the music box, Lolbit, Orville, BB, JJ, Helpy, Candy Cadet and Ballora first;
-  // Funtime Foxy, Music Man, Nightmare BB and the Phantom Puppet join in the second. (Candy Cadet and
-  // Ballora moved into the first on request, 2026-12-23, "because there is very little that can kill",
-  // and the Puppet went up to 10.)
+  // Funtime Foxy and Music Man join in the second; Nightmare BB and the Phantom Puppet in the third.
+  // (Candy Cadet and Ballora moved into the first on request, 2026-12-23, "because there is very little
+  // that can kill", and the Puppet went up to 10.)
+  // (On request, 2026-12-24: "make pay attention 2 pay attention 3 and make a pay attention 2 that is an
+  // in between". The new Pay Attention 2 is v8, above every old Pay Attention 2 version, so no old ✓
+  // counts for it. Pay Attention 3 is the old Pay Attention 2 exactly, so `was` lets its old ✓ and marks
+  // count for it: see presetKeys below.)
   { name: 'Pay Attention 1', v: 8, levels: { pho: 10, pup: 10, lol: 5, orv: 5, bb: 5, jj: 5, hlp: 5, cad: 5, bal: 5 } },
-  { name: 'Pay Attention 2', v: 7, levels: { pho: 20, pup: 10, lol: 20, orv: 10, bb: 20, jj: 20, hlp: 20, cad: 10, bal: 20, ffx: 10, mus: 20, nbb: 20, ppu: 10 } },
+  { name: 'Pay Attention 2', v: 8, levels: { pho: 15, pup: 10, lol: 10, orv: 8, bb: 10, jj: 10, hlp: 10, cad: 8, bal: 10, ffx: 5, mus: 10 } },
+  { name: 'Pay Attention 3', was: ['Pay Attention 2 v7'], levels: { pho: 20, pup: 10, lol: 20, orv: 10, bb: 20, jj: 20, hlp: 20, cad: 10, bal: 20, ffx: 10, mus: 20, nbb: 20, ppu: 10 } },
   // The ladies: Chica, Toy Chica, Funtime Chica, 8-bit Baby, Phantom Chica and JJ first; Mangle, Circus
   // Baby, Ballora and Jack-O Chica next; Happy Frog, Bonnet, Jackie (and Funtime Foxy) last.
   { name: 'Ladies Night 1', v: 6, levels: { chi: 5, tch: 5, fch: 5, b8b: 5, pch: 5, jj: 1 } },
@@ -132,7 +137,8 @@ const FLAVOR = {
   'Bears Attack 3': 'Every bear, at once, all night.',
   'Pay Attention 1': 'Phones, music boxes, cards and giggling babies. Don\'t look away.',
   // (The cymbals moved to Pay Attention 2 with Music Man when the sets were rebuilt.)
-  'Pay Attention 2': 'Everything needs you right now.',
+  'Pay Attention 2': 'More to watch, more to hear, and a fox who keeps to a schedule.',
+  'Pay Attention 3': 'Everything needs you right now.',
   'Ladies Night 1': 'A quiet night with the girls. Mostly quiet.',
   'Ladies Night 2': 'The ladies are a little less patient tonight.',
   'Ladies Night 3': 'The ladies (and one fox who invited himself) at full strength.',
@@ -186,6 +192,10 @@ FLAVOR[MAX_PRESET.name] = 'Everyone. Everything. Level 20.';
 
 // The ✓ key: the name plus the version.
 const clearKey = p => `${p.name} v${p.v || 1}`;
+// Every key a challenge's ✓ (and marks) can be saved under: its own, plus any in `was`, the keys of a
+// challenge it IS but under an old name (Pay Attention 3 was "Pay Attention 2 v7"). Nothing saved is
+// renamed or removed: an old key simply counts for the new challenge too.
+const presetKeys = p => [clearKey(p), ...(p.was || [])];
 // The points a challenge is worth: its levels added up (X counts as 30; SP versions add nothing).
 const presetPoints = p => Object.values(p.levels).reduce((sum, lv) => sum + lv, 0);
 // The challenge the current levels (and SP switches) match exactly, or null.
