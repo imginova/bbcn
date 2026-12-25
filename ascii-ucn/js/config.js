@@ -77,6 +77,8 @@ const VENT_GIVE_UP = 8;              // (15 at first: the test bot ran out of po
 // The audio lure plays for LURE_TIME seconds in the duct room you click. Every LURE_TICK seconds,
 // each duct crawler has a chance (its `lure` times LURE_PULL) to be tugged one room toward it (a
 // crawler with a NEGATIVE `lure` is pushed away from it instead), except one already at an office vent.
+// And, like Five Nights at Frickbear's 3 (on request, 2026-12-24: "have the lure work like it does in
+// frickbears 3"), a lure playing in a crawler's own room holds it there (see crawl in game.js).
 const LURE_TIME = 4;
 const LURE_COOL = 2;
 const LURE_TICK = 0.25;

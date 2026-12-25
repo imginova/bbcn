@@ -605,6 +605,9 @@ function crawl(me, dt) {
   if (me.moveT > 0) return null;
   me.moveT = d.every;
   if (!chance(me)) return null;
+  // Like Five Nights at Frickbear's 3, a lure playing in a crawler's OWN room holds it in place: each
+  // move it would make is skipped with a chance of its `lure` (JJ, at 1, never moves while it plays).
+  if (me.sys === 'duct' && G.lure && G.lure.room === me.room && d.lure > 0 && Math.random() < d.lure) return null;
   me.room = stepRoom(me.sys, me.room);
   me.movedAt = G.real;
   dirty = true;
