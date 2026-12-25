@@ -429,6 +429,12 @@ pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
 @media (max-width: 560px) { .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* On the VENTS tab both maps sit side by side (or stacked on a phone). */
 #ventPane .feed { align-items: stretch; }
+/* The two map headers never make their box wider than its map (a long status used to stretch the duct box
+   and push it under the vent map when the lure was placed): width 0 + min-width 100% means "as wide as
+   the box, whatever the text", and text that doesn't fit is cut off with an ellipsis (...). */
+#ventPane .feed-head { width: 0; min-width: 100%; }
+#ventPane .feed-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ventPane .feed-head span:first-child { flex-shrink: 0; }   /* (the map's name is never cut) */
 /* What the Mimic is copying right now: a small tag in the top left of the view. */
 .mimic-tag { position: absolute; top: 4px; left: 4px; font-size: 11px; letter-spacing: .1em; background: rgba(0,0,0,.8);
   border: 1px solid currentColor; padding: 1px 6px; pointer-events: none !important; }
