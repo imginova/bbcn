@@ -126,13 +126,20 @@ const PRESETS = [
   // (Shadow Realm used SP Shadow Freddy until his SP was removed, 2026-12-25: now it's SP Shadow Bonnie's all-night
   // blackout, and Shadow Freddy, who never comes in the dark, left the lineup.)
   { name: 'Shadow Realm', v: 3, special: true, sp: ['sbn'], levels: { sbn: 20, pfr: 10, pch: 10, ppu: 10 } },
-  { name: 'Boop Marathon', special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5 } },
+  // (Boop Marathon went to v2 when SP Bonnet started running at 12 AM, 2026-12-25.)
+  { name: 'Boop Marathon', v: 2, special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5 } },
   { name: 'Who Turned Off the Lights?', v: 4, special: true, sp: ['bb'], levels: { bb: 10, fre: 10, bon: 10, chi: 10, fox: 10, gol: 10, tfr: 10, pup: 10 } },
   { name: 'Pay Up', v: 3, special: true, sp: ['tfr'], levels: { tfr: 10, rsb: 1, orv: 10, lem: 5, fru: 5 } },
   { name: 'Mimic Madness', special: true, sp: ['lol'], levels: { mim: X, lol: 10, jac: 10 } },
   // The new SP versions (2026-12-25), one special challenge each.
   { name: 'Lights Out', special: true, sp: ['sbn'], levels: { sbn: 10, fre: 10, chi: 10, pfr: 10, pfx: 10, ppu: 10 } },
-  { name: 'Baby Steps', special: true, sp: ['b8b'], levels: { b8b: 10, fre: 10, bon: 10, chi: 10, fox: 10, pup: 10 } },
+  // Baby Steps has someone who needs each system SP 8-bit Baby can sit on (on request, 2026-12-25: "at least
+  // one character that requires each system"; it was the four FNAF 1 door walkers and the Puppet, v1):
+  // Freddy the doors, Phantom Freddy the flashlight, the Puppet the sound system, Endo-01 the cameras,
+  // Springtrap the vent controls, Rockstar Freddy the heater, the Flamethrower Endo the fan.
+  // (Springtrap is at 5: at 10 he often reached the vent door while she sat on the vent controls, with
+  // nothing you could do; the bot won 4 of 10. At 5: 10 of 10, and 6 of 10 for the beginner bot.)
+  { name: 'Baby Steps', v: 2, special: true, sp: ['b8b'], levels: { b8b: 10, fre: 10, pfr: 10, pup: 10, en1: 10, spr: 5, rfr: 10, fen: 10 } },
   // (Copy Everything is SP Mimic with EVERY character the Mimic usually can't copy (mimic: false), on
   // request, 2026-12-25: it had six of them at first, so it went up a version. Written out on purpose:
   // when a new non-mimic character comes in, add it here and raise `v`.)

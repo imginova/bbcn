@@ -412,10 +412,12 @@ function ffxNextShow(me, lo, hi) {
 // ---------- Bonnet ----------
 // Now and then she runs along the office floor from one side to the other. Lower the monitor and click
 // her nose (boop!) before she gets across, or she gets you. The cells around her nose are clickable
-// too, since she's moving. SP Bonnet: every boop starts her straight back across from the other side.
+// too, since she's moving. SP Bonnet: she starts at 12 AM, and every boop starts her straight back
+// across from the other side.
 const bntWait = lv => [byLevel(lv, 45, 14), byLevel(lv, 70, 24)];
 const bntTime = lv => byLevel(lv, 7, 4);   // seconds to run all the way across
 const BNT_ROWS = [13, 14];                 // she runs along the floor, on one of these rows
+const BNT_SP_START = 2;                    // SP: seconds into the night before her first run
 defChar({
   id: 'bnt', name: 'Bonnet', game: 'Sister Location', color: '#ff8fd0',
   spNoCoins: true,   // SP boops give no coin (see the Stats table)
@@ -427,7 +429,7 @@ defChar({
     ['Runs across every', secsRange(bntWait(lv))],
     ['Time to boop her nose', secs(bntTime(lv)) + ' (all the way across)'],
   ],
-  sp: 'Booping her nose starts her straight back across from the other side.',
+  sp: 'She starts running right at 12 AM, and booping her nose starts her straight back across from the other side.',
   layer: 7,   // on top of Helpy and the clowns, so her nose can always be clicked (was 2)
   art: {
     office: slPaint(art(String.raw`
@@ -449,6 +451,9 @@ defChar({
   init(me) {
     me.run = false;
     me.t = waitFor(me, ...bntWait(me.lv));
+    // SP: she starts running at the start of the night (on request, 2026-12-25), after BNT_SP_START
+    // seconds so you hear her beep-beep first.
+    if (me.sp) me.t = BNT_SP_START;
     me.x = 0; me.y = BNT_ROWS[0]; me.dir = 1; me.speed = 0;
   },
   update(me, dt) {
