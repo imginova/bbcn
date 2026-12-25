@@ -77,7 +77,7 @@ function makeBot(profile) {
   B.free = sys => {
     if (G.baby !== sys) return;
     const me = inst('b8b');
-    if (!me || me.cool > 0) return;
+    if (!me || me.cool > 0 || me.sp) return;   // (SP 8-bit Baby can't be moved)
     const to = b8Systems().filter(s => s !== sys).reduce((a, b) => botSysNeed(a) <= botSysNeed(b) ? a : b);
     me.def.press(me, 'to-' + to);
     B.extraWait += profile.aim * 2 + profile.gap;
@@ -97,7 +97,9 @@ function makeBot(profile) {
     { hold: secs, flash: { where, r, c } },
   ];
   // Can this system be used, if 8-bit Baby is moved off it first?
-  B.can = sys => G.baby === sys ? !G.powerOut : !sysOff(sys);
+  // (SP 8-bit Baby can't be moved, so a system she sits on simply can't be used.)
+  const babyMovable = () => { const b = inst('b8b'); return !!b && !b.sp; };
+  B.can = sys => G.baby === sys && babyMovable() ? !G.powerOut : !sysOff(sys);
   B.shock = () => [B.until(() => G.shockCool <= 0, 3), B.act(() => { B.free('cams'); camShock(); })];
   B.wind = () => [B.act(() => { B.free('sound'); windHere(); })];
 
@@ -324,7 +326,7 @@ function botSysNeed(s) {
 // system onto the least needed one when there's time.
 BOT_JOBS.b8b = (me, B) => {
   const best = b8Systems().reduce((a, b) => botSysNeed(a) <= botSysNeed(b) ? a : b);
-  if (!G.baby || botSysNeed(G.baby) <= botSysNeed(best) + 1 || me.cool > 0) return null;
+  if (me.sp || me.mimic || !G.baby || botSysNeed(G.baby) <= botSysNeed(best) + 1 || me.cool > 0) return null;
   return { key: `b8b-${G.baby}`, urgency: 15, steps: () => [B.aim(), B.act(() => { me.picking = true; }), B.aim(), B.act(() => me.def.press(me, 'to-' + best))] };
 };
 // The Flamethrower endo: you hear the whoosh: the fan on (the shared heat job handles off again).

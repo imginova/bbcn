@@ -39,6 +39,8 @@
                                   (pressing one calls press(me, tag))
      removed(me)                  a death coin just took it out
      nightStart(me)               once, after everyone has been set up
+     copyEnd(me)                  an SP Mimic copy (me.mimic) is being sent away before its attack
+                                  ended: undo anything it changed for everyone (see the Mimic)
 
    `layer` (a number, 0 if missing) sets who is drawn on top: higher is later.
 

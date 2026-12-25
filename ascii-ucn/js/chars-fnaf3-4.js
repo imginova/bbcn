@@ -107,6 +107,7 @@ defChar({
   where: 'The office windows',
   desc: 'Slowly forms in one of your two office windows, with a faint breath from that side. Shine the flashlight on him until he fades away. If he forms all the way he jumpscares you: you live, but the fan breaks for 10 seconds and the monitor drops. Next time he picks the other window.',
   line: 'Burnt, but never gone.',
+  mimic: false,   // (the phantoms and the Crying Child: only SP Mimic copies them, on request, 2026-12-25)
   stats: lv => [
     ['Comes back every', secsRange(pfrWait(lv))],
     ['Forms fully in', secs(pfrFormTime(lv))],
@@ -269,8 +270,10 @@ defChar({
     if (me.state === 'wait') {
       me.t -= dt * G.pace;
       if (me.t > 0) return;
-      // Pick 5 different cameras: shuffle a copy of the list and take the first 5.
-      me.cups = [...CAM_ORDER].sort(() => Math.random() - 0.5).slice(0, PCH_CUPS);
+      // Pick 5 different cameras: shuffle a copy of the list and take the first 5 (skipping cameras another
+      // Phantom Chica, an SP Mimic copy, already has a cupcake on: each camera has only one spot).
+      const busy = G.insts.filter(o => o !== me && o.id === 'pch' && !o.done).flatMap(o => o.cups || []);
+      me.cups = CAM_ORDER.filter(r => !busy.includes(r)).sort(() => Math.random() - 0.5).slice(0, PCH_CUPS);
       me.state = 'cups';
       me.t = pchTime(me.lv);
       // A warbling, glitchy hum: she's here.
@@ -340,6 +343,7 @@ defChar({
   where: 'Your office',
   desc: 'Sometimes when you lower the monitor he\'s crouching in front of your desk, with a crackle of static. Shine the flashlight on him quickly until he fades. Too slow, and he jumpscares you: you live, but your doors break for 10 seconds (both fly open).',
   line: 'Yarr... the fire took my ship, not my speed.',
+  mimic: false,   // (the phantoms and the Crying Child: only SP Mimic copies them, on request, 2026-12-25)
   stats: lv => [
     ['There when you lower the monitor', `a ${pct(lv / 20 * PFX_WAKE)} chance each time`],
     ['Time to shine him', secs(pfxWindow(lv))],
@@ -433,6 +437,7 @@ defChar({
   where: 'Any camera',
   desc: 'Every so often his face drifts onto one of the cameras, with a low hum. Don\'t stay on that camera: looking at him for more than a moment gets you a jumpscare (you live), and the cameras break for 10 seconds. Look away in time and you get a coin when he fades.',
   line: 'Look away. Look away. Look away.',
+  mimic: false,   // (the phantoms and the Crying Child: only SP Mimic copies them, on request, 2026-12-25)
   stats: lv => [
     ['Comes back every', secsRange(ppuWait(lv))],
     ['Stays on his camera', secs(PPU_STAY)],
@@ -531,6 +536,7 @@ defChar({
   where: 'In your office',
   desc: 'Sometimes when you lower the monitor, he appears in your office with a piece of cake somewhere nearby. Click the cake to pick it up, then click him to give it to him, before he stops crying and gets you.',
   line: 'You were supposed to share.',
+  mimic: false,   // (the phantoms and the Crying Child: only SP Mimic copies them, on request, 2026-12-25)
   stats: lv => [
     ['Rests between visits', secsRange(cryWait(lv))],
     ['Then appears when you lower the monitor', `a ${pct(lv / 20 * CRY_CHANCE)} chance each time`],
@@ -572,7 +578,9 @@ defChar({
     if (me.state !== 'wait' || me.t > 0) return;
     if (!me.mimic && !chance(me, CRY_CHANCE)) return;
     // Two different spots: one for him, one for the cake.
-    const spots = [...CRY_SPOTS].sort(() => Math.random() - 0.5);
+    // (Skipping spots another Crying Child, an SP Mimic copy, is using.)
+    const busy = G.insts.filter(o => o !== me && o.id === 'cry' && o.state === 'here' && !o.done).flatMap(o => [o.at, o.cakeAt]);
+    const spots = CRY_SPOTS.filter(s => !busy.includes(s)).sort(() => Math.random() - 0.5);
     me.at = spots[0];
     me.cakeAt = spots[1];
     me.state = 'here';

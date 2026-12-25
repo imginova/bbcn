@@ -12,6 +12,11 @@
 // (Default: the Mimic can't copy her, because two of her would fight over the same seat.)
 const B8_HOP = lv => [byLevel(lv, 70, 30), byLevel(lv, 100, 45)];   // seconds between her own hops
 const B8_MOVE_COOL = 2;   // after you move her, she can't be moved again for this long
+// SP (on request, 2026-12-25: "moves quickly but can't be moved by the player"): she hops by herself
+// every B8_SP_HOP seconds, onto any system but the doors (the cameras too), and her badge can't move her.
+// (She could land on the doors at first, but then nothing stops a door walker and you can't move her: the
+// test bot won 0 of 8 nights.)
+const B8_SP_HOP = [6, 12];
 // The systems she can sit on tonight: the vent controls only on nights with vent crawlers, the heater
 // only when there's a heater.
 const b8Systems = () => Object.keys(SYSTEMS).filter(s =>
@@ -30,6 +35,7 @@ defChar({
   icon: ['(\\/)', '[o o]', ' |=| '], iconAccent: ['rrrr', ' g g'],
   where: 'One of your systems',
   desc: 'Sits on one of your systems all night (the doors, the flashlight, the sound system, the cameras, the vent controls, the heater or the fan), and it won\'t work while she\'s there. Click her badge at the bottom left, then pick another system to move her to. At higher levels she also hops to a new one by herself now and then.',
+  sp: 'She hops onto a new system every 6 to 12 seconds (never the doors, but the cameras too), and you can\'t move her at all: work around whatever she\'s sitting on.',
   line: 'Game over! Insert another coin?',
   mimic: false,
   noCoins: true,
@@ -48,21 +54,29 @@ defChar({
    rrr          rrr
         g    g`),
   init(me) {
-    me.t = rand(...B8_HOP(me.lv));
+    me.t = rand(...(me.sp ? B8_SP_HOP : B8_HOP(me.lv)));
     me.cool = 0;
     me.picking = false;
+    // A copy from SP Mimic (the only Mimic that can copy her): she hops off the system she was on and the
+    // copy sits somewhere new; when the copy leaves (copyEnd), she goes back to where she was.
+    if (me.mimic) { me.prevSeat = G.baby; b8Sit(me, pick(b8Systems().filter(s => s !== G.baby))); }
   },
   nightStart(me) { b8Sit(me, pick(b8Systems().filter(s => s !== 'cams' && s !== 'doors'))); },
   update(me, dt) {
     me.cool = Math.max(0, me.cool - dt);
     me.t -= dt * G.pace;
     if (me.t > 0) return;
-    me.t = rand(...B8_HOP(me.lv));
-    b8Sit(me, pick(b8Systems().filter(s => s !== G.baby)));
+    me.t = rand(...(me.sp ? B8_SP_HOP : B8_HOP(me.lv)));
+    b8Sit(me, pick(b8Systems().filter(s => s !== G.baby && !(me.sp && s === 'doors'))));
     note(`8-BIT BABY HOPPED ONTO THE ${SYSTEMS[G.baby].toUpperCase()}`);
   },
+  copyEnd(me) {
+    const main = G.insts.find(o => o.id === 'b8b' && !o.mimic && !o.done);
+    if (main && me.prevSeat) b8Sit(main, me.prevSeat);
+  },
   overlay(me) {
-    if (!G.baby) return '';
+    if (!G.baby || me.mimic) return '';   // (one badge: a copy doesn't add a second)
+    if (me.sp) return `<div class="b8-badge ${charCls(me)}">[o o] SP 8-BIT BABY is on the ${SYSTEMS[G.baby].toUpperCase()} · she can't be moved</div>`;
     const badge = `<button type="button" class="b8-badge ${charCls(me)}" data-uid="${me.uid}" data-tag="open">[o o] 8-BIT BABY is on the ${SYSTEMS[G.baby].toUpperCase()} · move her</button>`;
     if (!me.picking) return badge;
     const opts = b8Systems().filter(s => s !== G.baby)
@@ -71,6 +85,7 @@ defChar({
       `<button type="button" data-uid="${me.uid}" data-tag="close">Cancel</button></div>`;
   },
   press(me, tagName) {
+    if (me.sp) { sfx.deny(); return; }   // SP: she can't be moved
     if (tagName === 'open') {
       if (me.cool > 0) { sfx.deny(); return; }
       me.picking = !me.picking;
@@ -522,12 +537,22 @@ defChar({
 // game.js), and if it gets you, it's the Mimic's jumpscare and line. With nobody to copy it does nothing.
 const mimicGap = lv => [byLevel(lv, 40, 14), byLevel(lv, 55, 22)];   // seconds between copies
 const MIMIC_SWITCH = 1.5;   // the switching sound and the name on screen come this long before the copy starts
+// SP Mimic (on request, 2026-12-25: "can mimic everyone even if it doesn't make sense, find a way for
+// all"): it copies anyone on tonight, even the ones the Mimic normally can't (mimic: false). Some of
+// those never end an "attack" on their own (the Puppet's music box, 8-bit Baby, Lolbit...), so an SP
+// copy leaves after MIMIC_SP_STAY seconds at most. When a copy leaves that way, the character's
+// copyEnd(me) hook (if it has one) tidies up anything the copy changed for everyone: 8-bit Baby goes back
+// to her seat, a copied blackout ends, a copied Funtime Chica leaves the shop. Characters that share a
+// spot pick a different one for a copy (Phantom Chica's cupcakes, the Crying Child), and Funtime Foxy's
+// sign shows the next show of either.
+const MIMIC_SP_STAY = 30;
 defChar({
   id: 'mim', name: 'The Mimic', game: 'Secret of the Mimic', color: '#b8a98f',
   stats: lv => [['Copies someone every', secsRange(mimicGap(lv))], ['Warning before a copy', secs(MIMIC_SWITCH)], ['Copies at', 'its own level, for one attack']],
   icon: [' ,_, ', '(o_O)', '/|#|\\'], iconAccent: ['', ' w r'],
   where: 'Anyone\'s way in',
   desc: 'Every so often it copies someone who\'s on tonight, for one attack, at its own level: you hear it switch, and the screen says who it\'s copying. It acts exactly like them but looks like the Mimic. With nobody to copy, it does nothing. For a vent character, the vent door or the controlled shock both stop it.',
+  sp: `It can copy anyone on tonight, even the ones the Mimic normally can't (the phantoms, the Crying Child, 8-bit Baby, Lolbit, the Puppet...). A copy that hasn't finished its attack leaves after ${MIMIC_SP_STAY} seconds.`,
   line: 'Every voice you heard tonight was mine.',
   mimic: false,
   noCoins: true,
@@ -590,7 +615,8 @@ defChar({
     if (me.state === 'wait') {
       me.t -= dt * G.pace;
       if (me.t > 0) return;
-      const options = CHARS.filter(c => c.mimic && isOn(c.id));
+      // (SP: anyone on tonight but the Mimic itself.)
+      const options = CHARS.filter(c => (c.mimic || (me.sp && c.id !== 'mim')) && isOn(c.id));
       if (!options.length) { me.t = 5; return; }   // nobody to copy: it waits
       me.target = pick(options);
       me.state = 'switch';
@@ -607,7 +633,17 @@ defChar({
       if (!isOn(me.target.id)) { me.state = 'wait'; me.t = 3; return; }   // taken out meanwhile
       me.copy = spawn(me.target, me.level, { mimic: true });
       me.state = 'copying';
+      me.copyT = MIMIC_SP_STAY;
       return;
+    }
+    // SP: a copy that hasn't finished its attack leaves after MIMIC_SP_STAY seconds (see the top).
+    if (me.sp && me.copy && !me.copy.done) {
+      me.copyT -= dt;
+      if (me.copyT <= 0) {
+        if (me.copy.def.copyEnd) me.copy.def.copyEnd(me.copy);
+        me.copy.done = true;
+        dirty = true;
+      }
     }
     // Copying: wait until the copy's one attack is over.
     if (!me.copy || me.copy.done || !G.insts.includes(me.copy)) {
@@ -620,5 +656,9 @@ defChar({
     if (me.state === 'wait') return '';
     return `<div class="mimic-tag ${charCls(me)}">MIMIC: ${me.target.name.toUpperCase()}</div>`;
   },
-  removed(me) { if (me.copy) me.copy.done = true; },
+  removed(me) {
+    if (!me.copy || me.copy.done) return;
+    if (me.copy.def.copyEnd) me.copy.def.copyEnd(me.copy);
+    me.copy.done = true;
+  },
 });
