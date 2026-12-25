@@ -46,6 +46,8 @@ const PRESETS = [
   // challenge with BB or JJ, and the max night, went up a version.)
   // (Then the lure was reworked to stay on until it's moved, with a weaker tug and hold, so every challenge
   // with a duct crawler (Toy Bonnie, Toy Chica, BB, JJ, Happy Frog), and the max night, went up again.)
+  // (Jack-O Chica got an invisible timer per visit, 2026-12-25: every challenge with her, and the max
+  // night, went up a version.)
   // ===== Ultimate Custom Night's sets (rebuilt so characters join as the numbers go up) =====
   // Bears: Freddy, Phantom Freddy, Rockstar Freddy, Helpy and Withered Freddy first; Toy, Glamrock,
   // Shadow, Funtime and Nightmare Freddy next; Golden and Molten Freddy last.
@@ -66,13 +68,13 @@ const PRESETS = [
   // The ladies: Chica, Toy Chica, Funtime Chica, 8-bit Baby, Phantom Chica and JJ first; Mangle, Circus
   // Baby, Ballora and Jack-O Chica next; Happy Frog, Bonnet, Jackie (and Funtime Foxy) last.
   { name: 'Ladies Night 1', v: 6, levels: { chi: 5, tch: 5, fch: 5, b8b: 5, pch: 5, jj: 1 } },
-  { name: 'Ladies Night 2', v: 6, levels: { chi: 10, tch: 10, fch: 10, b8b: 10, pch: 5, jj: 5, man: 5, cbb: 5, bal: 5, joc: 5 } },
-  { name: 'Ladies Night 3', v: 7, levels: { chi: 15, tch: 20, fch: 10, b8b: 20, pch: 10, jj: 10, man: 10, cbb: 10, bal: 10, joc: 20, frg: 15, bnt: 10, jac: 10, ffx: 10 } },
+  { name: 'Ladies Night 2', v: 7, levels: { chi: 10, tch: 10, fch: 10, b8b: 10, pch: 5, jj: 5, man: 5, cbb: 5, bal: 5, joc: 5 } },
+  { name: 'Ladies Night 3', v: 8, levels: { chi: 15, tch: 20, fch: 10, b8b: 20, pch: 10, jj: 10, man: 10, cbb: 10, bal: 10, joc: 15, frg: 15, bnt: 10, jac: 10, ffx: 10 } },
   // The crawlers: Toy Bonnie, Toy Chica, Springtrap, BB and JJ first; Mangle, Happy Frog and Molten Freddy
   // in the second.
   { name: 'Creepy Crawlies 1', v: 5, levels: { tbo: 10, tch: 10, spr: 10, bb: 5, jj: 5 } },
   { name: 'Creepy Crawlies 2', v: 5, levels: { tbo: 20, tch: 20, spr: 20, bb: 15, jj: 15, man: 20, frg: 15, mol: 20 } },
-  { name: 'Nightmares Attack', v: 2, levels: all(20, ['wbn', 'gol', 'nfr', 'nfx', 'job', 'joc', 'nbb', 'mus', 'mol', 'sfr', 'sbn', 'cry']) },
+  { name: 'Nightmares Attack', v: 3, levels: all(20, ['wbn', 'gol', 'nfr', 'nfx', 'job', 'joc', 'nbb', 'mus', 'mol', 'sfr', 'sbn', 'cry']) },
   { name: 'Springtrapped', v: 4, levels: { jj: 20, spr: 20, pfr: 20, pch: 20, cry: 10, sfr: 10, sbn: 10, mol: 20, pup: 10, en1: 10, pfx: 10, ppu: 10 } },
   { name: 'Old Friends', v: 4, levels: all(20, ['fre', 'bon', 'chi', 'fox', 'tfr', 'tbo', 'tch', 'man', 'bb', 'pup', 'spr', 'cbb', 'pho']) },
   // A bit of everything: 12 easy ones (and a lot of Circus Baby), then 24, then the 32 of Chaos 3.
@@ -93,8 +95,8 @@ const PRESETS = [
   { name: 'Door Duty 2', v: 2, levels: all(18, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad', 'wfr']) },
   { name: 'Mask Up 1', v: 5, levels: { wbn: 10, bb: 10, jj: 10, job: 5 } },
   { name: 'Mask Up 2', v: 4, levels: all(20, ['gol', 'wbn', 'bb', 'jj', 'job']) },
-  { name: 'Lights On 1', v: 3, levels: all(8, ['pfr', 'pfx', 'joc', 'sbn']) },
-  { name: 'Lights On 2', v: 2, levels: all(16, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun', 'pfx']) },
+  { name: 'Lights On 1', v: 4, levels: all(8, ['pfr', 'pfx', 'joc', 'sbn']) },
+  { name: 'Lights On 2', v: 3, levels: all(16, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun', 'pfx']) },
   { name: 'Click Frenzy 1', v: 2, levels: all(8, ['chi', 'tfr', 'orv', 'b8b', 'hlp']) },
   { name: 'Click Frenzy 2', levels: all(16, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']) },
   { name: 'Heat Wave 1', v: 3, levels: all(8, ['bon', 'rfr', 'fen', 'pfr']) },
@@ -107,7 +109,7 @@ const PRESETS = [
   { name: 'Withered Away', levels: { wfr: 15, wbn: 15, fox: 10, gol: 10 } },
   { name: 'Price Hike', v: 2, levels: { fch: 20, rsb: 5, tfr: 5, orv: 5 } },
   // The max: everyone at 20 (like UCN's 50/20). Its name follows the roster size (see the bottom).
-  { name: '48/20', v: 7, max: true, levels: {} },
+  { name: '48/20', v: 8, max: true, levels: {} },
 
   // ===== special challenges: level X and SP versions =====
   // The owner's own challenge: the Mimic at X with Jackie at 10, and four easy characters at 1 for it to copy.
