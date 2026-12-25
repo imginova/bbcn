@@ -386,14 +386,18 @@ defChar({
     } else if ((G.t - me.show) / G.timeMult >= FFX_GRACE) lose(me);   // too late (in real seconds)
   },
   cam(me, room, g) {
-    if (room !== 'aud') return;
-    const live = me.show !== null && G.t >= me.show;   // the show is on right now
-    sprite(g, ...FFX_SPOT, me.def.art.cam, charCls(me) + (live ? ' alert' : ''));
+    // There's one stage and one sign: an SP Mimic copy (the only Mimic that copies him) draws nothing, and
+    // the sign shows the soonest show, his or the copy's.
+    if (room !== 'aud' || me.mimic) return;
+    const shows = live().filter(o => o.id === 'ffx' && o.show !== null).map(o => o.show);
+    const next = shows.length ? Math.min(...shows) : null;
+    const onNow = next !== null && G.t >= next;   // a show is on right now
+    sprite(g, ...FFX_SPOT, me.def.art.cam, charCls(me) + (onNow ? ' alert' : ''));
     // The sign replaces the FUNTIME SHOW! banner (its inside is row 2, columns 4 to 32).
-    const text = me.show === null ? 'NO MORE SHOWS TONIGHT' : `NEXT SHOW: ${clockLabel(me.show)}`;
+    const text = next === null ? 'NO MORE SHOWS TONIGHT' : `NEXT SHOW: ${clockLabel(next)}`;
     const pad = Math.floor((29 - text.length) / 2);
     write(g, 2, 4, ' '.repeat(29), 'dim');
-    write(g, 2, 4 + pad, text, charCls(me) + (live ? ' alert' : ''));
+    write(g, 2, 4 + pad, text, charCls(me) + (onNow ? ' alert' : ''));
   },
 });
 

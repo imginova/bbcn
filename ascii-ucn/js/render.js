@@ -236,7 +236,7 @@ function renderShop() {
   }
   // While Funtime Chica runs the shop, she's the one behind the counter (and the prices say so).
   const F = live().find(me => me.id === 'fch' && me.shop);
-  if (F) items.unshift(`<p class="${charCls(F)}">FUNTIME CHICA'S SHOP · EVERYTHING ×${fchMarkup()} · ${Math.ceil(F.t)}s</p>`);
+  if (F) items.unshift(`<p class="${charCls(F)}">FUNTIME CHICA'S SHOP · EVERYTHING ×${fchMarkup()} · ${F.sp ? 'ALL NIGHT' : Math.ceil(F.t) + 's'}</p>`);
   setHtml($('shopItems'), items.join(''));
   setHtml($('shopkeeper'), toHtml(F ? grid(F.def.art.shop, 11, charCls(F)) : grid(SHOPKEEPER, 11, '')));
 }

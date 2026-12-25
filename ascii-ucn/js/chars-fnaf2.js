@@ -500,7 +500,7 @@ defChar({
     for (let i = 0; i < 3; i++) sfx.tone(2300, 0.025, { vol: 0.06, delay: i * 0.05 });
     return true;
   },
-  buttons(me) { return viewing('prize') && !me.out ? [{ label: 'Wind the music box <kbd>W</kbd>', tag: 'wind' }] : []; },
+  buttons(me) { return viewing('prize') && !me.out && !me.mimic ? [{ label: 'Wind the music box <kbd>W</kbd>', tag: 'wind' }] : []; },
   press(me, tagName) { if (tagName === 'wind') windHere(); },
   cam(me, room, g) {
     if (room !== 'prize') return;
@@ -784,7 +784,8 @@ defChar({
   icon: [' [_] ', '(o^o)', ' >=< '], iconAccent: [' xxx', ' w w', ' xxx'],
   where: 'One of the cameras',
   desc: 'Sometimes he covers one camera in darkness, and a blinking red symbol shows he\'s out there (but not which camera). Find the black camera and shine the flashlight on him until the picture comes back. If you take too long, he gets you. Never at the same time as Shadow Bonnie.',
-  sp: 'He\'s there all night and never leaves: as soon as you clear one camera, he covers another.',
+  // (His SP version, there all night covering one camera after another, was removed on request,
+  // 2026-12-25. A saved SP switch for him stays saved but does nothing.)
   line: 'You looked everywhere except in the dark.',
   stats: lv => [
     ['Covers a camera every', secsRange(sfrWait(lv))],
@@ -818,7 +819,7 @@ defChar({
       sfrCover(me);
       return;
     }
-    // SP: he never leaves, but he steps aside while Shadow Bonnie's darkness is on.
+    // He steps aside while Shadow Bonnie's darkness is on.
     if (G.dark) { me.state = 'wait'; me.t = 3; me.room = null; dirty = true; return; }
     // Being lit up on his camera: the picture slowly comes back.
     if (viewing(me.room) && lit('feed', me.r + 1, me.c + 2)) {
@@ -828,9 +829,7 @@ defChar({
       if (me.shine >= SFR_SHINE) {
         sfx.tone(90, 0.7, { type: 'sine', vol: 0.2, slide: 260 });
         fended(me);
-        const was = me.room;
-        if (me.sp) sfrCover(me, was);
-        else { me.state = 'wait'; me.room = null; me.t = rand(...sfrWait(me.lv)); }
+        me.state = 'wait'; me.room = null; me.t = rand(...sfrWait(me.lv));
         dirty = true;
         return;
       }
@@ -886,6 +885,7 @@ const sfrSpeck = (r, c) => ((r * 7 + c * 13) % 23) / 23;
 // waits until it's over.
 const sbnWait = lv => [byLevel(lv, 60, 25), byLevel(lv, 90, 40)];
 const sbnTime = lv => byLevel(lv, 10, 20);   // how long the darkness lasts
+const SBN_SP_EYES = 8;   // SP: his eyes move this often in the all-night blackout
 // Where his white eyes can be in the dark office, if your light finds them: [row, column] of the left eye.
 const SBN_EYES = [[3, 4], [3, 30], [12, 6], [12, 26], [1, 16], [14, 12]];
 defChar({
@@ -893,6 +893,8 @@ defChar({
   icon: ['/\\ /\\', '(o o)', ' VVV '], iconAccent: ['', ' w w', ' www'],
   where: 'Everywhere',
   desc: 'Every so often the office and the cameras go dark for a while: hold the flashlight to see what it lights. He never gets you himself, but everyone else is harder to spot. Shadow Freddy never comes while it\'s dark.',
+  // Added on request, 2026-12-25 ("sp rwq which causes blackout for the whole night").
+  sp: 'RWQFSFASXC: one blackout for the whole night. The office and the cameras stay dark from 12 AM to 6 AM, so the flashlight is the only way to see anything (and Shadow Freddy never comes).',
   // The Mimic copies attacks, and he has none (on request, 2026-12-24: "use common sense" about who
   // the Mimic can copy).
   mimic: false,
@@ -927,8 +929,17 @@ defChar({
     me.dark = false;
     me.t = waitFor(me, ...sbnWait(me.lv));
     me.eyes = SBN_EYES[0];
+    // SP (his name is RWQFSFASXC): one blackout for the whole night, from 12 AM to 6 AM. His eyes move to
+    // a new spot every SBN_SP_EYES seconds.
+    if (me.sp) { me.dark = true; me.t = SBN_SP_EYES; me.eyes = pick(SBN_EYES); }
   },
   update(me, dt) {
+    if (me.sp) {
+      me.t -= dt;
+      if (me.t <= 0) { me.t = SBN_SP_EYES; me.eyes = pick(SBN_EYES); dirty = true; }
+      sbnSetDark();
+      return;
+    }
     me.t -= me.dark ? dt : dt * G.pace;
     if (me.t <= 0) {
       if (me.dark) {
@@ -936,7 +947,7 @@ defChar({
         me.t = rand(...sbnWait(me.lv));
         sfx.tone(60, 0.5, { type: 'sawtooth', vol: 0.12, slide: 180 });
         endCycle(me);
-      } else if (G.dark || G.insts.some(o => o.id === 'sfr' && o.state === 'on' && !o.sp && !o.done)) {
+      } else if (G.dark || G.insts.some(o => o.id === 'sfr' && o.state === 'on' && !o.done)) {
         me.t = 3;   // someone else's darkness first: try again a bit later
       } else {
         me.dark = true;
@@ -954,6 +965,7 @@ defChar({
     if (me.dark) write(g, me.eyes[0], me.eyes[1], me.mimic ? 'o O' : 'O O', charCls(me) + ' acc-white');
   },
   removed(me) { me.dark = false; sbnSetDark(); },
+  copyEnd(me) { me.dark = false; me.done = true; sbnSetDark(); },   // (an SP Mimic copy's blackout ends with it)
 });
 // The darkness is on while any Shadow Bonnie (or a Mimic copy of him) still in play has it on.
 function sbnSetDark() {

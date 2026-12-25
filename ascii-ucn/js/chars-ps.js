@@ -352,7 +352,8 @@ defChar({
   update(me) {
     const before = me.lastT;
     me.lastT = G.t;
-    if (me.paid) return;
+    // (An SP Mimic copy wants the same guitar: once it's paid for, the copy is happy too.)
+    if (me.paid || (me.mimic && inst('rsb') && inst('rsb').paid)) return;
     const hour = hourOf(G.t);
     if ((hour === 3 || hour === 5) && me.warned !== hour) {
       me.warned = hour;
@@ -924,6 +925,8 @@ defChar({
   icon: ['[=][=]', '(>v<)', '/|$|\\'], iconAccent: ['kk  kk', ' yyy'],
   where: 'The SHOP',
   desc: 'Every so often she takes over the SHOP for 40 seconds ("My shop now!"). While she runs it, every price goes up: a little at low levels, double at level 20. She never attacks: buy what you need before she comes, or wait until she leaves.',
+  // Added on request, 2026-12-25.
+  sp: 'She runs the shop all night, so every price is marked up from 12 AM to 6 AM.',
   line: 'Strike a pose! ...and pay up, superstar.',
   stats: () => [
     ['Prices while she runs the shop', `×${fchMarkup()}`],
@@ -965,8 +968,10 @@ defChar({
   init(me) {
     me.shop = false;
     me.t = waitFor(me, ...fchWait(me.lv));
+    if (me.sp) me.shop = true;   // SP: she runs the shop from 12 AM to 6 AM
   },
   update(me, dt) {
+    if (me.sp) return;
     me.t -= dt * G.pace;
     if (me.t > 0) return;
     me.shop = !me.shop;
@@ -979,4 +984,5 @@ defChar({
     dirty = true;
   },
   removed(me) { me.shop = false; },
+  copyEnd(me) { me.shop = false; },   // (an SP Mimic copy leaving the shop)
 });

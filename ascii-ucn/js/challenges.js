@@ -119,11 +119,18 @@ const PRESETS = [
   { name: 'Silent Night', special: true, sp: ['bal'], levels: { bal: 10, pho: 10, ffr: 10, cad: 10, sun: 10, tfr: 10, lem: 10, fru: 10, orv: 10 } },
   { name: 'LOL Overload', special: true, sp: ['lol'], levels: { lol: 10, fre: 5, chi: 5, pup: 5 } },
   { name: 'Endo Vision', special: true, sp: ['en1'], levels: { en1: 10, fre: 10, bon: 10, chi: 10, cbb: 10, gfr: 10 } },
-  { name: 'Shadow Realm', v: 2, special: true, sp: ['sfr'], levels: { sfr: 10, sbn: 20, pfr: 10, pch: 10, ppu: 10 } },
+  // (Shadow Realm used SP Shadow Freddy until his SP was removed, 2026-12-25: now it's SP Shadow Bonnie's all-night
+  // blackout, and Shadow Freddy, who never comes in the dark, left the lineup.)
+  { name: 'Shadow Realm', v: 3, special: true, sp: ['sbn'], levels: { sbn: 20, pfr: 10, pch: 10, ppu: 10 } },
   { name: 'Boop Marathon', special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5 } },
   { name: 'Who Turned Off the Lights?', v: 4, special: true, sp: ['bb'], levels: { bb: 10, fre: 10, bon: 10, chi: 10, fox: 10, gol: 10, tfr: 10, pup: 10 } },
   { name: 'Pay Up', v: 3, special: true, sp: ['tfr'], levels: { tfr: 10, rsb: 1, orv: 10, lem: 5, fru: 5 } },
   { name: 'Mimic Madness', special: true, sp: ['lol'], levels: { mim: X, lol: 10, jac: 10 } },
+  // The new SP versions (2026-12-25), one special challenge each.
+  { name: 'Lights Out', special: true, sp: ['sbn'], levels: { sbn: 10, fre: 10, chi: 10, pfr: 10, pfx: 10, ppu: 10 } },
+  { name: 'Baby Steps', special: true, sp: ['b8b'], levels: { b8b: 10, fre: 10, bon: 10, chi: 10, fox: 10, pup: 10 } },
+  { name: 'Copy Everything', special: true, sp: ['mim'], levels: { mim: 10, pup: 5, lol: 5, b8b: 5, pfr: 5, cry: 5, fch: 5 } },
+  { name: 'Price Gouging', special: true, sp: ['fch'], levels: { fch: 10, rsb: 5, tfr: 10, orv: 5 } },
 ];
 // The max night: everyone at 20, named after how many there are ("48/20").
 const MAX_PRESET = PRESETS.find(p => p.max);
@@ -182,11 +189,15 @@ const FLAVOR = {
   'Silent Night': 'SP Ballora: every sound is off. Read the captions and watch closely.',
   'LOL Overload': 'SP Lolbit: every hour, three more show up. LOL.',
   'Endo Vision': 'SP Endo-01: everyone on the cameras looks the same.',
-  'Shadow Realm': 'SP Shadow Freddy never leaves, and the lights keep going out.',
+  'Shadow Realm': 'SP Shadow Bonnie: the lights went out at midnight and they are not coming back.',
   'Boop Marathon': 'SP Bonnet: she never stops running.',
   'Who Turned Off the Lights?': 'SP BB took your flashlight for the whole night. Luckily, nobody here needs it. Probably.',
   'Pay Up': 'SP Toy Freddy wants more every hour, and Rockstar Bonnie still wants his guitar.',
   'Mimic Madness': 'The Mimic at X, and Lolbit keeps inviting more people for it to copy.',
+  'Lights Out': 'SP Shadow Bonnie keeps it dark all night. Keep your flashlight close.',
+  'Baby Steps': 'SP 8-bit Baby hops from system to system, and she won\'t let you move her.',
+  'Copy Everything': 'SP Mimic copies anyone, even the ones that make no sense.',
+  'Price Gouging': 'SP Funtime Chica runs the shop all night, and everyone wants paying.',
 };
 FLAVOR[MAX_PRESET.name] = 'Everyone. Everything. Level 20.';
 
