@@ -130,14 +130,6 @@ function makeBot(profile) {
       jobs.push({ key: 'lure-home', urgency: 2 + Math.min(...ducts.filter(m => m.def.lure > 0).map(m => DUCTS[m.room].dist)),
         steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); if (!G.lure || G.lure.room !== home) playLure(home); })] });
     }
-    // The vent snare: when a crawler it catches (Mangle) is 2 rooms from the vent door, set the snare in
-    // a room she could step into next (a guess when there are two).
-    for (const me of live().filter(m => m.def.sys === 'vent' && m.def.snare && m.room && VENTS[m.room].dist === 2)) {
-      const options = VENTS[me.room].next.filter(o => VENTS[o].dist === 1 && MAPS.vent.snares.includes(o));
-      if (options.length && !options.includes(G.snare) && B.can('vents')) {
-        jobs.push({ key: `snare${me.uid}-${me.room}`, urgency: 2, steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('vents'); const room = pick(options); if (G.snare !== room) placeSnare(room); })] });
-      }
-    }
     // The vent door: shut when a vent crawler bangs at the end of the vent (a person hears it), open after.
     const vent = live().filter(me => me.def.sys === 'vent' && me.room && isEnd('vent', me.room));
     if (vent.length) jobs.push({ key: 'vent-shut', shut: 'V', urgency: 1, steps: () => [B.ventDoor(true)] });

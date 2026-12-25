@@ -193,9 +193,7 @@ function renderVents() {
   if (showVent) {
     setHtml($('ventMap'), toHtml(mapGrid('vent')));
     $('ventState').textContent = sysOff('vents') ? 'VENT CONTROLS OFF'
-      : G.ventTool === 'snare' ? 'click a * room: vent snare'
       : G.vshock ? 'SHOCK WINDING UP...' : G.vshockCool > 0 ? 'SHOCK RECHARGING' : 'click a room: controlled shock';
-    for (const b of document.querySelectorAll('#ventTools [data-tool]')) b.classList.toggle('on', b.dataset.tool === G.ventTool);
     $('btnVentDoor').textContent = G.ventDoor ? 'Vent door: CLOSED (R)' : 'Vent door: OPEN (R)';
     $('btnVentDoor').classList.toggle('on', G.ventDoor);
   }

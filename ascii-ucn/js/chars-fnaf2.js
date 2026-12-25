@@ -287,16 +287,16 @@ defChar({
   id: 'man', name: 'Mangle', game: 'FNAF 2', color: '#f4eef6',
   icon: ['_/\\_ ', '(o-0)~', ' \\/\\/'], iconAccent: [' pp', '    y'],
   where: 'Right vent',
-  desc: 'Crawls fast through the right vent (M on the vent map); you hear her radio static when she\'s close. Like in Ultimate Custom Night, a VENT SNARE in a room she steps into catches her and sends her back. A shut vent door doesn\'t send her away: she waits behind it (the door keeps costing power) and gives up after 8 seconds. The controlled shock\'s wind-up slows her and pulls her in more than anyone.',
+  desc: 'Crawls fast through the right vent (M on the vent map); you hear her radio static when she\'s close. Shut the vent door when she reaches the end and she goes back to the start. The controlled shock\'s wind-up slows her and pulls her in more than anyone.',
   line: 'kkzzt... found... you... kkzzt',
   stats: lv => [
     ['Moves through the vent', `a ${pct(lv / 20)} chance every ${secs(CHAR.man.every)}`],
-    ['Vent snare', 'catches her'],
-    ['Waits behind the shut vent door', secs(VENT_GIVE_UP)],
     ['Controlled shock slows and pulls her', `${CHAR.man.shock} times as much as usual`],
     ['Time to shut the vent door', secs(reactWindow(lv))],
   ],
-  sys: 'vent', every: 3, letter: 'M', lure: 0, heat: false, shock: 1.6, snare: true, waits: true,
+  // (On request, 2026-12-25, the vent door sends her back like everyone else and the vent snare is gone:
+  // she used to wait behind a shut vent door, and the snare caught her.)
+  sys: 'vent', every: 3, letter: 'M', lure: 0, heat: false, shock: 1.6,
   scare: accent(art(String.raw`
           _/\_
     .o   /    \   0.
