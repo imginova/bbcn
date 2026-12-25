@@ -7,7 +7,7 @@
 
 // ---------- 8-bit Baby (Special Delivery) ----------
 // She sits on one of your systems all night, and that system doesn't work while she's on it. Click her
-// (the badge at the bottom left of the view), then pick another system to move her to. The higher her
+// (her badge in the strip under the view), then pick another system to move her to. The higher her
 // level, the more often she also hops to another system on her own.
 // (Default: the Mimic can't copy her, because two of her would fight over the same seat.)
 const B8_HOP = lv => [byLevel(lv, 70, 30), byLevel(lv, 100, 45)];   // seconds between her own hops
@@ -34,7 +34,7 @@ defChar({
   stats: lv => [['Hops to a new system every', secsRange(B8_HOP(lv))], ['After you move her, she stays put for', secs(B8_MOVE_COOL)]],
   icon: ['(\\/)', '[o o]', ' |=| '], iconAccent: ['rrrr', ' g g'],
   where: 'One of your systems',
-  desc: 'Sits on one of your systems all night (the doors, the flashlight, the sound system, the cameras, the vent controls, the heater or the fan), and it won\'t work while she\'s there. Click her badge at the bottom left, then pick another system to move her to. At higher levels she also hops to a new one by herself now and then.',
+  desc: 'Sits on one of your systems all night (the doors, the flashlight, the sound system, the cameras, the vent controls, the heater or the fan), and it won\'t work while she\'s there. Click her badge under the view, then pick another system to move her to. At higher levels she also hops to a new one by herself now and then.',
   sp: 'She hops onto a new system every 6 to 12 seconds (never the doors, but the cameras too), and you can\'t move her at all: work around whatever she\'s sitting on.',
   line: 'Game over! Insert another coin?',
   mimic: false,
@@ -74,14 +74,19 @@ defChar({
     const main = G.insts.find(o => o.id === 'b8b' && !o.mimic && !o.done);
     if (main && me.prevSeat) b8Sit(main, me.prevSeat);
   },
-  overlay(me) {
+  // Her badge sits in the strip UNDER the view (bar), so it never covers anything in the picture (on
+  // request, 2026-12-25: it used to sit in the bottom left of the view). The "move her onto..." picker
+  // still pops up over the middle of the view (overlay), but only while you're choosing.
+  bar(me) {
     if (!G.baby || me.mimic) return '';   // (one badge: a copy doesn't add a second)
-    if (me.sp) return `<div class="b8-badge ${charCls(me)}">[o o] SP 8-BIT BABY is on the ${SYSTEMS[G.baby].toUpperCase()} · she can't be moved</div>`;
-    const badge = `<button type="button" class="b8-badge ${charCls(me)}" data-uid="${me.uid}" data-tag="open">[o o] 8-BIT BABY is on the ${SYSTEMS[G.baby].toUpperCase()} · move her</button>`;
-    if (!me.picking) return badge;
+    if (me.sp) return `<span class="b8-badge ${charCls(me)}">[o o] SP 8-BIT BABY is on the ${SYSTEMS[G.baby].toUpperCase()} · she can't be moved</span>`;
+    return `<button type="button" class="b8-badge ${charCls(me)}" data-uid="${me.uid}" data-tag="open">[o o] 8-BIT BABY is on the ${SYSTEMS[G.baby].toUpperCase()} · move her</button>`;
+  },
+  overlay(me) {
+    if (!G.baby || me.mimic || me.sp || !me.picking) return '';
     const opts = b8Systems().filter(s => s !== G.baby)
       .map(s => `<button type="button" data-uid="${me.uid}" data-tag="to-${s}">${SYSTEMS[s]}</button>`).join('');
-    return badge + `<div class="pop ${charCls(me)}"><b>Move 8-bit Baby onto...</b><div class="row">${opts}</div>` +
+    return `<div class="pop ${charCls(me)}"><b>Move 8-bit Baby onto...</b><div class="row">${opts}</div>` +
       `<button type="button" data-uid="${me.uid}" data-tag="close">Cancel</button></div>`;
   },
   press(me, tagName) {

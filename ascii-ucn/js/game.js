@@ -29,6 +29,8 @@
      door(me, side, g, now)       draw itself into a doorway grid
      cam(me, room, g, now)        draw itself into a camera picture
      overlay(me, now)             HTML to show over the view (cards, buttons...)
+     bar(me, now)                 HTML for the strip under the view, for things up all night that
+                                  mustn't cover the picture (8-bit Baby's badge)
      press(me, tag)               something of its own was clicked
      camUp(me), camDown(me)       the monitor went up / down
      maskOn(me)                   the mask went on

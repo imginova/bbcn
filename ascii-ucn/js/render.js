@@ -61,6 +61,8 @@ function renderGame(now) {
   $('heatGlow').style.opacity = (glow * 0.6).toFixed(3);
   // Anything a character wants to show over the view (cards, a ringing phone, Lolbit's LOL...).
   setHtml($('overlay'), byLayer().map(me => me.def.overlay ? me.def.overlay(me, now) || '' : '').join(''));
+  // The strip under the view: things that stay up all night and mustn't cover the picture (8-bit Baby).
+  setHtml($('statusBar'), live().map(me => me.def.bar ? me.def.bar(me, now) || '' : '').join(''));
   // A short message, and the captions (what someone says).
   $('note').hidden = G.real >= G.noteUntil;
   $('note').textContent = G.note;
