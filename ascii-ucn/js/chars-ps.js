@@ -365,6 +365,133 @@ defChar({
   },
 });
 
+// ---------- Rockstar Foxy ----------
+// (Added on request, 2026-12-26, the owner's design.) Now and then his parrot Pickles flies across the
+// view holding some dabloons, with the number on a sign. A while later Rockstar Foxy comes into the
+// office and asks how many dabloons Pickles was holding: type the number (or tap it in) and press Enter
+// (or OK) in time. The right number sends him off with a Fazcoin; a wrong one, or no answer, and he gets you.
+const rfxWait = lv => [byLevel(lv, 45, 18), byLevel(lv, 70, 30)];
+const rfxMax = lv => Math.round(byLevel(lv, 9, 30));                    // the most dabloons Pickles can hold
+const rfxGap = lv => [byLevel(lv, 6, 15), byLevel(lv, 12, 30)];         // seconds from Pickles to Foxy
+const rfxTime = lv => byLevel(lv, 12, 8);                               // seconds to answer
+const PICKLES_FLY = 3.5;                                                // seconds Pickles takes to cross
+const RFX_DIGITS = 2;                                                   // the most digits an answer can have
+defChar({
+  id: 'rfx', name: 'Rockstar Foxy', game: 'Pizzeria Simulator', color: '#e8503a',
+  icon: [' /\_ ', '(o -)>', ' /~\ '], iconAccent: ['', '  y'],
+  where: 'Your screen, then your office',
+  desc: 'Now and then his parrot Pickles flies across your screen holding some dabloons, with the number on a sign: remember it. A while later Rockstar Foxy comes into your office and asks how many dabloons Pickles was holding. Type the number (or tap it in) and press Enter before he loses patience. Get it wrong and he gets you.',
+  line: 'Yarr, that be the wrong number, matey!',
+  stats: lv => [
+    ['Pickles flies by every', secsRange(rfxWait(lv))],
+    ['Dabloons Pickles can hold', `1 to ${rfxMax(lv)}`],
+    ['Foxy asks', `${secsRange(rfxGap(lv))} later`],
+    ['Time to answer', secs(rfxTime(lv))],
+  ],
+  layer: 6,
+  art: {
+    pickles: art(String.raw`
+  __
+ (o >
+ /|)
+  "`),
+    office: art(String.raw`
+  /\_
+ (o -)>
+ /|~|\ `),
+  },
+  scare: accent(art(String.raw`
+       /\      __
+      /  \____/  |
+     |  (o)  (-)  |
+     |      >     |___
+     |   \_____/  |   >
+      \__________/
+     __/ |~~~~| \__
+    YARR, MATEY!`), String.raw`
+
+           y`),
+  init(me) {
+    me.state = 'wait';   // 'wait', 'fly' (Pickles crossing), 'gap' (remember it) or 'ask' (Foxy is here)
+    me.t = waitFor(me, ...rfxWait(me.lv));
+    me.count = 0;        // how many dabloons Pickles holds this time
+    me.typed = '';       // what you've typed so far
+    me.dir = 1;
+  },
+  update(me, dt) {
+    if (me.state === 'wait' || me.state === 'gap') {
+      me.t -= dt * G.pace;
+      if (me.t > 0) return;
+      if (me.state === 'wait') {
+        me.state = 'fly';
+        me.t = PICKLES_FLY;
+        me.count = 1 + Math.floor(Math.random() * rfxMax(me.lv));
+        me.dir = pick([1, -1]);
+        // A squawk from the side he flies in from.
+        sfx.tone(1400, 0.12, { type: 'sawtooth', vol: 0.1, slide: 600, pan: -0.7 * me.dir });
+        sfx.tone(1700, 0.1, { type: 'sawtooth', vol: 0.08, slide: -500, delay: 0.14, pan: -0.7 * me.dir });
+      } else {
+        me.state = 'ask';
+        me.t = rfxTime(me.lv);
+        me.typed = '';
+        say(me, 'Ahoy! How many dabloons was Pickles holding?', 260);
+      }
+      dirty = true;
+      return;
+    }
+    me.t -= dt;   // Pickles' flight and Foxy's patience run in YOUR seconds
+    if (me.state === 'fly') {
+      dirty = true;
+      if (me.t <= 0) { me.state = 'gap'; me.t = rand(...rfxGap(me.lv)); }
+      return;
+    }
+    if (me.t <= 0) lose(me);   // 'ask': too slow
+  },
+  key(me, k) {
+    if (me.state !== 'ask') return false;
+    if (k >= '0' && k <= '9' && k.length === 1) rfxType(me, k);
+    else if (k === 'Backspace') rfxType(me, 'del');
+    else if (k === 'Enter') rfxType(me, 'ok');
+    else return false;
+    return true;
+  },
+  press(me, tagName) { if (me.state === 'ask') rfxType(me, tagName); },
+  office(me, g) {
+    if (me.state === 'ask') sprite(g, 3, 1, look(me, me.def.art.office), charCls(me));
+  },
+  overlay(me) {
+    if (me.state === 'fly') {
+      // Pickles crosses the whole view; the sign under him shows the number.
+      const done = 1 - me.t / PICKLES_FLY;
+      const left = me.dir > 0 ? -12 + done * 112 : 100 - done * 112;
+      const bird = me.mimic ? look(me, me.def.art.pickles) : me.def.art.pickles;
+      return `<div class="pickles ${charCls(me)}" style="left:${left.toFixed(1)}%"><pre>${escText(bird.join('\n'))}</pre>` +
+        `<b>[ ${me.count} ]</b></div>`;
+    }
+    if (me.state !== 'ask') return '';
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(t =>
+      `<button type="button" data-uid="${me.uid}" data-tag="${t}">${t === 'del' ? '&larr;' : t.toUpperCase()}</button>`).join('');
+    return `<div class="rfx-ask ${charCls(me)}"><p>HOW MANY DABLOONS?</p><p class="rfx-typed">${me.typed || '_'}</p>` +
+      `<div class="rfx-keys">${keys}</div><p class="rfx-time">${Math.ceil(me.t)}</p></div>`;
+  },
+});
+// A digit, del or ok, typed or tapped while Rockstar Foxy is asking.
+function rfxType(me, k) {
+  if (k === 'del') me.typed = me.typed.slice(0, -1);
+  else if (k === 'ok') {
+    if (!me.typed) { sfx.deny(); return; }
+    if (Number(me.typed) !== me.count) { lose(me); return; }
+    say(me, 'Arr, ye be an honest one!', 260);
+    me.state = 'wait';
+    me.t = rand(...rfxWait(me.lv));
+    fended(me);
+  } else if (me.typed.length < RFX_DIGITS) {
+    me.typed += k;
+    sfx.tone(500 + Number(k) * 60, 0.05, { type: 'square', vol: 0.08 });
+  }
+  dirty = true;
+}
+
 // ---------- Music Man ----------
 // He clashes his cymbals at one door (you hear it from that side). Shut that door and keep it shut
 // until the clashing stops (MUS_HUSH seconds), then open it and listen: if he starts again, repeat.
@@ -985,4 +1112,49 @@ defChar({
   },
   removed(me) { me.shop = false; },
   copyEnd(me) { me.shop = false; },   // (an SP Mimic copy leaving the shop)
+});
+
+// ---------- Nedd Bear ----------
+// (Added on request, 2026-12-26, the owner's design.) Crawls through the right vent (N on the vent map),
+// but the vent door doesn't stop him: he backs away from the controlled shock instead. While it winds up,
+// he moves away from it (a NEGATIVE `shock`, see crawl() in game.js), even out of the end of the vent.
+// So place the shock on his far side, between him and you, or right on him when he's at the end.
+const neddWindow = lv => byLevel(lv, 10, 7);   // seconds at the end of the vent before he climbs in
+defChar({
+  id: 'ned', name: 'Nedd Bear', game: 'Pizzeria Simulator', color: '#c08a5a',
+  icon: [' n_n ', '(o.o)', ' (")'], iconAccent: ['', ' r r'],
+  where: 'Right vent',
+  desc: 'Crawls through the right vent (N on the vent map), and the vent door doesn\'t stop him. He backs away from the controlled shock while it winds up, so place it between him and the end of the vent, or right on him once he\'s at the end, and he goes back the other way. Pushing him out of the end gets you a Fazcoin.',
+  line: 'Nedd don\'t like doors. Nedd likes YOU.',
+  stats: lv => [
+    ['Moves through the vent', `a ${pct(lv / 20)} chance every ${secs(CHAR.ned.every)}`],
+    ['Vent door', 'doesn\'t stop him'],
+    ['Backs away from the shock', `within ${VSHOCK_SLOW_RANGE} rooms, a ${pct(VSHOCK_PUSH)} chance a second`],
+    ['Time at the end before he climbs in', secs(neddWindow(lv))],
+  ],
+  sys: 'vent', every: 4, letter: 'N', lure: 0, heat: false, shock: -1,
+  scare: accent(art(String.raw`
+       n_____n
+      /       \
+     |  O   O  |
+     |    v    |
+     |  \___/  |
+      \_______/
+      /|     |\
+     (_|_____|_)`), String.raw`
+
+        r   r`),
+  init(me) { crawlStart(me); me.growlT = 0; },
+  update(me, dt) {
+    crawl(me, dt);
+    if (!isEnd('vent', me.room)) { me.endT = 0; return; }
+    // At the end: a low growl from the right every second or so, and no door can stop him.
+    me.growlT -= dt;
+    if (me.growlT <= 0) { me.growlT = 1.1; sfx.tone(rand(70, 90), 0.45, { type: 'sawtooth', vol: 0.12, pan: 0.6 }); }
+    me.endT += dt;
+    if (me.endT > neddWindow(me.lv)) lose(me);
+  },
+  office(me, g) {
+    if (isEnd('vent', me.room)) write(g, VENT_SPOT[0], VENT_SPOT[1] + 1, me.mimic ? 'o_O' : 'o.o', charCls(me));
+  },
 });

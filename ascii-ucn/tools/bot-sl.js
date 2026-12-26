@@ -97,3 +97,22 @@ BOT_JOBS.lol = (me, B) => {
     steps: () => ['l', 'o', 'l'].map(k => B.act(() => { if (me.state === 'up') me.def.key(me, k); })),
   };
 };
+
+// Bidybab: you hear her squeaking, but not where: check one of her two cameras (a guess), then the other
+// if she isn't there, and click her as fast as a person can (about 7 clicks a second).
+BOT_JOBS.bid = (me, B) => {
+  if (!me.room) return null;
+  const guess = pick(BIDY_ROOMS);
+  const order = guess === me.room ? [guess] : [guess, me.room];
+  return {
+    key: `bid${me.uid}-${me.room}`,
+    urgency: me.t - 3,
+    steps: () => [
+      ...order.flatMap(room => [...B.toCam(room), B.wait(0.3)]),
+      B.aim(),
+      // (Each click is an `until` that's done at once, not an `act`: acts wait the profile's `gap` after them,
+      // which is right for separate actions but far too slow for clicking one thing over and over.)
+      ...Array.from({ length: bidyClicks(me.lv) }, () => [B.until(() => { if (me.room) me.def.press(me, 'bid'); return true; }), B.wait(0.15)]).flat(),
+    ],
+  };
+};

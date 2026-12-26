@@ -69,6 +69,7 @@ const VSHOCK_COOL = 8;              // seconds before it can be placed again
 const VSHOCK_SLOW_RANGE = 2;        // how many rooms away the wind-up slows crawlers down
 const VSHOCK_SLOW = 0.7;            // ...to this share of their usual speed (times their `shock`)
 const VSHOCK_PULL = 0.2;            // chance a second, times their `shock`, to be pulled in from next door
+const VSHOCK_PUSH = 0.8;            // chance a second, times minus their `shock`, for one who backs away (Nedd Bear)
 
 // ---------- the ducts (left side) ----------
 // The audio lure works like Five Nights at Frickbear's 3's (on request, 2026-12-24: "it being permanent

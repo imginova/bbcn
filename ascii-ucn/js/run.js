@@ -38,11 +38,13 @@ const RARITY_OF = {
   // Rare
   fox: 'rare', en1: 'rare', tfr: 'rare', man: 'rare', spr: 'rare', pfx: 'rare', ppu: 'rare', nfr: 'rare',
   joc: 'rare', fen: 'rare', gfr: 'rare', orv: 'rare', lem: 'rare', fru: 'rare', cad: 'rare',
+  bid: 'rare', rfx: 'rare',
   // Epic
   pch: 'epic', sfr: 'epic', nfx: 'epic', job: 'epic', nbb: 'epic', frg: 'epic', mus: 'epic', mol: 'epic',
   cbb: 'epic', bal: 'epic', ffx: 'epic', jac: 'epic',
+  nma: 'epic', ned: 'epic', van: 'epic',
   // Legendary: the hardest of all
-  bnt: 'legendary', ffr: 'legendary', sun: 'legendary', mim: 'legendary',
+  bnt: 'legendary', ffr: 'legendary', sun: 'legendary', mim: 'legendary', rlf: 'legendary',
 };
 // A character's rarity (anyone missing from the list counts as Rare) and points.
 const rarityOf = id => RARITIES[RARITY_OF[id]] ? RARITY_OF[id] : 'rare';

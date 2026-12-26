@@ -608,3 +608,89 @@ function lolbitWakeOthers(me) {
   note(`LOLBIT SWITCHED ON: ${picked.map(c => c.name.toUpperCase()).join(', ')}`, 4);
   [523, 784, 523].forEach((f, i) => sfx.tone(f, 0.1, { type: 'square', vol: 0.14, delay: i * 0.11 }));
 }
+
+// ---------- Bidybab ----------
+// (Added on request, 2026-12-26, the owner's design.) Now and then a Bidybab turns up on CAM 3 (Pirate
+// cove) or CAM 11 (Storage), squeaking and giggling. Find the camera and click her again and again
+// (bidyClicks times) before bidyTime runs out, or she gets you.
+const bidyWait = lv => [byLevel(lv, 40, 14), byLevel(lv, 60, 24)];
+const bidyTime = lv => byLevel(lv, 14, 8);
+const bidyClicks = lv => Math.round(byLevel(lv, 5, 10));
+const BIDY_ROOMS = ['cove', 'storage'];
+const BIDY_SPOTS = { cove: [5, 1], storage: [5, 22] };   // [row, column] of her top left on each camera
+defChar({
+  id: 'bid', name: 'Bidybab', game: 'Sister Location', color: '#ffc0a0',
+  icon: [' _._ ', '(o.o)', ' /U\ '], iconAccent: ['', ' r r'],
+  where: 'CAM 3 or CAM 11',
+  desc: 'Now and then a Bidybab turns up on CAM 3 (Pirate cove) or CAM 11 (Storage): you hear squeaky giggling. Find which camera she\'s on and click her again and again until she runs off, before she gets you.',
+  line: 'Hee hee! Play with us!',
+  stats: lv => [
+    ['Turns up every', secsRange(bidyWait(lv))],
+    ['Clicks to send her off', String(bidyClicks(lv))],
+    ['Time to do it', secs(bidyTime(lv))],
+  ],
+  art: {
+    cam: accent(art(String.raw`
+ _._
+(o.o)
+ /U\ `), String.raw`
+
+ r r`),
+  },
+  scare: accent(art(String.raw`
+      _______
+     /  ___  \
+    |  (o.o)  |
+    |  _\_/_  |
+     \/ \U/ \/
+      |  |  |
+     /___|___\
+    hee hee hee`), String.raw`
+
+       r r`),
+  init(me) {
+    me.room = null;   // the camera she's on (null = not here)
+    me.t = waitFor(me, ...bidyWait(me.lv));
+    me.clicks = 0;
+    me.squeakT = 0;
+  },
+  update(me, dt) {
+    if (!me.room) {
+      me.t -= dt * G.pace;
+      if (me.t > 0) return;
+      me.room = pick(BIDY_ROOMS);
+      me.t = bidyTime(me.lv);
+      me.clicks = 0;
+      dirty = true;
+      return;
+    }
+    // Squeaky giggles while she's there (from nowhere in particular: you have to look).
+    me.squeakT -= dt;
+    if (me.squeakT <= 0) {
+      me.squeakT = rand(0.9, 1.6);
+      sfx.tone(rand(1300, 1800), 0.07, { type: 'square', vol: 0.07, slide: 300 });
+      sfx.tone(rand(1500, 2100), 0.06, { type: 'square', vol: 0.06, delay: 0.1, slide: -300 });
+    }
+    me.t -= dt;   // her time runs in YOUR seconds
+    if (me.t <= 0) lose(me);
+  },
+  cam(me, room, g) {
+    if (me.room !== room) return;
+    const [r, c] = BIDY_SPOTS[room];
+    const lines = look(me, me.def.art.cam, 'cam');
+    sprite(g, r, c, lines, charCls(me));
+    tag(g, r, c, lines.length, artW(lines), hit(me, 'bid'));
+  },
+  press(me, tagName) {
+    if (tagName !== 'bid' || !me.room || !viewing(me.room)) return;
+    me.clicks++;
+    sfx.tone(900 + me.clicks * 80, 0.04, { type: 'square', vol: 0.08 });
+    if (me.clicks < bidyClicks(me.lv)) return;
+    // Off she runs: a squeal going up.
+    sfx.tone(1200, 0.25, { type: 'square', vol: 0.1, slide: 900 });
+    me.room = null;
+    me.t = rand(...bidyWait(me.lv));
+    fended(me);
+    dirty = true;
+  },
+});

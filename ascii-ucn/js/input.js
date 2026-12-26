@@ -112,6 +112,7 @@ function updateAim(e) {
     if (inside) {
       aim.c = (e.clientX - r.left) / r.width * 40 - 0.5;
       aim.r = (e.clientY - r.top) / r.height * 11 - 0.5;
+      if (G.flip) aim.r = 10 - aim.r;   // the Milkshake has turned the picture upside down
     }
     return;
   }
@@ -123,6 +124,7 @@ function updateAim(e) {
     aim.where = where;
     aim.c = (e.clientX - r.left) / r.width * cols - 0.5;
     aim.r = clamp((e.clientY - r.top) / r.height * rows - 0.5, 0, rows - 1);
+    if (G && G.flip) aim.r = rows - 1 - aim.r;
   }
 }
 view.addEventListener('pointermove', updateAim);

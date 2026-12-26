@@ -42,6 +42,9 @@ function renderGame(now) {
   // ----- the view: office or monitor -----
   $('office').hidden = G.cam;
   $('cams').hidden = !G.cam;
+  // The Milkshake (Roller Foods) turns the office and the monitor upside down for a while.
+  $('office').classList.toggle('flip', !!G.flip);
+  $('cams').classList.toggle('flip', !!G.flip);
   $('maskView').hidden = !G.mask || G.cam;
   if (G.cam) renderMonitor(now);
   else renderOffice(now);

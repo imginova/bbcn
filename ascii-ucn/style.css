@@ -234,6 +234,8 @@ pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
 .low { color: var(--danger); }
 .viewport { position: relative; display: flex; justify-content: center; margin-top: 14px; min-height: calc(var(--art) * 1.18 * 16); }
 .office { display: flex; justify-content: center; transition: color .3s; }
+/* The Milkshake (Roller Foods) turns the office and the monitor upside down for a few seconds. */
+.office.flip, .cams.flip { transform: scaleY(-1); }
 .office pre[data-door] { cursor: pointer; }
 /* The flashlight shining into a doorway: it glows. */
 .office pre.lit { background: rgba(255,250,220,.12); box-shadow: 0 0 18px rgba(255,250,220,.18); }
@@ -298,6 +300,19 @@ pre .coin { font-weight: 600; text-shadow: 0 0 6px var(--coin); }
 .lol-keys button { color: #ffb36b; border-color: #ffb36b; font-size: 20px; min-width: 48px; padding: 4px 12px; }
 .lol-keys button.done { background: #ffb36b; color: var(--bg); }
 .lol-hint { color: var(--dim); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+/* Rockstar Foxy: Pickles flying across with his sign, and Foxy's question (a keypad, over everything). */
+.overlay-layer > .pickles { position: absolute; top: 12%; z-index: 5; pointer-events: none; text-align: center; transform: translateX(-50%); }
+.pickles pre { font-size: var(--art); margin: 0; text-shadow: 0 0 8px currentColor; }
+.pickles b { display: inline-block; font-family: var(--font-display); font-size: 26px; padding: 0 6px; border: 2px solid currentColor; background: var(--bg); }
+.rfx-ask { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 8px 12px; text-align: center;
+  background: rgba(24,6,4,.95); border: 2px solid currentColor; }
+.rfx-ask p { margin: 0 0 4px; font-family: var(--font-display); letter-spacing: .1em; }
+.rfx-typed { font-size: 30px; line-height: 1; }
+.rfx-keys { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; justify-content: center; }
+.rfx-keys button { color: inherit; border-color: currentColor; font-size: 18px; padding: 2px 0; }
+.rfx-time { color: var(--danger); margin-top: 4px !important; }
+/* The Soda's drops (Roller Foods). */
+.rlf-soda { color: #6ad0ff; text-shadow: 0 0 6px currentColor; }
 /* On a phone the view is short: show just the LOL and its letters, without Lolbit's face. */
 @media (max-width: 600px) { .lolbit pre { display: none; } }
 /* Phantom Chica's jumpscare, over the view. */
