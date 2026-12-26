@@ -53,6 +53,9 @@ const PRESETS = [
   // (Nightmarionne), Creepy Crawlies 2 (Nedd Bear), Pizza Party 2 and 3 (the Roller Foods; Rockstar Foxy in
   // 3), Mask Up 2 (Vanny), Fox Hunt X (Rockstar Foxy), Copy Everything (the Roller Foods can't be copied)
   // and the max night. The challenges the owner had already beaten were left alone.)
+  // (Then the Fried Chicken was made to creep all the time, at half your average pointer speed, so the
+  // challenges where it can turn up (the Roller Foods without SP: Pizza Party 2 and 3, Copy Everything
+  // and the max night) went up again.)
   // (Jack-O Chica got an invisible timer per visit, 2026-12-25: every challenge with her, and the max
   // night, went up a version.)
   // (Then the vent snare was removed and the vent door sends Mangle back: every challenge with Mangle,
@@ -96,8 +99,8 @@ const PRESETS = [
   { name: 'Party Time 2', v: 5, levels: all(10, ['fch', 'lol', 'cbb', 'bal', 'ffr', 'ffx']) },
   { name: 'Party Time 3', v: 4, levels: all(20, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol', 'fch']) },
   { name: 'Pizza Party 1', v: 4, levels: all(5, ['rfr', 'hlp', 'orv', 'fch', 'rsb']) },
-  { name: 'Pizza Party 2', v: 6, levels: { ...all(10, ['rfr', 'hlp', 'orv', 'fch', 'rsb', 'lem', 'fru', 'cad']), frg: 5, rlf: 5 } },
-  { name: 'Pizza Party 3', v: 5, levels: { ...all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch', 'rfx']), rlf: 10 } },
+  { name: 'Pizza Party 2', v: 7, levels: { ...all(10, ['rfr', 'hlp', 'orv', 'fch', 'rsb', 'lem', 'fru', 'cad']), frg: 5, rlf: 5 } },
+  { name: 'Pizza Party 3', v: 6, levels: { ...all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch', 'rfx']), rlf: 10 } },
   { name: 'Toy Box 1', v: 4, levels: all(5, ['tfr', 'tbo', 'tch', 'pup']) },
   { name: 'Toy Box 2', v: 5, levels: all(15, ['tfr', 'tbo', 'tch', 'man', 'bb', 'jj', 'pup', 'jac']) },
   { name: 'Door Duty 1', v: 3, levels: all(8, ['fre', 'bon', 'chi', 'fox', 'wfr']) },
@@ -120,7 +123,7 @@ const PRESETS = [
   { name: 'Withered Away', levels: { wfr: 15, wbn: 15, fox: 10, gol: 10 } },
   { name: 'Price Hike', v: 2, levels: { fch: 20, rsb: 5, tfr: 5, orv: 5 } },
   // The max: everyone at 20 (like UCN's 50/20). Its name follows the roster size (see the bottom).
-  { name: '48/20', v: 10, max: true, levels: {} },
+  { name: '48/20', v: 11, max: true, levels: {} },
 
   // ===== special challenges: level X and SP versions =====
   // The owner's own challenge: the Mimic at X with Jackie at 10, and four easy characters at 1 for it to copy.
@@ -160,7 +163,7 @@ const PRESETS = [
   // (Copy Everything is SP Mimic with EVERY character the Mimic usually can't copy (mimic: false), on
   // request, 2026-12-25: it had six of them at first, so it went up a version. Written out on purpose:
   // when a new non-mimic character comes in, add it here and raise `v`.)
-  { name: 'Copy Everything', v: 3, special: true, sp: ['mim'], levels: { mim: 10, ...all(5, ['pup', 'sbn', 'pfr', 'pch', 'pfx', 'ppu', 'cry', 'nfx', 'job', 'nbb', 'b8b', 'gfr', 'rsb', 'hlp', 'lem', 'fru', 'cad', 'fch', 'ffr', 'ffx', 'lol', 'rlf']) } },
+  { name: 'Copy Everything', v: 4, special: true, sp: ['mim'], levels: { mim: 10, ...all(5, ['pup', 'sbn', 'pfr', 'pch', 'pfx', 'ppu', 'cry', 'nfx', 'job', 'nbb', 'b8b', 'gfr', 'rsb', 'hlp', 'lem', 'fru', 'cad', 'fch', 'ffr', 'ffx', 'lol', 'rlf']) } },
   { name: 'Price Gouging', special: true, sp: ['fch'], levels: { fch: 10, rsb: 5, tfr: 10, orv: 5 } },
 ];
 // The max night: everyone at 20, named after how many there are ("48/20").
