@@ -734,7 +734,7 @@ defChar({
 //   Cupcake        dances in front of one door: shut that door quickly
 //   Milkshake      now and then turns the whole picture upside down for a few seconds (harmless)
 //   Burger         like UCN's Nightmarionne: turns up in the office; touch him with your pointer and he gets you
-//   Fried Chicken  creeps toward your pointer at half the speed you move it; bumping into it costs power
+//   Fried Chicken  always creeps toward your pointer at half your average pointer speed; bumping into it costs power
 //   Fries          turn up in the office: click them in time
 //   Soda           drops fall down the office; 5 that touch your pointer and you're done
 // SP1 to SP6 keep one of them on all night (in that order); SP7 has all six at once.
@@ -748,6 +748,8 @@ const burgerWait = lv => [byLevel(lv, 28, 10), byLevel(lv, 45, 18)];
 const burgerStay = lv => byLevel(lv, 5, 8);
 const BURGER_TOUCH = 0.25;                                // seconds of touching him before he gets you
 const chickenCost = lv => byLevel(lv, 1, 4);              // power (%) a bump costs
+const CHICKEN_AVG = 5;                                  // the Fried Chicken averages your pointer speed over about this many seconds
+const CHICKEN_MIN = 1.5;                                // ...and never creeps slower than this (columns a second)
 const friesWait = lv => [byLevel(lv, 20, 8), byLevel(lv, 32, 15)];
 const friesTime = lv => byLevel(lv, 8, 4);
 const sodaEvery = lv => byLevel(lv, 2.2, 0.8);            // seconds between drops
@@ -785,7 +787,7 @@ defChar({
   spCount: 7,
   icon: [' .-. ', '(o o)', '(===)'], iconAccent: ['', '', ' rrr'],
   where: 'Everywhere (a different food each hour)',
-  desc: 'Six foods in one, a different one each hour in a random order: the CUPCAKE dances at a door (shut it quickly), the MILKSHAKE flips your screen upside down for a few seconds, the BURGER turns up in the office (don\'t touch him with your pointer), the FRIED CHICKEN creeps toward your pointer at half your speed (bumping into it costs power), the FRIES turn up in the office (click them in time), and the SODA rains drops down the office (5 on your pointer and you\'re done).',
+  desc: 'Six foods in one, a different one each hour in a random order: the CUPCAKE dances at a door (shut it quickly), the MILKSHAKE flips your screen upside down for a few seconds, the BURGER turns up in the office (don\'t touch him with your pointer), the FRIED CHICKEN always creeps toward your pointer at half the speed you usually move it (bumping into it costs power), the FRIES turn up in the office (click them in time), and the SODA rains drops down the office (5 on your pointer and you\'re done).',
   sp: 'SP1 to SP6: just one food all night (1 Cupcake, 2 Milkshake, 3 Burger, 4 Fried Chicken, 5 Fries, 6 Soda). SP7: all six at once, all night.',
   line: 'Order up!',
   stats: lv => [
@@ -868,7 +870,7 @@ function rlfStart(me, food) {
   if (food === 'cupcake') return { side: null, t: rand(...cupcakeWait(lv)), beatT: 0 };
   if (food === 'shake') return { t: rand(...shakeWait(lv)), until: 0 };
   if (food === 'burger') return { pos: null, t: rand(...burgerWait(lv)), stay: 0, touch: 0 };
-  if (food === 'chicken') return { r: 12, c: pick([3, 26]), lastR: null, lastC: null, cool: 0 };
+  if (food === 'chicken') return { r: 12, c: pick([3, 26]), lastR: null, lastC: null, goalR: 8, goalC: 18, avg: 0, cool: 0 };
   if (food === 'fries') return { pos: null, t: rand(...friesWait(lv)), left: 0 };
   return { drops: [], hits: 0, t: 1 };   // the soda
 }
@@ -928,21 +930,25 @@ const RLF_UPDATE = {
   },
   chicken(me, F, dt) {
     F.cool = Math.max(0, F.cool - dt);
-    if (G.cam || aim.where !== 'office') { F.lastR = null; return; }
-    // It moves half as far as your pointer did, toward the pointer. (A row is about twice as tall as a
-    // column is wide, so rows count double when measuring.)
-    if (F.lastR !== null) {
-      const moved = Math.hypot((aim.r - F.lastR) * 2, aim.c - F.lastC);
-      const dr = (aim.r - (F.r + 0.5)) * 2, dc = aim.c - (F.c + 3.5), far = Math.hypot(dr, dc);
-      if (moved > 0 && far > 0.01) {
-        const step = Math.min(far, moved * 0.5);
-        F.r += dr / far * step / 2;
-        F.c += dc / far * step;
-        dirty = true;
-      }
+    const inOffice = !G.cam && aim.where === 'office';
+    // How fast you move your pointer, on average: each frame's speed is blended into F.avg, so it follows
+    // about the last CHICKEN_AVG seconds. (A row is about twice as tall as a column is wide, so rows
+    // count double when measuring, and everything is in columns.)
+    if (inOffice && F.lastR !== null) {
+      const speed = Math.hypot((aim.r - F.lastR) * 2, aim.c - F.lastC) / dt;
+      F.avg += (speed - F.avg) * Math.min(1, dt / CHICKEN_AVG);
     }
-    F.lastR = aim.r; F.lastC = aim.c;
-    if (F.cool <= 0 && pointerAt(F.r + 0.5, F.c + 3.5, 1, 4)) {
+    if (inOffice) { F.lastR = aim.r; F.lastC = aim.c; F.goalR = aim.r; F.goalC = aim.c; } else F.lastR = null;
+    // It always creeps toward the pointer (or where it last saw it) at half your average speed, and
+    // never slower than CHICKEN_MIN.
+    const dr = (F.goalR - (F.r + 0.5)) * 2, dc = F.goalC - (F.c + 3.5), far = Math.hypot(dr, dc);
+    if (far > 0.01) {
+      const step = Math.min(far, Math.max(CHICKEN_MIN, F.avg * 0.5) * dt);
+      F.r += dr / far * step / 2;
+      F.c += dc / far * step;
+      dirty = true;
+    }
+    if (F.cool <= 0 && inOffice && pointerAt(F.r + 0.5, F.c + 3.5, 1, 4)) {
       drain(chickenCost(me.lv));
       F.cool = 1;
       sfx.tone(900, 0.15, { type: 'sawtooth', vol: 0.12, slide: -500 });   // a squawk
