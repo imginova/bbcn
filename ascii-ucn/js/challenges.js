@@ -75,8 +75,11 @@ const PRESETS = [
   // counts for it. Pay Attention 3 is the old Pay Attention 2 exactly, so `was` lets its old ✓ and marks
   // count for it: see presetKeys below.)
   { name: 'Pay Attention 1', v: 8, levels: { pho: 10, pup: 10, lol: 5, orv: 5, bb: 5, jj: 5, hlp: 5, cad: 5, bal: 5 } },
-  { name: 'Pay Attention 2', v: 8, levels: { pho: 15, pup: 10, lol: 10, orv: 8, bb: 10, jj: 10, hlp: 10, cad: 8, bal: 10, ffx: 5, mus: 10 } },
-  { name: 'Pay Attention 3', was: ['Pay Attention 2 v7'], levels: { pho: 20, pup: 10, lol: 20, orv: 10, bb: 20, jj: 20, hlp: 20, cad: 10, bal: 20, ffx: 10, mus: 20, nbb: 20, ppu: 10 } },
+  { name: 'Pay Attention 2', v: 9, levels: { pho: 15, pup: 10, lol: 10, orv: 8, bb: 10, jj: 10, hlp: 10, cad: 8, bal: 10, ffx: 5, mus: 10, rlf: 10 } },
+  // (2026-12-26, on request: the Roller Foods joined Pay Attention 2 at 10 (v9) and 3 at 20 (v2), not 1, which
+  // the owner had beaten. Pay Attention 3 lost its `was`, since the old Pay Attention 2 v7 ✓ was for the
+  // easier lineup; that saved ✓ itself stays saved.)
+  { name: 'Pay Attention 3', v: 2, levels: { pho: 20, pup: 10, lol: 20, orv: 10, bb: 20, jj: 20, hlp: 20, cad: 10, bal: 20, ffx: 10, mus: 20, nbb: 20, ppu: 10, rlf: 20 } },
   // The ladies: Chica, Toy Chica, Funtime Chica, 8-bit Baby, Phantom Chica and JJ first; Mangle, Circus
   // Baby, Ballora and Jack-O Chica next; Happy Frog, Bonnet, Jackie (and Funtime Foxy) last.
   // (Vanny joined 2 at 5 and 3 at 10 on request, 2026-12-26; not 1, which the owner had beaten. v10.)
@@ -131,8 +134,28 @@ const PRESETS = [
   { name: 'Mimic Buffet', v: 3, special: true, levels: { mim: X, jac: 10, bon: 1, fre: 1, pho: 1, man: 1 } },
   { name: 'All You Can Eat', v: 4, special: true, levels: { mim: X, fre: 5, bon: 5, chi: 5, fox: 5, tbo: 5, tch: 5, man: 5, spr: 5, cbb: 5, en1: 5, jac: 10, pho: 5 } },
   { name: 'Golden Hour', special: true, levels: { gol: X, wbn: X } },
-  { name: 'Fox Hunt X', v: 5, special: true, levels: { fox: X, nfx: 20, ffx: 20, pfx: 20, rfx: 20 } },
+  // (v6, on request, 2026-12-26: every fox at X, not only Foxy.)
+  { name: 'Fox Hunt X', v: 6, special: true, levels: all(X, ['fox', 'nfx', 'ffx', 'pfx', 'rfx']) },
   { name: 'X Marks the Spot', special: true, levels: { fre: X, bon: X, chi: X, fox: X } },
+  // Small groups, every one at X (on request, 2026-12-26: "make a few more small selections of characters all
+  // at X"). Bot, 10 nights each (average / beginner): Rock Out X 9/2 (Rockstar Bonnie's guitar is dear at X),
+  // Click Click X 9/3 (Bidybab), Vent Crawl X 8/4 (Nedd Bear), Ghost Hour X 10/8, Toy Chest X, Nightmare X and
+  // Circus X 10/10. Fox Hunt X with every fox at X: 10/5.
+  { name: 'Rock Out X', special: true, levels: all(X, ['rfr', 'rsb', 'rfx']) },
+  { name: 'Click Click X', special: true, levels: all(X, ['chi', 'bid', 'hlp']) },
+  { name: 'Vent Crawl X', special: true, levels: all(X, ['spr', 'man', 'ned']) },
+  { name: 'Toy Chest X', special: true, levels: all(X, ['tfr', 'tbo', 'tch', 'bb']) },
+  { name: 'Nightmare X', special: true, levels: all(X, ['nfr', 'nfx', 'nbb', 'job']) },
+  { name: 'Ghost Hour X', special: true, levels: all(X, ['sfr', 'sbn', 'pfx', 'pfr']) },
+  { name: 'Circus X', special: true, levels: all(X, ['cbb', 'bal', 'lol', 'ffr']) },
+  // More themed groups at X (on request, 2026-12-26: "a few more themed X's"): every Bonnie, every Chica,
+  // every Freddy, the puppets, and the duct crawlers. Bot, 10 nights (average / beginner): 10/10 each, except Duct
+  // Crawl X 2/2, nearly all Happy Frog (the bot is poor with the lure; the owner finds him very easy).
+  { name: 'Bunny Hop X', special: true, levels: all(X, ['bon', 'tbo', 'wbn', 'job']) },
+  { name: 'Chica Party X', special: true, levels: all(X, ['chi', 'tch', 'fch', 'joc']) },
+  { name: 'Freddy Family X', special: true, levels: all(X, ['fre', 'tfr', 'wfr', 'nfr']) },
+  { name: 'Puppet Show X', special: true, levels: all(X, ['pup', 'ppu', 'nma']) },
+  { name: 'Duct Crawl X', special: true, levels: all(X, ['tbo', 'tch', 'bb', 'jj', 'frg']) },
   { name: 'Silent Night', special: true, sp: ['bal'], levels: { bal: 10, pho: 10, ffr: 10, cad: 10, sun: 10, tfr: 10, lem: 10, fru: 10, orv: 10 } },
   { name: 'LOL Overload', special: true, sp: ['lol'], levels: { lol: 10, fre: 5, chi: 5, pup: 5 } },
   { name: 'Endo Vision', special: true, sp: ['en1'], levels: { en1: 10, fre: 10, bon: 10, chi: 10, cbb: 10, gfr: 10 } },
@@ -166,6 +189,11 @@ const PRESETS = [
   // when a new non-mimic character comes in, add it here and raise `v`.)
   { name: 'Copy Everything', v: 4, special: true, sp: ['mim'], levels: { mim: 10, ...all(5, ['pup', 'sbn', 'pfr', 'pch', 'pfx', 'ppu', 'cry', 'nfx', 'job', 'nbb', 'b8b', 'gfr', 'rsb', 'hlp', 'lem', 'fru', 'cad', 'fch', 'ffr', 'ffx', 'lol', 'rlf']) } },
   { name: 'Price Gouging', special: true, sp: ['fch'], levels: { fch: 10, rsb: 5, tfr: 10, orv: 5 } },
+  // SP7 Roller Foods (all six foods at once, all night), on request, 2026-12-26. Bot with its pointer, 10 nights
+  // (average / beginner): Food Fight 6/6, Order Up 7/4, Junk Food X 2/0 (the Soda, the Burger and the Fries).
+  { name: 'Food Fight', special: true, sp: ['rlf:7'], levels: { rlf: 10 } },
+  { name: 'Order Up', special: true, sp: ['rlf:7'], levels: { rlf: 15, lem: 10, fru: 10, orv: 5 } },
+  { name: 'Junk Food X', special: true, sp: ['rlf:7'], levels: { rlf: X } },
 ];
 // The max night: everyone at 20, named after how many there are ("48/20").
 const MAX_PRESET = PRESETS.find(p => p.max);
@@ -219,8 +247,23 @@ const FLAVOR = {
   'Mimic Buffet': 'The Mimic is hungry, and the buffet is open. Level X: it plays like level 30.',
   'All You Can Eat': 'A dozen easy dishes for the Mimic to copy. It never gets full.',
   'Golden Hour': 'Two of them at level X. Keep that mask in your hand.',
-  'Fox Hunt X': 'The foxes are out, and the oldest one is at level X.',
+  'Fox Hunt X': 'Every fox is out, and every one of them is at level X.',
   'X Marks the Spot': 'The original four, every one of them at level X.',
+  'Rock Out X': 'The Rockstars, all at X. Keep your coins and your memory sharp.',
+  'Click Click X': 'Chica, a Bidybab and Helpy at X. Your mouse hand will not forgive you.',
+  'Vent Crawl X': 'Three in the right vent at X, and the door only stops two of them.',
+  'Toy Chest X': 'The toys, all at X.',
+  'Nightmare X': 'Four nightmares at X. Keep the flashlight close.',
+  'Ghost Hour X': 'Every ghost at X. Some of them only break things. One of them does not.',
+  'Circus X': 'The circus is in town, and every act is at level X.',
+  'Bunny Hop X': 'Every Bonnie, every one at X.',
+  'Chica Party X': 'Every Chica, every one at X. Somebody brought cupcakes.',
+  'Freddy Family X': 'Four Freddys at X. It runs in the family.',
+  'Puppet Show X': 'The puppets, all at X. Keep the music playing, and do not stare.',
+  'Duct Crawl X': 'Everyone in the left ducts, at X. The lure will be busy.',
+  'Food Fight': 'All six Roller Foods at once, all night.',
+  'Order Up': 'All six Roller Foods, and the clowns want drinks too.',
+  'Junk Food X': 'All six Roller Foods at once, at level X.',
   'Silent Night': 'SP Ballora: every sound is off. Read the captions and watch closely.',
   'LOL Overload': 'SP Lolbit: every hour, three more show up. LOL.',
   'Endo Vision': 'SP Endo-01: everyone on the cameras looks the same.',
