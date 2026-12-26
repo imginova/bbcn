@@ -79,9 +79,10 @@ const PRESETS = [
   { name: 'Pay Attention 3', was: ['Pay Attention 2 v7'], levels: { pho: 20, pup: 10, lol: 20, orv: 10, bb: 20, jj: 20, hlp: 20, cad: 10, bal: 20, ffx: 10, mus: 20, nbb: 20, ppu: 10 } },
   // The ladies: Chica, Toy Chica, Funtime Chica, 8-bit Baby, Phantom Chica and JJ first; Mangle, Circus
   // Baby, Ballora and Jack-O Chica next; Happy Frog, Bonnet, Jackie (and Funtime Foxy) last.
+  // (Vanny joined 2 at 5 and 3 at 10 on request, 2026-12-26; not 1, which the owner had beaten. v10.)
   { name: 'Ladies Night 1', v: 6, levels: { chi: 5, tch: 5, fch: 5, b8b: 5, pch: 5, jj: 1 } },
-  { name: 'Ladies Night 2', v: 9, levels: { chi: 10, tch: 10, fch: 10, b8b: 10, pch: 5, jj: 5, man: 5, cbb: 5, bal: 5, joc: 5 } },
-  { name: 'Ladies Night 3', v: 9, levels: { chi: 15, tch: 20, fch: 10, b8b: 20, pch: 10, jj: 10, man: 10, cbb: 10, bal: 10, joc: 15, frg: 15, bnt: 10, jac: 10, ffx: 10 } },
+  { name: 'Ladies Night 2', v: 10, levels: { chi: 10, tch: 10, fch: 10, b8b: 10, pch: 5, jj: 5, man: 5, cbb: 5, bal: 5, joc: 5, van: 5 } },
+  { name: 'Ladies Night 3', v: 10, levels: { chi: 15, tch: 20, fch: 10, b8b: 20, pch: 10, jj: 10, man: 10, cbb: 10, bal: 10, joc: 15, frg: 15, bnt: 10, jac: 10, ffx: 10, van: 10 } },
   // The crawlers: Toy Bonnie, Toy Chica, Springtrap, BB and JJ first; Mangle, Happy Frog and Molten Freddy
   // in the second.
   { name: 'Creepy Crawlies 1', v: 5, levels: { tbo: 10, tch: 10, spr: 10, bb: 5, jj: 5 } },
