@@ -1016,12 +1016,15 @@ defChar({
 // fills up with fog before it runs out, she gets you; if not, she leaves, the fog goes with her, and
 // that's a coin. The fog is only in the office, not on the cameras.
 // (Before, the fog rolled in for 12 to 18 s and then stayed until you had cleared every patch.)
-// Seconds a visit lasts (the invisible timer). Uncleared fog fills the office in about 37 s at level 1
-// and 28 s at level 20 (jocFill), so at low levels a visit ends about when it would fill up, and the
-// higher her level, the more you have to clear. (40 to 30 at first: too hard for the test bot even at
-// level 5.)
+// Seconds a visit lasts (the invisible timer). Uncleared fog fills the office in about 31 s at level 1
+// and 28 s at level 20 (jocFill), always about 3 s before the visit ends, so at every level you have to
+// clear some. (40 to 30 at first: too hard for the test bot even at level 5. Then the fog took up to 37 s,
+// longer than the visit: up to level 12 she could never get you, even if you ignored her. Fixed
+// 2026-12-26 by the second curve in jocFill, which only changes levels below 15.)
 const jocStay = lv => byLevel(lv, 34, 31);
-const jocFill = lv => 1 / byLevel(lv, 55, 30);          // fog added per second (1 = a full cell)
+// Fog added per second (1 = a full cell). Below level 15 the second curve is the faster one: it fills the
+// office about 3 s before the visit ends, so ignoring her always gets you; from 15 up the first is faster.
+const jocFill = lv => 1 / Math.min(byLevel(lv, 55, 30), byLevel(lv, 44, 34));
 const jocWait = lv => [byLevel(lv, 45, 20), byLevel(lv, 65, 32)];
 const JOC_CLEAR = 2.5;     // fog cleared per second where the flashlight shines
 const JOC_FULL = 0.8;      // she gets you when the office is this full on average

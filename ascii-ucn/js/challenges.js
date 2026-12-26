@@ -70,7 +70,7 @@ const PRESETS = [
   // The ladies: Chica, Toy Chica, Funtime Chica, 8-bit Baby, Phantom Chica and JJ first; Mangle, Circus
   // Baby, Ballora and Jack-O Chica next; Happy Frog, Bonnet, Jackie (and Funtime Foxy) last.
   { name: 'Ladies Night 1', v: 6, levels: { chi: 5, tch: 5, fch: 5, b8b: 5, pch: 5, jj: 1 } },
-  { name: 'Ladies Night 2', v: 8, levels: { chi: 10, tch: 10, fch: 10, b8b: 10, pch: 5, jj: 5, man: 5, cbb: 5, bal: 5, joc: 5 } },
+  { name: 'Ladies Night 2', v: 9, levels: { chi: 10, tch: 10, fch: 10, b8b: 10, pch: 5, jj: 5, man: 5, cbb: 5, bal: 5, joc: 5 } },
   { name: 'Ladies Night 3', v: 9, levels: { chi: 15, tch: 20, fch: 10, b8b: 20, pch: 10, jj: 10, man: 10, cbb: 10, bal: 10, joc: 15, frg: 15, bnt: 10, jac: 10, ffx: 10 } },
   // The crawlers: Toy Bonnie, Toy Chica, Springtrap, BB and JJ first; Mangle, Happy Frog and Molten Freddy
   // in the second.
@@ -97,7 +97,7 @@ const PRESETS = [
   { name: 'Door Duty 2', v: 2, levels: all(18, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad', 'wfr']) },
   { name: 'Mask Up 1', v: 5, levels: { wbn: 10, bb: 10, jj: 10, job: 5 } },
   { name: 'Mask Up 2', v: 4, levels: all(20, ['gol', 'wbn', 'bb', 'jj', 'job']) },
-  { name: 'Lights On 1', v: 4, levels: all(8, ['pfr', 'pfx', 'joc', 'sbn']) },
+  { name: 'Lights On 1', v: 5, levels: all(8, ['pfr', 'pfx', 'joc', 'sbn']) },
   { name: 'Lights On 2', v: 3, levels: all(16, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun', 'pfx']) },
   { name: 'Click Frenzy 1', v: 2, levels: all(8, ['chi', 'tfr', 'orv', 'b8b', 'hlp']) },
   { name: 'Click Frenzy 2', levels: all(16, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']) },
@@ -106,7 +106,9 @@ const PRESETS = [
   { name: 'Mimic\'s Workshop 1', v: 2, levels: all(5, ['gfr', 'en1', 'jac']) },
   { name: 'Mimic\'s Workshop 2', levels: all(15, ['gfr', 'sun', 'en1', 'jac', 'mim']) },
   // Added with Withered Freddy, Phantom Foxy, Phantom Puppet and Funtime Chica (2026-12-23).
-  { name: 'Ghost Story 1', v: 2, levels: all(6, ['pfr', 'pfx', 'sbn']) },
+  // (v3, 2026-12-26: the owner noticed nobody in Ghost Story 1 could kill you, since the phantoms only break
+  // things and Shadow Bonnie only darkens. Shadow Freddy, the ghost who does get you, joined at 6.)
+  { name: 'Ghost Story 1', v: 3, levels: all(6, ['pfr', 'pfx', 'sbn', 'sfr']) },
   { name: 'Ghost Story 2', levels: all(16, ['pfr', 'pch', 'pfx', 'ppu', 'sfr', 'sbn']) },
   { name: 'Withered Away', levels: { wfr: 15, wbn: 15, fox: 10, gol: 10 } },
   { name: 'Price Hike', v: 2, levels: { fch: 20, rsb: 5, tfr: 5, orv: 5 } },
@@ -124,8 +126,10 @@ const PRESETS = [
   { name: 'LOL Overload', special: true, sp: ['lol'], levels: { lol: 10, fre: 5, chi: 5, pup: 5 } },
   { name: 'Endo Vision', special: true, sp: ['en1'], levels: { en1: 10, fre: 10, bon: 10, chi: 10, cbb: 10, gfr: 10 } },
   // (Shadow Realm used SP Shadow Freddy until his SP was removed, 2026-12-25: now it's SP Shadow Bonnie's all-night
-  // blackout, and Shadow Freddy, who never comes in the dark, left the lineup.)
-  { name: 'Shadow Realm', v: 3, special: true, sp: ['sbn'], levels: { sbn: 20, pfr: 10, pch: 10, ppu: 10 } },
+  // blackout, and Shadow Freddy, who never comes in the dark, left the lineup. That left nobody who could
+  // kill you, so on 2026-12-26 Nightmare Freddy joined at 10: his Freddles need the flashlight, which is all
+  // you can see by in the dark. v4.)
+  { name: 'Shadow Realm', v: 4, special: true, sp: ['sbn'], levels: { sbn: 20, pfr: 10, pch: 10, ppu: 10, nfr: 10 } },
   // (Boop Marathon went to v2 when SP Bonnet started running at 12 AM, 2026-12-25.)
   // (Then, on request, "add a few more threats": first Chica, Orville and Lolbit at 5, more things to
   // click (v3, published from another session), then also camera characters that pull you onto the
