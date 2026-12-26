@@ -23,8 +23,8 @@
    ===================================================================== */
 
 const BOT_PROFILES = {
-  average:  { name: 'average',  react: 0.7, gap: 0.4, aim: 0.35 },
-  beginner: { name: 'beginner', react: 1.1, gap: 0.6, aim: 0.55 },
+  average:  { name: 'average',  react: 0.7, gap: 0.4, aim: 0.35, ptrSpeed: 45 },
+  beginner: { name: 'beginner', react: 1.1, gap: 0.6, aim: 0.55, ptrSpeed: 30 },
 };
 const BOT_PLUGINS = ['tools/bot-fnaf2.js', 'tools/bot-fnaf3-4.js', 'tools/bot-sl.js', 'tools/bot-ps.js'];
 
@@ -105,6 +105,48 @@ function makeBot(profile) {
 
   // Does any job this frame still need this door ('L', 'R', 'V') shut, or the mask on?
   B.needsShut = side => B.jobs.some(j => j.shut === side);
+  // ----- the pointer (on request, 2026-12-26: "give it a pointer") -----
+  // While the monitor is down the bot's pointer is over the office picture, like a person's mouse, and it
+  // moves toward B.goal at the profile's `ptrSpeed` (columns a second; a row counts as 2, since rows are
+  // about twice as tall). Things that go by the pointer (the Roller Foods' Burger, Fried Chicken and Soda,
+  // listed by BOT_HAZARDS) can catch it, so every so often (sooner for a quicker player) it checks for
+  // danger near the pointer and, if there is some, moves to the safest of a few spots it could go to.
+  B.ptr = { r: 12, c: 18 };
+  B.goal = { r: 12, c: 18 };
+  B.ptrBusy = false;   // a job is moving the pointer to something (the Fries): don't dodge meanwhile
+  B.lookT = 0;
+  B.movePtr = dt => {
+    if (B.ptrBusy && !(B.task && B.task.key.includes('-fries-'))) B.ptrBusy = false;   // (that job was dropped)
+    if (G.cam) return;
+    // A flashlight job aims the pointer itself: the pointer is wherever the light is.
+    if (flashKey) { if (aim.where === 'office') { B.ptr = { r: aim.r, c: aim.c }; B.goal = { ...B.ptr }; } return; }
+    B.lookT -= dt;
+    if (B.lookT <= 0 && !B.ptrBusy) {
+      B.lookT = profile.react * rand(0.4, 0.8);
+      const hz = botHazards();
+      if (hz.length && botSafety(B.ptr, hz) < 2.5 && botSafety(B.goal, hz) < 2.5) {
+        let best = B.goal, bestSafe = botSafety(B.goal, hz);
+        // (A person sidesteps: the spots it tries are near the pointer, so it doesn't cross the office through
+        // falling drops to get somewhere safe.)
+        for (let i = 0; i < 16; i++) {
+          const spot = { r: clamp(B.ptr.r + rand(-3, 3), 1, OFFICE_H - 2), c: clamp(B.ptr.c + rand(-9, 9), 1, OFFICE_W - 2) };
+          const safe = botSafety(spot, hz);
+          if (safe > bestSafe) { best = spot; bestSafe = safe; }
+        }
+        B.goal = best;
+      }
+    }
+    const dr = (B.goal.r - B.ptr.r) * 2, dc = B.goal.c - B.ptr.c, far = Math.hypot(dr, dc);
+    if (far > 0.01) {
+      const step = Math.min(far, profile.ptrSpeed * dt);
+      B.ptr.r += dr / far * step / 2;
+      B.ptr.c += dc / far * step;
+    }
+    aim.where = 'office';
+    aim.r = B.ptr.r;
+    aim.c = B.ptr.c;
+  };
+
   B.needsMask = () => B.jobs.some(j => j.mask);
 
   // ----- the shared jobs (not tied to one character) -----
@@ -175,6 +217,7 @@ function makeBot(profile) {
 
   // ----- every frame -----
   B.tick = dt => {
+    B.movePtr(dt);
     // Collect this frame's jobs from every character, then the shared ones.
     const jobs = [];
     for (const me of live()) {
@@ -363,11 +406,30 @@ BOT_JOBS.van = (me, B) => {
   return { key: `van${me.uid}-off`, urgency: (1 - me.meter) * vanFill(me.lv) - 1, now: me.meter > 0.85, steps: () => [B.act(() => { if (G.mask) toggleMask(); })] };
 };
 // The Roller Foods: the Cupcake's tune at a door (shut it), and the Fries in the office (click them).
-// (The Burger, the Fried Chicken and the Soda go by where the POINTER is, and the bot has no pointer,
-// so they never touch it: the bot can't test those three, and the Milkshake's flip doesn't bother it.)
+// (The Burger, the Fried Chicken and the Soda go by where the POINTER is: the bot's pointer keeps away from
+// them, see B.movePtr and BOT_HAZARDS below. The Milkshake's flip doesn't bother the bot.)
 BOT_JOBS.rlf = (me, B) => {
   const jobs = [], { cupcake, fries } = me.f;
   if (cupcake && cupcake.side) jobs.push({ key: `rlf${me.uid}-cup-${cupcake.side}`, shut: cupcake.side, urgency: cupcake.t, steps: () => [B.door(cupcake.side, true), B.until(() => !cupcake.side, 3)] });
-  if (fries && fries.pos) jobs.push({ key: `rlf${me.uid}-fries-${fries.pos}`, urgency: fries.left - 1, steps: () => [...B.toOffice(), ...B.click(me, 'fries')] });
+  if (fries && fries.pos) jobs.push({ key: `rlf${me.uid}-fries-${fries.pos}`, urgency: fries.left - 1, steps: () => [...B.toOffice(),
+    // Move the pointer onto them (the Burger, Chicken and Soda can catch it on the way), then click.
+    B.act(() => { B.ptrBusy = true; B.goal = { r: fries.pos ? fries.pos[0] + 0.5 : B.ptr.r, c: fries.pos ? fries.pos[1] + 2 : B.ptr.c }; }),
+    B.until(() => !fries.pos || Math.hypot((B.ptr.r - B.goal.r) * 2, B.ptr.c - B.goal.c) < 1, 3),
+    ...B.click(me, 'fries'), B.act(() => { B.ptrBusy = false; })] });
   return jobs;
+};
+// What the pointer must keep away from: a list of { r, c, w } (a spot in the office and how close is too
+// close, in columns) from each character that has them (BOT_HAZARDS[id](me)). botSafety says how far a spot
+// is from the nearest one (rows count double), minus its size: below 0 is touching it.
+const BOT_HAZARDS = {};
+const botHazards = () => live().flatMap(me => BOT_HAZARDS[me.id] ? BOT_HAZARDS[me.id](me) : []);
+const botSafety = (spot, hz) => Math.min(...hz.map(h => Math.hypot((spot.r - h.r) * 2, spot.c - h.c) - h.w));
+// The Roller Foods: the Burger (all of him), the Fried Chicken (it creeps after the pointer), and each Soda
+// drop plus where it will be in the next second or so (they fall).
+BOT_HAZARDS.rlf = me => {
+  const out = [], { burger, chicken, soda } = me.f;
+  if (burger && burger.pos) out.push({ r: burger.pos[0] + 1, c: burger.pos[1] + 4, w: 6 });
+  if (chicken) out.push({ r: chicken.r + 0.5, c: chicken.c + 3.5, w: 5 });
+  if (soda) for (const d of soda.drops) for (let k = 0; k <= 4; k++) out.push({ r: d.r + k, c: d.c, w: 1.5 });
+  return out;
 };

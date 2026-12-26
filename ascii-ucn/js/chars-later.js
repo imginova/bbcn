@@ -750,6 +750,7 @@ const BURGER_TOUCH = 0.25;                                // seconds of touching
 const chickenCost = lv => byLevel(lv, 1, 4);              // power (%) a bump costs
 const CHICKEN_AVG = 5;                                  // the Fried Chicken averages your pointer speed over about this many seconds
 const CHICKEN_MIN = 1.5;                                // ...and never creeps slower than this (columns a second)
+const CHICKEN_GRACE = 1;                                // seconds after the monitor comes down before it can bump you
 const friesWait = lv => [byLevel(lv, 20, 8), byLevel(lv, 32, 15)];
 const friesTime = lv => byLevel(lv, 8, 4);
 const sodaEvery = lv => byLevel(lv, 2.2, 0.8);            // seconds between drops
@@ -930,6 +931,9 @@ const RLF_UPDATE = {
   },
   chicken(me, F, dt) {
     F.cool = Math.max(0, F.cool - dt);
+    // While the monitor is up it can't bump you, and for CHICKEN_GRACE seconds after it comes down (it may be
+    // waiting right where your pointer was), so there's time to move away.
+    if (G.cam) F.cool = Math.max(F.cool, CHICKEN_GRACE);
     const inOffice = !G.cam && aim.where === 'office';
     // How fast you move your pointer, on average: each frame's speed is blended into F.avg, so it follows
     // about the last CHICKEN_AVG seconds. (A row is about twice as tall as a column is wide, so rows
