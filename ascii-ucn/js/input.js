@@ -158,14 +158,6 @@ for (const id of ['btnHeater', 'btnDuctHeater']) {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { heaterButton = false; });
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
-// The vent map's two tools: a click on a room places a snare there, or a controlled shock.
-$('ventTools').addEventListener('click', e => {
-  const b = e.target.closest('button[data-tool]');
-  if (!b) return;
-  sfx.init();
-  setVentTool(b.dataset.tool);
-  if (e.detail) b.blur();
-});
 
 // ---------- clicking things in the pictures ----------
 // The office, doorways and camera picture are redrawn many times a second, and a "click" only counts if
@@ -190,9 +182,7 @@ function picturePress(e) {
   else if (el.classList.contains('tap')) startPour([...el.classList].find(n => n.startsWith('tap-')).slice(4));
   else if (el.classList.contains('vroom')) {
     const [, sys, room] = [...el.classList].find(n => n.startsWith('vr-')).split('-');   // "vr-vent-v5"
-    if (sys === 'duct') playLure(room);
-    else if (G && G.ventTool === 'snare') placeSnare(room);
-    else placeVentShock(room);
+    if (sys === 'duct') playLure(room); else placeVentShock(room);
   }
   e.preventDefault();
 }

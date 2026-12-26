@@ -150,7 +150,6 @@ function newGame() {
     lure: null, lureT: 0, lureTick: false,   // the audio lure: { room } while it plays
     heaterT: 0, heaterTick: false,
     vshock: null, vshockCool: 0,
-    snare: null, ventTool: 'snare',   // the vent snare's room (or null), and which tool a vent click uses
     shockCool: 0, shockFlash: 0,
     cup: { liquid: null, fill: 0 }, pouring: null,
     removed: [],          // ids taken out with a death coin
@@ -551,19 +550,7 @@ function updateVentShock(dt) {
   dirty = true;
 }
 
-// ---------- the vents: the vent snare (like UCN) ----------
-// One snare at a time, on one of the three rooms around the end of the right vent (MAPS.vent.snares).
-// A crawler with `snare: true` (Mangle) that steps into it is caught and sent back to the start (a coin);
-// the others crawl straight through. Clicking the snare's room again takes it away.
-function placeSnare(room) {
-  if (!G || G.over || G.paused) return;
-  if (sysOff('vents') || !MAPS.vent.snares.includes(room)) { sfx.deny(); return; }
-  G.snare = G.snare === room ? null : room;
-  sfx.tone(G.snare ? 520 : 300, 0.1, { type: 'square', vol: 0.1, pan: 0.6 });
-  dirty = true;
-}
-// Which tool a click on the vent map uses: 'snare' or 'shock' (the two buttons over the map).
-function setVentTool(tool) { if (G) { G.ventTool = tool; sfx.click(); dirty = true; } }
+// (There was a vent snare for Mangle here, like UCN's, until it was removed on request, 2026-12-25.)
 
 // ---------- crawling through the vents and ducts ----------
 // Start a crawler at the beginning of its map (one of its start rooms).
@@ -572,20 +559,18 @@ function crawlStart(me) {
   me.room = startRoom(me.sys);
   me.moveT = me.def.every;
   me.endT = 0;
-  me.waitT = 0;
   me.movedAt = G.real;
 }
 function crawlBack(me) {
   me.room = startRoom(me.sys);
   me.moveT = me.def.every;
   me.endT = 0;
-  me.waitT = 0;
   me.movedAt = G.real;
   dirty = true;
 }
 // Move a crawler along. Returns 'arrived' on the frame it reaches an end of its map.
-// The lure, the heater, the vent snare and the vent shock's wind-up all work on it here, each as
-// strongly as the character's own `lure`, `heat`, `snare` and `shock` say.
+// The lure, the heater and the vent shock's wind-up all work on it here, each as strongly as the
+// character's own `lure`, `heat` and `shock` say.
 function crawl(me, dt) {
   const d = me.def, m = MAPS[me.sys], before = me.room;
   if (me.sys === 'duct' && !isEnd('duct', me.room)) {
@@ -604,7 +589,6 @@ function crawl(me, dt) {
   if (me.room !== before) {
     sfx.ventMove(m.rooms[me.room].dist, me.sys === 'vent' ? 0.6 : -0.6);
     me.endT = 0; me.movedAt = G.real; dirty = true;
-    if (snared(me)) return null;
   }
   if (isEnd(me.sys, me.room)) return null;
   me.moveT -= dt * G.pace * rate;
@@ -617,33 +601,16 @@ function crawl(me, dt) {
   me.room = stepRoom(me.sys, me.room);
   me.movedAt = G.real;
   dirty = true;
-  if (snared(me)) return null;
   if (isEnd(me.sys, me.room)) { sfx.ventBang(me.sys === 'vent' ? 0.6 : -0.6); return 'arrived'; }
   sfx.ventMove(m.rooms[me.room].dist, me.sys === 'vent' ? 0.6 : -0.6);
   return null;
 }
-// Did a snare-able crawler just step into the vent snare? Then it's caught: back to the start.
-function snared(me) {
-  if (me.sys !== 'vent' || !me.def.snare || !G.snare || me.room !== G.snare || sysOff('vents')) return false;
-  sfx.noise(0.2, { vol: 0.4, freq: 1200, pan: 0.6 });
-  sfx.tone(180, 0.3, { type: 'square', vol: 0.15, slide: -100, pan: 0.6 });
-  crawlBack(me);
-  fended(me);
-  return true;
-}
 // The usual rules at the end of the RIGHT vent: a shut vent door sends the crawler back (a bang and a
-// coin); an open one gives you `window` seconds to shut it, or it gets you. A crawler with `waits: true`
-// (Mangle, like in UCN) doesn't give up at a shut door: it waits behind it (the door keeps costing power)
-// and climbs in once it's opened, unless it gives up after VENT_GIVE_UP seconds (no coin).
+// coin); an open one gives you `window` seconds to shut it, or it gets you. (Mangle used to wait behind a
+// shut vent door instead; on request, 2026-12-25, the door sends her back like everyone else.)
 function ventEnd(me, dt, arrived, window = reactWindow(me.lv)) {
   if (!isEnd('vent', me.room)) return;
-  if (G.ventDoor) {
-    if (!me.def.waits) { sfx.bang('R'); crawlBack(me); fended(me); return; }
-    me.endT = 0;
-    me.waitT += dt;
-    if (me.waitT > VENT_GIVE_UP) { crawlBack(me); endCycle(me); }
-    return;
-  }
+  if (G.ventDoor) { sfx.bang('R'); crawlBack(me); fended(me); return; }
   me.endT += dt;
   if (me.endT > window) lose(me);
 }

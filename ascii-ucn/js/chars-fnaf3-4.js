@@ -1009,11 +1009,18 @@ defChar({
 });
 
 // ---------- Jack-O Chica ----------
-// Every so often, fog rolls into your office, silently (no sound at all). Shining the flashlight clears
-// the fog wherever it shines. Once the fog has stopped rolling in and you've cleared every patch you can
-// see, that's a coin. If the office fills up with fog, she gets you. The fog is only in the office, not
-// on the cameras.
-const jocRoll = lv => byLevel(lv, 12, 18);              // seconds the fog keeps rolling in
+// Every so often she visits your office, silently (no sound at all), and fog rolls in for the whole
+// visit. Shining the flashlight clears the fog wherever it shines. Each visit has an INVISIBLE timer
+// (jocStay; on request, 2026-12-25: "if the office isn't covered by fog when an invisible timer stops
+// you're good to go, but if the screen is fogged up at any time before that you die"): if the office
+// fills up with fog before it runs out, she gets you; if not, she leaves, the fog goes with her, and
+// that's a coin. The fog is only in the office, not on the cameras.
+// (Before, the fog rolled in for 12 to 18 s and then stayed until you had cleared every patch.)
+// Seconds a visit lasts (the invisible timer). Uncleared fog fills the office in about 37 s at level 1
+// and 28 s at level 20 (jocFill), so at low levels a visit ends about when it would fill up, and the
+// higher her level, the more you have to clear. (40 to 30 at first: too hard for the test bot even at
+// level 5.)
+const jocStay = lv => byLevel(lv, 34, 31);
 const jocFill = lv => 1 / byLevel(lv, 55, 30);          // fog added per second (1 = a full cell)
 const jocWait = lv => [byLevel(lv, 45, 20), byLevel(lv, 65, 32)];
 const JOC_CLEAR = 2.5;     // fog cleared per second where the flashlight shines
@@ -1023,13 +1030,13 @@ defChar({
   id: 'joc', name: 'Jack-O Chica', game: 'FNAF 4', color: '#ffae2b',
   icon: [' \\|/ ', '(^>^)', '{VVV}'], iconAccent: ['', ' yoy', ' yyy'],
   where: 'Fog in your office',
-  desc: 'Every so often, fog silently fills your office (it doesn\'t show on the cameras). Sweep the flashlight over it to clear it: clear every patch for a coin. If the office fills up with fog, she gets you.',
+  desc: 'Every so often she visits your office, and fog silently rolls in the whole time (it doesn\'t show on the cameras). Sweep the flashlight over it to thin it out. She stays for a while (there\'s no countdown on screen): if the office never fills up with fog before she leaves, the fog goes with her and you get a coin. If it fills up first, she gets you.',
   line: 'It was warm and cozy in the fog.',
   stats: lv => [
-    ['Fog rolls in every', secsRange(jocWait(lv))],
-    ['Each time it rolls in for', secs(jocRoll(lv))],
+    ['Visits every', secsRange(jocWait(lv))],
+    ['Each visit lasts (no countdown shown)', secs(jocStay(lv))],
     // Cells fill at about 1.2 times jocFill on average (see me.speed in init).
-    ['Uncleared, fills the office in', `about ${secs(JOC_FULL / (jocFill(lv) * 1.2))} of rolling`],
+    ['Uncleared, the office fills up in', `about ${secs(JOC_FULL / (jocFill(lv) * 1.2))}`],
   ],
   layer: 40,      // the fog is drawn over everyone else
   scare: accent(art(String.raw`
@@ -1051,8 +1058,8 @@ defChar({
            oo
         yyyyyyy`),
   init(me) {
-    me.state = 'wait';           // 'wait' or 'roll' (the fog is rolling in)
-    me.t = waitFor(me, 15, 35);
+    me.state = 'wait';           // 'wait' or 'roll' (she's visiting: the fog is rolling in)
+    me.t = waitFor(me, 15, 35);  // (while rolling: the invisible timer, seconds left of her visit)
     me.fog = [];                 // how thick the fog is in each office cell, 0 to 1
     me.speed = [];               // each cell fills at its own speed, so the fog comes in patches
     for (let r = 0; r < OFFICE_H; r++) {
@@ -1060,17 +1067,26 @@ defChar({
       me.speed.push(Array.from({ length: OFFICE_W }, () => 0.4 + r / OFFICE_H + Math.random() * 0.6));   // thicker near the floor
     }
     me.foggy = false;            // is any fog showing?
-    me.rolled = false;           // fog has rolled in since the last coin
   },
   update(me, dt) {
     if (me.state === 'wait') {
       me.t -= dt * G.pace;
-      if (me.t <= 0) { me.state = 'roll'; me.t = jocRoll(me.lv); me.rolled = true; }
-    } else {
-      me.t -= dt;
-      if (me.t <= 0) { me.state = 'wait'; me.t = rand(...jocWait(me.lv)); }
+      if (me.t <= 0) { me.state = 'roll'; me.t = jocStay(me.lv); }
+      return;
     }
-    const fill = me.state === 'roll' ? jocFill(me.lv) * dt : 0;
+    // She's visiting. The invisible timer runs out: she leaves, the fog goes with her, and that's a coin
+    // (and a Mimic copy's one attack is over).
+    me.t -= dt;   // timing YOU, so plain dt
+    if (me.t <= 0) {
+      me.state = 'wait';
+      me.t = rand(...jocWait(me.lv));
+      for (const row of me.fog) row.fill(0);
+      me.foggy = false;
+      fended(me);
+      dirty = true;
+      return;
+    }
+    const fill = jocFill(me.lv) * dt;
     let total = 0;
     me.foggy = false;
     for (let r = 0; r < OFFICE_H; r++) for (let c = 0; c < OFFICE_W; c++) {
@@ -1081,15 +1097,9 @@ defChar({
       total += f;
       if (f >= JOC_SHOW) me.foggy = true;
     }
+    // The office has filled up with fog before her visit ended: she gets you.
     if (total / (OFFICE_W * OFFICE_H) >= JOC_FULL) { lose(me); return; }
-    // The fog has stopped rolling in and you've cleared all of it: a coin (and a Mimic copy's one
-    // attack is over).
-    if (me.rolled && !me.foggy && me.state === 'wait') {
-      me.rolled = false;
-      for (const row of me.fog) row.fill(0);
-      fended(me);
-    }
-    if (fill || me.foggy) dirty = true;
+    dirty = true;
   },
   office(me, g) {
     let total = 0;

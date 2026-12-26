@@ -36,10 +36,9 @@ const sideName = side => side === 'L' ? 'left' : 'right';
 // vents and the left vent Frickbears vents"). Crawlers start at the top and head for an END room, which
 // opens into your office.
 // - The right vent (like Ultimate Custom Night's): they start in a top corner (v1 or v5) and head for the
-//   one end in the bottom middle (v13), covered by the vent door. The three rooms around the end (left
-//   v12, top v8, right v14) are where you can put a VENT SNARE (one at a time): it catches Mangle and
-//   sends him back, but Springtrap and Molten Freddy go straight through it (only the vent door stops
-//   them). The controlled shock works anywhere in the vent.
+//   one end in the bottom middle (v13), covered by the vent door, which sends anyone who hits it back.
+//   The controlled shock works anywhere in the vent. (There was a vent snare for Mangle too, around the
+//   end, until it was removed on request, 2026-12-25.)
 // - The left ducts (like Five Nights at Frickbear's 3): they start in the top middle (d3) and head for one
 //   of the two office vents in the bottom corners (d11, d15). There's no door: the audio lure and the
 //   (held) heater are your only help, and neither works on a crawler that has already reached an office
@@ -59,7 +58,7 @@ function makeMap(prefix, rows, cols, ends) {
 const VENTS = makeMap('v', 3, 5, ['v13']);           // v1 ... v15
 const DUCTS = makeMap('d', 3, 5, ['d11', 'd15']);    // d1 ... d15
 const MAPS = {
-  vent: { rooms: VENTS, start: 'v1', starts: ['v1', 'v5'], ends: ['v13'], snares: ['v12', 'v8', 'v14'], name: 'VENT' },
+  vent: { rooms: VENTS, start: 'v1', starts: ['v1', 'v5'], ends: ['v13'], name: 'VENT' },
   duct: { rooms: DUCTS, start: 'd3', starts: ['d3'], ends: ['d11', 'd15'], name: 'DUCT' },
 };
 // Is this room an end (an opening into your office)? And a random start room for a new trip.

@@ -69,9 +69,6 @@ const VSHOCK_COOL = 8;              // seconds before it can be placed again
 const VSHOCK_SLOW_RANGE = 2;        // how many rooms away the wind-up slows crawlers down
 const VSHOCK_SLOW = 0.7;            // ...to this share of their usual speed (times their `shock`)
 const VSHOCK_PULL = 0.2;            // chance a second, times their `shock`, to be pulled in from next door
-// A crawler that waits behind a shut vent door instead of leaving (Mangle, like in UCN) gives up and goes
-// back to the start after this long (a default).
-const VENT_GIVE_UP = 8;              // (15 at first: the test bot ran out of power on busy nights)
 
 // ---------- the ducts (left side) ----------
 // The audio lure works like Five Nights at Frickbear's 3's (on request, 2026-12-24: "it being permanent
