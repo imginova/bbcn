@@ -77,7 +77,7 @@ function showWin(sum, isBest, challenge, firstTime, earned = {}, newMarks = []) 
   endButtons(true, 'Play again', 'Change levels');
   $('winMsg').textContent = `You made it to morning with ${Math.max(0, Math.ceil(G.power))}% power and ${G.coins} Fazcoins left.`;
   $('winLevels').innerHTML = CHARS.filter(c => levels[c.id] > 0)
-    .map(c => `<span>${faceHtml(c)} ${levelText(levels[c.id]).trim()}${spOn(c.id) ? ' SP' : ''}</span>`).join('') +
+    .map(c => `<span>${faceHtml(c)} ${levelText(levels[c.id]).trim()}${spOn(c.id) ? ' ' + spLabel(c.id) : ''}</span>`).join('') +
     `<span class="dim">total ${sum} / ${MAX_SCORE()}</span>`;
   $('winBest').innerHTML = isBest ? '<b>New best.</b> This is the hardest night you have survived.' : bestText();
   if (challenge) {
@@ -131,7 +131,11 @@ function renderSetup() {
     card.classList.toggle('off', levels[c.id] === 0);
     card.classList.toggle('x', levels[c.id] === LEVEL_X);
     const sp = card.querySelector('.sp');
-    if (sp) { sp.classList.toggle('on', !!spPicked[c.id]); sp.setAttribute('aria-pressed', String(!!spPicked[c.id])); }
+    if (sp) {
+      sp.classList.toggle('on', !!spPicked[c.id]);
+      sp.setAttribute('aria-pressed', String(!!spPicked[c.id]));
+      sp.textContent = spLabel(c.id) || 'SP';   // SP3 for a character with several SP versions
+    }
     $('lv' + i).textContent = levelText(levels[c.id]);
     const n = kills[c.id] || 0;
     $('kills' + i).textContent = n ? '☠' + n : '';
@@ -170,7 +174,7 @@ function charInfo(c) {
   const tally = n ? ` <span class="kills">☠ Got you ${n === 1 ? 'once' : n + ' times'}</span>` : '';
   const head = `<b>${c.name.toUpperCase()} · ${c.where}</b> <span class="dim">(${c.game})</span>${tally}`;
   if (infoMode === 'stats') return head + statsHtml(c);
-  const sp = c.sp ? `<br><span class="sp-text${spPicked[c.id] ? ' on' : ''}"><b>SP:</b> ${c.sp}</span>` : '';
+  const sp = c.sp ? `<br><span class="sp-text${spPicked[c.id] ? ' on' : ''}"><b>${spLabel(c.id) || 'SP'}:</b> ${c.sp}</span>` : '';
   const mim = c.mimic ? '' : ' <span class="dim">· the Mimic can\'t copy</span>';
   return `${head}${mim}<br>${c.desc}${sp}`;
 }
@@ -183,7 +187,7 @@ function statsHtml(c) {
     ...(c.stats ? c.stats(lv) : []),
     ['Fazcoin when fended off', c.noCoins ? 'no' : c.spNoCoins && spPicked[c.id] ? 'no (with SP on)' : 'yes'],
     ['The Mimic can copy it', c.mimic ? 'yes' : 'no'],
-    ...(c.sp ? [['SP version', spPicked[c.id] ? 'ON' : 'off']] : []),
+    ...(c.sp ? [['SP version', spPicked[c.id] ? (c.spCount ? spLabel(c.id) : 'ON') : 'off']] : []),
   ];
   return '<table class="stats">' + rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') + '</table>';
 }
@@ -237,7 +241,7 @@ function buildPauseWho() {
     const out = G.removed.includes(c.id);
     return `<div class="card${out ? ' off' : ''}" data-i="${i}">
       ${iconHtml(c)}
-      <b class="lv">${out ? 'OUT' : levelText(levels[c.id])}${spOn(c.id) ? '<small>SP</small>' : ''}</b>
+      <b class="lv">${out ? 'OUT' : levelText(levels[c.id])}${spOn(c.id) ? '<small>' + spLabel(c.id) + '</small>' : ''}</b>
     </div>`;
   }).join('');
   showPauseInfo(null);
@@ -251,7 +255,7 @@ function showPauseInfo(i) {
 function applyPreset(p) {
   for (const c of CHARS) levels[c.id] = clampLevel(p.levels[c.id] || 0);
   spPicked = {};
-  for (const id of p.sp || []) spPicked[id] = true;
+  for (const id in presetSp(p)) spPicked[id] = presetSp(p)[id];
   saveLevels();
   sfx.click();
   renderSetup();
@@ -272,7 +276,9 @@ function setAllLevels(value) {
   renderSetup();
 }
 function toggleSp(id) {
-  spPicked[id] = !spPicked[id];
+  // A character with several SP versions (spCount) counts up instead: off, SP1, SP2... back to off.
+  const count = CHAR[id].spCount || 1;
+  spPicked[id] = count > 1 ? ((spPicked[id] || 0) + 1) % (count + 1) : !spPicked[id];
   if (!spPicked[id]) delete spPicked[id];
   saveLevels();
   sfx.click();

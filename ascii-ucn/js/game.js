@@ -17,6 +17,8 @@
      line               what it says on the game over screen
      mimic: false       the Mimic can't copy it
      sp                 the text for its SP (supercharged) version
+     spCount            how many SP versions it has (1 if missing). With more than one, the SP
+                        button counts up (SP1, SP2...) and me.sp is that number (Roller Foods)
      noCoins: true      fending it off gives no Fazcoin
 
    ...and functions the game calls, each getting `me`, one INSTANCE of
@@ -105,7 +107,10 @@ function loadProgress() {
 const saveLevels = () => { store.set('levels', levels); store.set('sp', spPicked); };
 
 // Is the SP version of character id picked (and the character on)?
-const spOn = id => !!spPicked[id] && levels[id] > 0 && !!CHAR[id].sp;
+// It gives the SP number (1, 2...) for a character with several SP versions, true for the rest, false when off.
+const spOn = id => levels[id] > 0 && !!CHAR[id].sp ? spPicked[id] || false : false;
+// How the SP button reads: "SP", or "SP3" for a character with several SP versions ("" when off).
+const spLabel = id => !spPicked[id] ? '' : CHAR[id].spCount > 1 ? 'SP' + spPicked[id] : 'SP';
 
 // Tonight's score: the levels added up (X counts as 30). SP versions add nothing.
 const nightScore = () => CHARS.reduce((sum, c) => sum + levels[c.id], 0);
@@ -167,7 +172,7 @@ function newGame() {
 
 // Put one character into the night. The Mimic uses this too, to make a copy (opts.mimic).
 function spawn(def, level, opts = {}) {
-  const me = { uid: uidNext++, def, id: def.id, level, lv: effLevel(level), mimic: !!opts.mimic, sp: !!opts.sp, done: false };
+  const me = { uid: uidNext++, def, id: def.id, level, lv: effLevel(level), mimic: !!opts.mimic, sp: opts.sp || false, done: false };
   G.insts.push(me);
   if (def.init) def.init(me);
   return me;
@@ -585,6 +590,13 @@ function crawl(me, dt) {
     const apart = roomsApart('vent', me.room, G.vshock.room);
     if (apart <= VSHOCK_SLOW_RANGE) rate = clamp(1 - (1 - VSHOCK_SLOW) * d.shock, 0.1, 1);
     if (apart === 1 && Math.random() < VSHOCK_PULL * d.shock * dt) me.room = G.vshock.room;
+    // A NEGATIVE `shock` (Nedd Bear) backs away from the wind-up instead, even out of an end room: it gets
+    // moved one room farther from the shock (stepAway), a coin when that takes it out of the end.
+    if (d.shock < 0 && apart <= VSHOCK_SLOW_RANGE && Math.random() < VSHOCK_PUSH * -d.shock * dt) {
+      const wasEnd = isEnd(me.sys, me.room);
+      me.room = stepAway(me.sys, me.room, G.vshock.room);
+      if (wasEnd && !isEnd(me.sys, me.room)) fended(me);
+    }
   }
   if (me.room !== before) {
     sfx.ventMove(m.rooms[me.room].dist, me.sys === 'vent' ? 0.6 : -0.6);

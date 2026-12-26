@@ -1215,3 +1215,82 @@ defChar({
     sprite(g, ...NBB_SPOT, me.awake ? me.def.art.awake : me.def.art.asleep, charCls(me) + (me.awake ? ' blink' : ''));
   },
 });
+
+// ---------- Nightmarionne ----------
+// (Added on request, 2026-12-26, the owner's design.) He sits on one of the cameras. Stay on his camera
+// for nmaDwell seconds without switching and he moves up a stage; switch away (or lower the monitor)
+// before that and nothing happens. Five stages and he gets you. Stages never go back down. He moves to
+// another camera every so often (nmaMove), so he can turn up wherever you need to look.
+const nmaDwell = lv => byLevel(lv, 5, 2.5);
+const nmaMove = lv => [byLevel(lv, 25, 15), byLevel(lv, 40, 25)];
+const NMA_STAGES = 5;
+const NMA_SPOT = [1, 30];   // his top left on every camera (top right corner, out of everyone's way)
+defChar({
+  id: 'nma', name: 'Nightmarionne', game: 'FNAF 4', color: '#d8d8e8',
+  icon: [' .-. ', '(@ @)', ' |||'], iconAccent: ['', ' r r'],
+  where: 'One of the cameras',
+  desc: 'Sits on one of the cameras and moves to another now and then. Stay on his camera for a few seconds without switching and he moves up a stage (you hear a low chime); switch away in time and nothing happens. Five stages and he gets you, and his stages never go back down.',
+  noCoins: true,
+  line: 'You looked for too long.',
+  stats: lv => [
+    ['Seconds on his camera for a stage', secs(nmaDwell(lv))],
+    ['Stages before he gets you', String(NMA_STAGES)],
+    ['Moves to another camera every', secsRange(nmaMove(lv))],
+  ],
+  art: {
+    cam: accent(art(String.raw`
+ .-.
+(@ @)
+ \=/
+ |||`), String.raw`
+
+ r r`),
+  },
+  scare: accent(art(String.raw`
+        .-----.
+       / _   _ \
+      | (@) (@) |
+      |  \___/  |
+       \ |||||/
+     /\_\_____/_/\
+    /  |  | |  |  \
+   /   |  | |  |   \
+       |  | |  |`), String.raw`
+
+         r   r`),
+  init(me) {
+    me.room = pick(CAM_ORDER);
+    me.stage = 0;
+    me.watch = 0;                       // seconds you've been on his camera this time
+    me.moveT = rand(...nmaMove(me.lv));
+  },
+  update(me, dt) {
+    if (viewing(me.room)) {
+      me.watch += dt;
+      if (me.watch >= nmaDwell(me.lv)) {
+        me.watch = 0;
+        me.stage++;
+        // A low chime, lower with every stage.
+        sfx.tone(330 - me.stage * 40, 0.8, { type: 'sine', vol: 0.12 + me.stage * 0.03 });
+        sfx.tone(495 - me.stage * 60, 0.8, { type: 'sine', vol: 0.06, delay: 0.05 });
+        dirty = true;
+        if (me.stage >= NMA_STAGES) { lose(me); return; }
+      }
+    } else me.watch = 0;
+    me.moveT -= dt * G.pace;
+    if (me.moveT > 0) return;
+    me.moveT = rand(...nmaMove(me.lv));
+    // A Mimic copy only does one "visit": once it would move on, it's gone.
+    if (me.mimic) { endCycle(me); return; }
+    me.room = pick(CAM_ORDER.filter(r => r !== me.room && !(G.cam && r === G.camRoom)));
+    me.watch = 0;
+    dirty = true;
+  },
+  cam(me, room, g, now) {
+    if (me.room !== room) return;
+    sprite(g, ...NMA_SPOT, look(me, me.def.art.cam, 'cam'), charCls(me));
+    // His stage under him: * for each one, and the eyes blink red while you're filling the next.
+    write(g, NMA_SPOT[0] + 4, NMA_SPOT[1], '*'.repeat(me.stage) + '.'.repeat(NMA_STAGES - me.stage), charCls(me));
+    if (me.watch > 0 && Math.floor(now / 250) % 2) write(g, NMA_SPOT[0] + 1, NMA_SPOT[1] + 1, '@ @', 'alert');
+  },
+});

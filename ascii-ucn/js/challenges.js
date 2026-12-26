@@ -46,6 +46,13 @@ const PRESETS = [
   // challenge with BB or JJ, and the max night, went up a version.)
   // (Then the lure was reworked to stay on until it's moved, with a weaker tug and hold, so every challenge
   // with a duct crawler (Toy Bonnie, Toy Chica, BB, JJ, Happy Frog), and the max night, went up again.)
+  // (Six new characters came in on request, 2026-12-26: Bidybab, Nightmarionne, Nedd Bear, Rockstar Foxy,
+  // Vanny and the Roller Foods. The owner chose "fit them into sets", so they joined the sets they fit,
+  // harder ones only in later numbers, and each of those went up a version: Click Frenzy 1 and 2 (Bidybab;
+  // SP5 Roller Foods, the Fries, in 2), Door Duty 2 (SP1 Roller Foods, the Cupcake), Nightmares Attack
+  // (Nightmarionne), Creepy Crawlies 2 (Nedd Bear), Pizza Party 2 and 3 (the Roller Foods; Rockstar Foxy in
+  // 3), Mask Up 2 (Vanny), Fox Hunt X (Rockstar Foxy), Copy Everything (the Roller Foods can't be copied)
+  // and the max night. The challenges the owner had already beaten were left alone.)
   // (Jack-O Chica got an invisible timer per visit, 2026-12-25: every challenge with her, and the max
   // night, went up a version.)
   // (Then the vent snare was removed and the vent door sends Mangle back: every challenge with Mangle,
@@ -75,8 +82,8 @@ const PRESETS = [
   // The crawlers: Toy Bonnie, Toy Chica, Springtrap, BB and JJ first; Mangle, Happy Frog and Molten Freddy
   // in the second.
   { name: 'Creepy Crawlies 1', v: 5, levels: { tbo: 10, tch: 10, spr: 10, bb: 5, jj: 5 } },
-  { name: 'Creepy Crawlies 2', v: 6, levels: { tbo: 20, tch: 20, spr: 20, bb: 15, jj: 15, man: 20, frg: 15, mol: 20 } },
-  { name: 'Nightmares Attack', v: 3, levels: all(20, ['wbn', 'gol', 'nfr', 'nfx', 'job', 'joc', 'nbb', 'mus', 'mol', 'sfr', 'sbn', 'cry']) },
+  { name: 'Creepy Crawlies 2', v: 7, levels: { tbo: 20, tch: 20, spr: 20, bb: 15, jj: 15, man: 20, frg: 15, mol: 20, ned: 15 } },
+  { name: 'Nightmares Attack', v: 4, levels: all(20, ['wbn', 'gol', 'nfr', 'nfx', 'job', 'joc', 'nbb', 'mus', 'mol', 'sfr', 'sbn', 'cry', 'nma']) },
   { name: 'Springtrapped', v: 4, levels: { jj: 20, spr: 20, pfr: 20, pch: 20, cry: 10, sfr: 10, sbn: 10, mol: 20, pup: 10, en1: 10, pfx: 10, ppu: 10 } },
   { name: 'Old Friends', v: 5, levels: all(20, ['fre', 'bon', 'chi', 'fox', 'tfr', 'tbo', 'tch', 'man', 'bb', 'pup', 'spr', 'cbb', 'pho']) },
   // A bit of everything: 12 easy ones (and a lot of Circus Baby), then 24, then the 32 of Chaos 3.
@@ -89,18 +96,18 @@ const PRESETS = [
   { name: 'Party Time 2', v: 5, levels: all(10, ['fch', 'lol', 'cbb', 'bal', 'ffr', 'ffx']) },
   { name: 'Party Time 3', v: 4, levels: all(20, ['cbb', 'bal', 'ffr', 'ffx', 'bnt', 'lol', 'fch']) },
   { name: 'Pizza Party 1', v: 4, levels: all(5, ['rfr', 'hlp', 'orv', 'fch', 'rsb']) },
-  { name: 'Pizza Party 2', v: 5, levels: { ...all(10, ['rfr', 'hlp', 'orv', 'fch', 'rsb', 'lem', 'fru', 'cad']), frg: 5 } },
-  { name: 'Pizza Party 3', v: 4, levels: all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch']) },
+  { name: 'Pizza Party 2', v: 6, levels: { ...all(10, ['rfr', 'hlp', 'orv', 'fch', 'rsb', 'lem', 'fru', 'cad']), frg: 5, rlf: 5 } },
+  { name: 'Pizza Party 3', v: 5, levels: { ...all(20, ['frg', 'orv', 'rfr', 'rsb', 'mus', 'hlp', 'lem', 'fru', 'cad', 'mol', 'fch', 'rfx']), rlf: 10 } },
   { name: 'Toy Box 1', v: 4, levels: all(5, ['tfr', 'tbo', 'tch', 'pup']) },
   { name: 'Toy Box 2', v: 5, levels: all(15, ['tfr', 'tbo', 'tch', 'man', 'bb', 'jj', 'pup', 'jac']) },
   { name: 'Door Duty 1', v: 3, levels: all(8, ['fre', 'bon', 'chi', 'fox', 'wfr']) },
-  { name: 'Door Duty 2', v: 2, levels: all(18, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad', 'wfr']) },
+  { name: 'Door Duty 2', v: 3, sp: ['rlf:1'], levels: all(18, ['fre', 'bon', 'chi', 'fox', 'nfx', 'bal', 'ffr', 'mus', 'cad', 'wfr', 'rlf']) },
   { name: 'Mask Up 1', v: 5, levels: { wbn: 10, bb: 10, jj: 10, job: 5 } },
-  { name: 'Mask Up 2', v: 4, levels: all(20, ['gol', 'wbn', 'bb', 'jj', 'job']) },
+  { name: 'Mask Up 2', v: 5, levels: all(20, ['gol', 'wbn', 'bb', 'jj', 'job', 'van']) },
   { name: 'Lights On 1', v: 5, levels: all(8, ['pfr', 'pfx', 'joc', 'sbn']) },
   { name: 'Lights On 2', v: 3, levels: all(16, ['sfr', 'sbn', 'pfr', 'nfr', 'nfx', 'joc', 'nbb', 'sun', 'pfx']) },
-  { name: 'Click Frenzy 1', v: 2, levels: all(8, ['chi', 'tfr', 'orv', 'b8b', 'hlp']) },
-  { name: 'Click Frenzy 2', levels: all(16, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']) },
+  { name: 'Click Frenzy 1', v: 3, levels: { ...all(8, ['chi', 'tfr', 'orv', 'b8b', 'hlp']), bid: 5 } },
+  { name: 'Click Frenzy 2', v: 2, sp: ['rlf:5'], levels: { ...all(16, ['chi', 'tfr', 'pch', 'cry', 'bnt', 'orv', 'hlp', 'b8b']), bid: 10, rlf: 10 } },
   { name: 'Heat Wave 1', v: 3, levels: all(8, ['bon', 'rfr', 'fen', 'pfr']) },
   { name: 'Heat Wave 2', v: 3, levels: all(18, ['bon', 'tbo', 'tch', 'pfr', 'job', 'frg', 'rfr', 'fen']) },
   { name: 'Mimic\'s Workshop 1', v: 2, levels: all(5, ['gfr', 'en1', 'jac']) },
@@ -113,14 +120,14 @@ const PRESETS = [
   { name: 'Withered Away', levels: { wfr: 15, wbn: 15, fox: 10, gol: 10 } },
   { name: 'Price Hike', v: 2, levels: { fch: 20, rsb: 5, tfr: 5, orv: 5 } },
   // The max: everyone at 20 (like UCN's 50/20). Its name follows the roster size (see the bottom).
-  { name: '48/20', v: 9, max: true, levels: {} },
+  { name: '48/20', v: 10, max: true, levels: {} },
 
   // ===== special challenges: level X and SP versions =====
   // The owner's own challenge: the Mimic at X with Jackie at 10, and four easy characters at 1 for it to copy.
   { name: 'Mimic Buffet', v: 3, special: true, levels: { mim: X, jac: 10, bon: 1, fre: 1, pho: 1, man: 1 } },
   { name: 'All You Can Eat', v: 4, special: true, levels: { mim: X, fre: 5, bon: 5, chi: 5, fox: 5, tbo: 5, tch: 5, man: 5, spr: 5, cbb: 5, en1: 5, jac: 10, pho: 5 } },
   { name: 'Golden Hour', special: true, levels: { gol: X, wbn: X } },
-  { name: 'Fox Hunt X', v: 4, special: true, levels: { fox: X, nfx: 20, ffx: 20, pfx: 20 } },
+  { name: 'Fox Hunt X', v: 5, special: true, levels: { fox: X, nfx: 20, ffx: 20, pfx: 20, rfx: 20 } },
   { name: 'X Marks the Spot', special: true, levels: { fre: X, bon: X, chi: X, fox: X } },
   { name: 'Silent Night', special: true, sp: ['bal'], levels: { bal: 10, pho: 10, ffr: 10, cad: 10, sun: 10, tfr: 10, lem: 10, fru: 10, orv: 10 } },
   { name: 'LOL Overload', special: true, sp: ['lol'], levels: { lol: 10, fre: 5, chi: 5, pup: 5 } },
@@ -153,7 +160,7 @@ const PRESETS = [
   // (Copy Everything is SP Mimic with EVERY character the Mimic usually can't copy (mimic: false), on
   // request, 2026-12-25: it had six of them at first, so it went up a version. Written out on purpose:
   // when a new non-mimic character comes in, add it here and raise `v`.)
-  { name: 'Copy Everything', v: 2, special: true, sp: ['mim'], levels: { mim: 10, ...all(5, ['pup', 'sbn', 'pfr', 'pch', 'pfx', 'ppu', 'cry', 'nfx', 'job', 'nbb', 'b8b', 'gfr', 'rsb', 'hlp', 'lem', 'fru', 'cad', 'fch', 'ffr', 'ffx', 'lol']) } },
+  { name: 'Copy Everything', v: 3, special: true, sp: ['mim'], levels: { mim: 10, ...all(5, ['pup', 'sbn', 'pfr', 'pch', 'pfx', 'ppu', 'cry', 'nfx', 'job', 'nbb', 'b8b', 'gfr', 'rsb', 'hlp', 'lem', 'fru', 'cad', 'fch', 'ffr', 'ffx', 'lol', 'rlf']) } },
   { name: 'Price Gouging', special: true, sp: ['fch'], levels: { fch: 10, rsb: 5, tfr: 10, orv: 5 } },
 ];
 // The max night: everyone at 20, named after how many there are ("48/20").
@@ -233,8 +240,15 @@ const clearKey = p => `${p.name} v${p.v || 1}`;
 const presetKeys = p => [clearKey(p), ...(p.was || [])];
 // The points a challenge is worth: its levels added up (X counts as 30; SP versions add nothing).
 const presetPoints = p => Object.values(p.levels).reduce((sum, lv) => sum + lv, 0);
+// A challenge's SP switches as { id: true }, or { id: 3 } for a numbered SP version: its `sp` list
+// names them, "rlf:3" for SP3 of a character with several (Roller Foods).
+function presetSp(p) {
+  const out = {};
+  for (const s of p.sp || []) { const [id, n] = s.split(':'); out[id] = n ? Number(n) : true; }
+  return out;
+}
 // The challenge the current levels (and SP switches) match exactly, or null.
 function matchingPreset() {
   return PRESETS.find(p => CHARS.every(c => levels[c.id] === (p.levels[c.id] || 0)) &&
-    CHARS.every(c => levels[c.id] === 0 || !c.sp || !!spPicked[c.id] === (p.sp || []).includes(c.id))) || null;
+    CHARS.every(c => levels[c.id] === 0 || !c.sp || (spPicked[c.id] || false) === (presetSp(p)[c.id] || false))) || null;
 }

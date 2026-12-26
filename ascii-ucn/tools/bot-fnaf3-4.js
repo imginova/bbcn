@@ -203,3 +203,14 @@ BOT_JOBS.ppu = (me, B) => {
   return { key: `ppu${me.uid}-away-${me.room}`, urgency: ppuLook(me.lv) - me.lookT - 0.5, now: true,
     steps: () => [B.act(() => { if (viewing(me.room)) toggleCam(); })] };
 };
+
+// Nightmarionne: a player sees him on the camera and leaves it before a stage goes up (switching to the
+// next thing, or lowering the monitor). He's only a job while you're on his camera.
+BOT_JOBS.nma = (me, B) => {
+  if (!viewing(me.room)) return null;
+  return {
+    key: `nma${me.uid}-${me.room}-${me.stage}`,
+    urgency: nmaDwell(me.lv) - me.watch - 0.5,
+    steps: () => [B.act(() => { if (viewing(me.room)) toggleCam(); })],
+  };
+};

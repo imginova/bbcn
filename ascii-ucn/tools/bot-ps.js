@@ -116,3 +116,36 @@ BOT_JOBS.mol = (me, B) => isEnd('vent', me.room) && !G.ventDoor ? {
   key: `mol${me.uid}-laugh`, shut: 'V', urgency: reactWindow(me.lv) - me.endT,
   steps: () => [B.ventDoor(true)],
 } : null;
+
+// Rockstar Foxy: the bot saw Pickles' sign (it flies across everything) and remembers the number. When
+// Foxy asks, it types it in and presses Enter.
+BOT_JOBS.rfx = (me, B) => {
+  if (me.state !== 'ask') return null;
+  return {
+    key: `rfx${me.uid}-ask`,
+    urgency: me.t - 2,
+    // It looks at what's typed already (the job can be interrupted and start again): a wrong start is
+    // deleted, then each missing digit is typed quickly (an `until` done at once: acts wait the profile's
+    // `gap`, too slow for typing), then Enter.
+    steps: () => [B.aim(), ...Array.from({ length: 2 * RFX_DIGITS + 2 }, () => [B.until(() => {
+      const want = String(me.count);
+      if (me.state !== 'ask' || me.typed === want) return true;
+      me.def.key(me, want.startsWith(me.typed) ? want[me.typed.length] : 'Backspace');
+      return true;
+    }), B.wait(0.2)]).flat(), B.act(() => { if (me.state === 'ask' && me.typed === String(me.count)) me.def.key(me, 'Enter'); })],
+  };
+};
+// Nedd Bear: you hear him clank closer in the right vent and growl at the end. Once he's two rooms from
+// the end (or at it), go to the VENTS tab and place the shock between him and the end (on him at the
+// end), so he backs away from it.
+BOT_JOBS.ned = (me, B) => {
+  if (!me.room || MAPS.vent.rooms[me.room].dist > 2) return null;
+  const atEnd = isEnd('vent', me.room);
+  return {
+    key: `ned${me.uid}-${me.room}`,
+    urgency: atEnd ? neddWindow(me.lv) - me.endT - 4 : 6 + MAPS.vent.rooms[me.room].dist,
+    steps: () => [...B.toTab('vents'), B.aim(), B.until(() => !G.vshock && G.vshockCool <= 0, 9),
+      B.act(() => { B.free('vents'); if (!G.vshock) placeVentShock(isEnd('vent', me.room) ? me.room : stepRoom('vent', me.room)); }),
+      B.until(() => !G.vshock, 5)],
+  };
+};

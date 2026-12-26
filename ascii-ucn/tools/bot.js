@@ -131,7 +131,7 @@ function makeBot(profile) {
         steps: () => [...B.toTab('vents'), B.aim(), B.act(() => { B.free('sound'); if (!G.lure || G.lure.room !== home) playLure(home); })] });
     }
     // The vent door: shut when a vent crawler bangs at the end of the vent (a person hears it), open after.
-    const vent = live().filter(me => me.def.sys === 'vent' && me.room && isEnd('vent', me.room));
+    const vent = live().filter(me => me.def.sys === 'vent' && me.def.shock >= 0 && me.room && isEnd('vent', me.room));   // (not Nedd Bear: the door doesn't stop him)
     if (vent.length) jobs.push({ key: 'vent-shut', shut: 'V', urgency: 1, steps: () => [B.ventDoor(true)] });
     else if (G.ventDoor) jobs.push({ key: 'vent-open', urgency: 30, now: true, steps: () => [B.ventDoor(false)] });
     // Doors nobody needs shut any more: open them (they cost power).
@@ -354,3 +354,20 @@ function moonAim(me, k) {
     return k === 0 ? S.at[0] + a.length / 2 : S.at[1] + artW(a) / 2;
   };
 }
+
+// ---------- the characters added on 2026-12-26 (in chars-later.js) ----------
+// Vanny: her meter shows under the view. Take the mask off once it's well past half, even if something
+// else wants it on (a person would rather risk that than be sure to lose to her).
+BOT_JOBS.van = (me, B) => {
+  if (!G.mask || me.meter < 0.6) return null;
+  return { key: `van${me.uid}-off`, urgency: (1 - me.meter) * vanFill(me.lv) - 1, now: me.meter > 0.85, steps: () => [B.act(() => { if (G.mask) toggleMask(); })] };
+};
+// The Roller Foods: the Cupcake's tune at a door (shut it), and the Fries in the office (click them).
+// (The Burger, the Fried Chicken and the Soda go by where the POINTER is, and the bot has no pointer,
+// so they never touch it: the bot can't test those three, and the Milkshake's flip doesn't bother it.)
+BOT_JOBS.rlf = (me, B) => {
+  const jobs = [], { cupcake, fries } = me.f;
+  if (cupcake && cupcake.side) jobs.push({ key: `rlf${me.uid}-cup-${cupcake.side}`, shut: cupcake.side, urgency: cupcake.t, steps: () => [B.door(cupcake.side, true), B.until(() => !cupcake.side, 3)] });
+  if (fries && fries.pos) jobs.push({ key: `rlf${me.uid}-fries-${fries.pos}`, urgency: fries.left - 1, steps: () => [...B.toOffice(), ...B.click(me, 'fries')] });
+  return jobs;
+};

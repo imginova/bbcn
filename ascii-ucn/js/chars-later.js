@@ -379,6 +379,66 @@ kkwwwkk
   },
 });
 
+// ---------- Vanny (Security Breach) ----------
+// (Added on request, 2026-12-26, the owner's design; the owner chose "whole night".) She has swapped your
+// mask for her own, all night. While you wear it, her meter fills; take it off and it drains at a medium
+// speed. If it fills up, she gets you. So every mask job (Golden Freddy, Withered Bonnie, BB, JJ, Jack-O
+// Bonnie...) still works, but you have to take the mask off again as soon as you can.
+const vanFill = lv => byLevel(lv, 15, 6);   // seconds of wearing it, from empty to full
+const VAN_DRAIN = 8;                        // seconds from full to empty with it off
+const VAN_COPY = 25;                        // seconds a Mimic copy's mask stays
+defChar({
+  id: 'van', name: 'Vanny', game: 'Security Breach', color: '#f0f0f0',
+  icon: ['(\ /)', '(O.O)', ' )x( '], iconAccent: ['', ' r r', '  r'],
+  where: 'Your mask',
+  desc: 'She has swapped your mask for her own, all night. While you wear it, her meter (under the view) fills up; take it off and it slowly drains. If it fills up, she gets you. The mask still works on everyone else, so put it on only as long as you need it.',
+  noCoins: true,
+  line: 'Come here, little bunny...',
+  stats: lv => [
+    ['Wearing her mask fills the meter in', secs(vanFill(lv))],
+    ['Taking it off empties it in', secs(VAN_DRAIN)],
+  ],
+  scare: accent(art(String.raw`
+      (\       /)
+       \     //
+      .-'-----'-.
+     /  O     O  \
+    |      x      |
+     \   \___/   /
+      '-._____.-'
+      /  |___|  \
+     hee hee hee...`), String.raw`
+
+
+        r     r
+              r`),
+  init(me) {
+    me.meter = 0;                        // 0 to 1
+    me.t = me.mimic ? VAN_COPY : 0;      // a Mimic copy's mask is only there for a while
+    me.warnT = 0;
+  },
+  update(me, dt) {
+    if (me.mimic) { me.t -= dt; if (me.t <= 0) { endCycle(me); dirty = true; return; } }
+    const before = me.meter;
+    me.meter = G.mask ? me.meter + dt / vanFill(me.lv) : Math.max(0, me.meter - dt / VAN_DRAIN);
+    if (Math.round(before * 20) !== Math.round(me.meter * 20)) dirty = true;
+    // A giggle once it's more than two thirds full, faster as it fills.
+    if (me.meter > 0.66 && G.mask) {
+      me.warnT -= dt;
+      if (me.warnT <= 0) {
+        me.warnT = 1.6 - me.meter;
+        sfx.tone(rand(700, 900), 0.12, { type: 'triangle', vol: 0.08, slide: 200 });
+      }
+    }
+    if (me.meter >= 1) lose(me);
+  },
+  bar(me) {
+    const n = 20, full = Math.min(n, Math.floor(me.meter * n));
+    const cls = me.meter > 0.66 ? ' alert' : '';
+    return `<span class="b8-badge ${charCls(me)}${cls}">(\ /) ${me.mimic ? 'THE MIMIC\'S' : 'VANNY\'S'} MASK [${'#'.repeat(full)}${'.'.repeat(n - full)}]</span>`;
+  },
+});
+
 // ---------- Jackie (Secret of the Mimic) ----------
 // Her jack-in-the-box on CAM 12 (Toy room) starts unwinding now and then: her music plays and the crank
 // turns backwards. Go to CAM 12 and wind her (W or the Wind button) before she runs down; one wind stops
@@ -667,3 +727,259 @@ defChar({
     me.copy.done = true;
   },
 });
+
+// ---------- The Roller Foods (Secret of the Mimic) ----------
+// (Added on request, 2026-12-26, the owner's design.) Six foods in one slot. Each in-game hour a
+// different one is on, in a random order, so each turns up once a night:
+//   Cupcake        dances in front of one door: shut that door quickly
+//   Milkshake      now and then turns the whole picture upside down for a few seconds (harmless)
+//   Burger         like UCN's Nightmarionne: turns up in the office; touch him with your pointer and he gets you
+//   Fried Chicken  creeps toward your pointer at half the speed you move it; bumping into it costs power
+//   Fries          turn up in the office: click them in time
+//   Soda           drops fall down the office; 5 that touch your pointer and you're done
+// SP1 to SP6 keep one of them on all night (in that order); SP7 has all six at once.
+// The Mimic can't copy them. The pointer things only count in the office (with the monitor down).
+const RLF_FOODS = ['cupcake', 'shake', 'burger', 'chicken', 'fries', 'soda'];
+const RLF_NAMES = { cupcake: 'Cupcake', shake: 'Milkshake', burger: 'Burger', chicken: 'Fried Chicken', fries: 'Fries', soda: 'Soda' };
+const cupcakeWait = lv => [byLevel(lv, 22, 8), byLevel(lv, 36, 15)];
+const shakeWait = lv => [byLevel(lv, 30, 12), byLevel(lv, 45, 20)];
+const shakeFlip = lv => byLevel(lv, 4, 8);                // seconds upside down
+const burgerWait = lv => [byLevel(lv, 28, 10), byLevel(lv, 45, 18)];
+const burgerStay = lv => byLevel(lv, 5, 8);
+const BURGER_TOUCH = 0.25;                                // seconds of touching him before he gets you
+const chickenCost = lv => byLevel(lv, 1, 4);              // power (%) a bump costs
+const friesWait = lv => [byLevel(lv, 20, 8), byLevel(lv, 32, 15)];
+const friesTime = lv => byLevel(lv, 8, 4);
+const sodaEvery = lv => byLevel(lv, 2.2, 0.8);            // seconds between drops
+const sodaSpeed = lv => byLevel(lv, 2.5, 5);              // rows a second
+const SODA_HITS = 5;
+const RLF_ART = {
+  // The Cupcake's two dance steps.
+  cupcake: [art(String.raw`
+   _(*)_
+  /~~~~~\
+ |~~~~~~~|
+  \#####/
+   \###/
+   /   \ `), art(String.raw`
+   _(*)_
+  /~~~~~\
+ |~~~~~~~|
+  \#####/
+   \###/
+    | |`)],
+  burger: art(String.raw`
+ .-o-o-.
+(=======)
+ '-----'`),
+  chicken: art(String.raw`
+ .--.
+(####)=o`),
+  fries: art(String.raw`
+\|/|/
+|___|`),
+};
+defChar({
+  id: 'rlf', name: 'Roller Foods', game: 'Secret of the Mimic', color: '#ffb35c',
+  mimic: false,
+  spCount: 7,
+  icon: [' .-. ', '(o o)', '(===)'], iconAccent: ['', '', ' rrr'],
+  where: 'Everywhere (a different food each hour)',
+  desc: 'Six foods in one, a different one each hour in a random order: the CUPCAKE dances at a door (shut it quickly), the MILKSHAKE flips your screen upside down for a few seconds, the BURGER turns up in the office (don\'t touch him with your pointer), the FRIED CHICKEN creeps toward your pointer at half your speed (bumping into it costs power), the FRIES turn up in the office (click them in time), and the SODA rains drops down the office (5 on your pointer and you\'re done).',
+  sp: 'SP1 to SP6: just one food all night (1 Cupcake, 2 Milkshake, 3 Burger, 4 Fried Chicken, 5 Fries, 6 Soda). SP7: all six at once, all night.',
+  line: 'Order up!',
+  stats: lv => [
+    ['Cupcake dances every', `${secsRange(cupcakeWait(lv))} (shut the door in ${secs(reactWindow(lv))})`],
+    ['Milkshake flips the screen every', `${secsRange(shakeWait(lv))}, for ${secs(shakeFlip(lv))}`],
+    ['Burger turns up every', `${secsRange(burgerWait(lv))}, for ${secs(burgerStay(lv))}`],
+    ['A bump into the Fried Chicken costs', `${Math.round(chickenCost(lv) * 10) / 10}% power`],
+    ['Fries turn up every', `${secsRange(friesWait(lv))} (click them in ${secs(friesTime(lv))})`],
+    ['Soda drops', `one every ${secs(sodaEvery(lv))}, ${SODA_HITS} hits and you're done`],
+  ],
+  layer: 6,
+  scare: accent(art(String.raw`
+       .-o-----o-.
+     .'  O     O  '.
+    (===============)
+    (~~~~~~~~~~~~~~~)
+    (_______________)
+     '-------------'
+       ORDER UP!`), String.raw`
+
+         r     r`),
+  init(me) {
+    // The order the foods come in, one per hour (a shuffle: swap each one with a random earlier one).
+    me.order = RLF_FOODS.slice();
+    for (let i = me.order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [me.order[i], me.order[j]] = [me.order[j], me.order[i]];
+    }
+    me.on = [];     // the foods on right now
+    me.f = {};      // each food's own state
+  },
+  update(me, dt) {
+    const want = me.sp === 7 ? RLF_FOODS : me.sp ? [RLF_FOODS[me.sp - 1]] : [me.order[Math.min(hourOf(G.t), RLF_FOODS.length - 1)]];
+    if (want.join() !== me.on.join()) {
+      for (const food of me.on) if (!want.includes(food)) delete me.f[food];
+      for (const food of want) if (!me.f[food]) me.f[food] = rlfStart(me, food);
+      me.on = want;
+      G.flip = false;
+      note('ROLLER FOODS: ' + want.map(f => RLF_NAMES[f].toUpperCase()).join(', '), 3);
+      [523, 659, 784].forEach((f, i) => sfx.tone(f, 0.1, { type: 'triangle', vol: 0.1, delay: i * 0.1 }));
+      dirty = true;
+    }
+    for (const food of me.on) { RLF_UPDATE[food](me, me.f[food], dt); if (G.over) return; }
+  },
+  door(me, side, g, now) {
+    const F = me.f.cupcake;
+    if (F && F.side === side && !doorShut(side)) sprite(g, 5, 2, RLF_ART.cupcake[Math.floor(now / 300) % 2], charCls(me));
+  },
+  office(me, g) {
+    const cls = charCls(me);
+    const { burger, chicken, fries, soda } = me.f;
+    if (fries && fries.pos) {
+      sprite(g, ...fries.pos, RLF_ART.fries, cls + ' cupcake');
+      tag(g, ...fries.pos, 2, 5, hit(me, 'fries'));
+    }
+    if (chicken) sprite(g, Math.round(chicken.r), Math.round(chicken.c), RLF_ART.chicken, cls);
+    if (burger && burger.pos) sprite(g, ...burger.pos, RLF_ART.burger, cls);
+    if (soda) for (const d of soda.drops) write(g, Math.round(d.r), Math.round(d.c), 'o', 'rlf-soda');
+  },
+  press(me, tagName) {
+    const F = me.f.fries;
+    if (tagName !== 'fries' || !F || !F.pos || G.cam) return;
+    sfx.tone(700, 0.08, { type: 'square', vol: 0.1, slide: 300 });
+    F.pos = null;
+    F.t = rand(...friesWait(me.lv));
+    fended(me);
+    dirty = true;
+  },
+  bar(me) {
+    if (!me.on.length) return '';
+    const soda = me.f.soda ? ` · SODA ${me.f.soda.hits}/${SODA_HITS}` : '';
+    return `<span class="b8-badge ${charCls(me)}">ROLLER FOODS: ${me.on.map(f => RLF_NAMES[f].toUpperCase()).join(', ')}${soda}</span>`;
+  },
+  removed(me) { G.flip = false; },
+  copyEnd(me) { G.flip = false; },   // (an SP Mimic copy leaving)
+});
+// A food's state when it comes on.
+function rlfStart(me, food) {
+  const lv = me.lv;
+  if (food === 'cupcake') return { side: null, t: rand(...cupcakeWait(lv)), beatT: 0 };
+  if (food === 'shake') return { t: rand(...shakeWait(lv)), until: 0 };
+  if (food === 'burger') return { pos: null, t: rand(...burgerWait(lv)), stay: 0, touch: 0 };
+  if (food === 'chicken') return { r: 12, c: pick([3, 26]), lastR: null, lastC: null, cool: 0 };
+  if (food === 'fries') return { pos: null, t: rand(...friesWait(lv)), left: 0 };
+  return { drops: [], hits: 0, t: 1 };   // the soda
+}
+// Is the pointer over the office picture (with the monitor down), within dr rows and dc columns of r, c?
+const pointerAt = (r, c, dr, dc) => !G.cam && aim.where === 'office' && Math.abs(aim.r - r) <= dr && Math.abs(aim.c - c) <= dc;
+// A random spot in the office for something h rows tall and w wide: [row, column] of its top left.
+const rlfSpot = (h, w) => [Math.floor(rand(1, OFFICE_H - h - 1)), Math.floor(rand(2, OFFICE_W - w - 2))];
+// Each food's rules, every frame while it's on (F is its state).
+const RLF_UPDATE = {
+  cupcake(me, F, dt) {
+    if (!F.side) {
+      F.t -= dt * G.pace;
+      if (F.t > 0) return;
+      F.side = pick(['L', 'R']);
+      F.t = reactWindow(me.lv);
+      dirty = true;
+    }
+    // Shut that door and off it dances (a coin), even if it was shut already.
+    if (doorShut(F.side)) { sfx.bang(F.side); F.side = null; F.t = rand(...cupcakeWait(me.lv)); fended(me); return; }
+    // A bouncy little tune from its side.
+    F.beatT -= dt;
+    if (F.beatT <= 0) { F.beatT = 0.3; sfx.tone(pick([523, 659, 784, 880]), 0.12, { type: 'square', vol: 0.09, pan: F.side === 'L' ? -0.8 : 0.8 }); }
+    F.t -= dt;
+    if (F.t <= 0) lose(me, { what: 'The Cupcake' });
+  },
+  shake(me, F, dt) {
+    F.t -= dt * G.pace;
+    if (F.t <= 0) {
+      F.t = rand(...shakeWait(me.lv));
+      F.until = G.real + shakeFlip(me.lv);
+      sfx.noise(0.5, { vol: 0.15, freq: 600, type: 'lowpass' });   // a slurp
+      sfx.tone(300, 0.4, { type: 'sine', vol: 0.1, slide: 400 });
+    }
+    // (Only its own flip starting or ending changes G.flip, so a Mimic copy's Milkshake doesn't undo it.)
+    const flip = G.real < F.until;
+    if (flip !== !!F.flipping) { F.flipping = flip; G.flip = flip; dirty = true; }
+  },
+  burger(me, F, dt) {
+    if (!F.pos) {
+      F.t -= dt * G.pace;
+      if (F.t > 0) return;
+      F.pos = rlfSpot(3, 9);
+      F.stay = burgerStay(me.lv);
+      F.touch = 0;
+      sfx.tone(110, 1, { type: 'sine', vol: 0.14 });   // a low hum as he appears
+      sfx.tone(988, 0.5, { type: 'triangle', vol: 0.05, delay: 0.2 });
+      dirty = true;
+      return;
+    }
+    // Touching him (the pointer anywhere on him) for BURGER_TOUCH seconds and he gets you.
+    if (pointerAt(F.pos[0] + 1, F.pos[1] + 4, 1.4, 4.6)) {
+      F.touch += dt;
+      if (F.touch > BURGER_TOUCH) { lose(me, { what: 'The Burger' }); return; }
+    } else F.touch = 0;
+    F.stay -= dt;
+    if (F.stay <= 0) { F.pos = null; F.t = rand(...burgerWait(me.lv)); dirty = true; }
+  },
+  chicken(me, F, dt) {
+    F.cool = Math.max(0, F.cool - dt);
+    if (G.cam || aim.where !== 'office') { F.lastR = null; return; }
+    // It moves half as far as your pointer did, toward the pointer. (A row is about twice as tall as a
+    // column is wide, so rows count double when measuring.)
+    if (F.lastR !== null) {
+      const moved = Math.hypot((aim.r - F.lastR) * 2, aim.c - F.lastC);
+      const dr = (aim.r - (F.r + 0.5)) * 2, dc = aim.c - (F.c + 3.5), far = Math.hypot(dr, dc);
+      if (moved > 0 && far > 0.01) {
+        const step = Math.min(far, moved * 0.5);
+        F.r += dr / far * step / 2;
+        F.c += dc / far * step;
+        dirty = true;
+      }
+    }
+    F.lastR = aim.r; F.lastC = aim.c;
+    if (F.cool <= 0 && pointerAt(F.r + 0.5, F.c + 3.5, 1, 4)) {
+      drain(chickenCost(me.lv));
+      F.cool = 1;
+      sfx.tone(900, 0.15, { type: 'sawtooth', vol: 0.12, slide: -500 });   // a squawk
+      note(`FRIED CHICKEN: -${Math.round(chickenCost(me.lv) * 10) / 10}% POWER`, 1.5);
+      // It hops off to the far side of the office.
+      F.r = clamp(OFFICE_H - 2 - aim.r, 1, OFFICE_H - 3);
+      F.c = aim.c < OFFICE_W / 2 ? OFFICE_W - 10 : 2;
+      dirty = true;
+    }
+  },
+  fries(me, F, dt) {
+    if (!F.pos) {
+      F.t -= dt * G.pace;
+      if (F.t > 0) return;
+      F.pos = rlfSpot(2, 5);
+      F.left = friesTime(me.lv);
+      sfx.noise(0.6, { vol: 0.12, freq: 4000, type: 'highpass' });   // a sizzle
+      dirty = true;
+      return;
+    }
+    F.left -= dt;
+    if (F.left <= 0) lose(me, { what: 'The Fries' });
+  },
+  soda(me, F, dt) {
+    F.t -= dt * G.pace;
+    if (F.t <= 0) { F.t = sodaEvery(me.lv); F.drops.push({ r: 0, c: Math.floor(rand(1, OFFICE_W - 1)) }); }
+    if (!F.drops.length) return;
+    for (const d of F.drops) d.r += sodaSpeed(me.lv) * dt;
+    const before = F.drops.length;
+    F.drops = F.drops.filter(d => {
+      if (d.r > OFFICE_H - 1) return false;
+      if (!pointerAt(d.r, d.c, 0.7, 0.9)) return true;
+      F.hits++;
+      sfx.tone(1200, 0.06, { type: 'sine', vol: 0.12, slide: -600 });   // plip
+      return false;
+    });
+    dirty = true;
+    if (F.drops.length !== before && F.hits >= SODA_HITS) lose(me, { what: 'The Soda' });
+  },
+};
