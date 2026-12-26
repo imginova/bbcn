@@ -127,7 +127,11 @@ const PRESETS = [
   // blackout, and Shadow Freddy, who never comes in the dark, left the lineup.)
   { name: 'Shadow Realm', v: 3, special: true, sp: ['sbn'], levels: { sbn: 20, pfr: 10, pch: 10, ppu: 10 } },
   // (Boop Marathon went to v2 when SP Bonnet started running at 12 AM, 2026-12-25.)
-  { name: 'Boop Marathon', v: 2, special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5 } },
+  // (Then, on request, "add a few more threats": first Chica, Orville and Lolbit at 5, more things to
+  // click (v3, published from another session), then also camera characters that pull you onto the
+  // monitor while she keeps running: the Puppet, Foxy and Golden Freddy at 5. The owner chose both
+  // together: v4. Bot: 8/12 average, 0/12 beginner, who can't get to the cameras and back in time.)
+  { name: 'Boop Marathon', v: 4, special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5, chi: 5, orv: 5, lol: 5, pup: 5, fox: 5, gol: 5 } },
   { name: 'Who Turned Off the Lights?', v: 4, special: true, sp: ['bb'], levels: { bb: 10, fre: 10, bon: 10, chi: 10, fox: 10, gol: 10, tfr: 10, pup: 10 } },
   { name: 'Pay Up', v: 3, special: true, sp: ['tfr'], levels: { tfr: 10, rsb: 1, orv: 10, lem: 5, fru: 5 } },
   { name: 'Mimic Madness', special: true, sp: ['lol'], levels: { mim: X, lol: 10, jac: 10 } },
@@ -204,7 +208,7 @@ const FLAVOR = {
   'LOL Overload': 'SP Lolbit: every hour, three more show up. LOL.',
   'Endo Vision': 'SP Endo-01: everyone on the cameras looks the same.',
   'Shadow Realm': 'SP Shadow Bonnie: the lights went out at midnight and they are not coming back.',
-  'Boop Marathon': 'SP Bonnet: she never stops running.',
+  'Boop Marathon': 'SP Bonnet never stops running, and the cameras still need you.',
   'Who Turned Off the Lights?': 'SP BB took your flashlight for the whole night. Luckily, nobody here needs it. Probably.',
   'Pay Up': 'SP Toy Freddy wants more every hour, and Rockstar Bonnie still wants his guitar.',
   'Mimic Madness': 'The Mimic at X, and Lolbit keeps inviting more people for it to copy.',
