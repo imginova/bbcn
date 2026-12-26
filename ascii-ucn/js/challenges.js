@@ -131,7 +131,9 @@ const PRESETS = [
   // click (v3, published from another session), then also camera characters that pull you onto the
   // monitor while she keeps running: the Puppet, Foxy and Golden Freddy at 5. The owner chose both
   // together: v4. Bot: 8/12 average, 0/12 beginner, who can't get to the cameras and back in time.)
-  { name: 'Boop Marathon', v: 4, special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5, chi: 5, orv: 5, lol: 5, pup: 5, fox: 5, gol: 5 } },
+  // (v5: Endo-01 and Circus Baby at 3 too, the two camera characters that were tested for v4 but left out
+  // without saying so; at 5 the bot won 3 of 12, at 3: 6 of 12 average, 0 of 12 beginner.)
+  { name: 'Boop Marathon', v: 5, special: true, sp: ['bnt'], levels: { bnt: 10, hlp: 10, cry: 5, chi: 5, orv: 5, lol: 5, pup: 5, fox: 5, gol: 5, en1: 3, cbb: 3 } },
   { name: 'Who Turned Off the Lights?', v: 4, special: true, sp: ['bb'], levels: { bb: 10, fre: 10, bon: 10, chi: 10, fox: 10, gol: 10, tfr: 10, pup: 10 } },
   { name: 'Pay Up', v: 3, special: true, sp: ['tfr'], levels: { tfr: 10, rsb: 1, orv: 10, lem: 5, fru: 5 } },
   { name: 'Mimic Madness', special: true, sp: ['lol'], levels: { mim: X, lol: 10, jac: 10 } },
