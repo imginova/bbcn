@@ -1,0 +1,81 @@
+/* The Juan50 Juan: a handheld console with a pale LCD screen, matching the teambuilder.
+   One deliberate look, so there's no dark/light switch. */
+:root {
+  --shell: #3b4232;       /* console body */
+  --shell-2: #2a3023;     /* buttons */
+  --screen: #d4dbb2;      /* LCD */
+  --screen-2: #c2cb9b;
+  --ink: #1c2414;
+  --ink-2: #4b5a3a;
+  --accent: #2f5d22;
+  --bad: #8c2a1b;
+  --font-display: "Silkscreen", "Courier New", monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }   /* needed when index.html is opened straight from disk */
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #1a1d16; color: var(--ink); font: 15px/1.4 var(--font-mono);
+  padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 24px;
+}
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.console { max-width: 560px; margin: 0 auto; background: var(--shell); border-radius: 18px 18px 40px 18px; padding: 14px; display: grid; gap: 10px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.25); }
+.hud { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: #dfe6c4; font-family: var(--font-display); font-size: 11px; letter-spacing: 1px; }
+.screen { position: relative; background: var(--screen); border: 4px solid var(--shell-2); border-radius: 6px; min-height: 330px; overflow: hidden; }
+
+/* Map: a monospace grid. Letter-spacing makes the tiles closer to square. */
+.map { margin: 0; padding: 10px 6px; font: 600 18px/1.12 var(--font-mono); letter-spacing: .42em; white-space: pre; text-align: center; overflow: hidden; color: var(--ink); }
+@media (max-width: 480px) { .map { font-size: 14px; letter-spacing: .3em; } }
+.t-tree { color: #2d5a1e; } .t-ground { color: #a7b083; } .t-grass { color: #3f7a25; font-weight: 600; } .t-flower { color: #9c4a6a; }
+.t-water { color: #2c5b86; } .t-fence { color: #7a5a2c; } .t-roof { color: #8c2a1b; } .t-wall { color: #5b5f52; } .t-door { color: #7a4a1c; font-weight: 600; }
+.t-sign { color: #7a5a2c; } .t-inwall { color: #5b5f52; } .t-floor { color: #b6bd93; } .t-counter { color: #7a5a2c; } .t-shelf { color: #5a3e1c; } .t-mat { color: #7a4a1c; }
+.t-player { color: #fff; background: var(--ink); border-radius: 2px; }
+.t-npc { color: #1d3d8c; font-weight: 600; } .t-trainer { color: #8c2a1b; } .t-spotted { color: #fff; background: #8c2a1b; }
+.t-item { color: #a8770c; font-weight: 600; }
+
+/* Text box and menus */
+.textbox { background: #f2f4e4; border: 3px solid var(--ink); border-radius: 6px; padding: 10px 12px; min-height: 64px; white-space: pre-wrap; cursor: pointer; }
+.textbox .more { color: var(--accent); font-weight: 600; }
+.menu { position: absolute; right: 8px; bottom: 8px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; background: #f2f4e4; border: 3px solid var(--ink); border-radius: 6px; padding: 6px; display: grid; gap: 2px; z-index: 3; }
+.menu.wide { left: 8px; top: 8px; bottom: auto; }
+.menu.cols { grid-template-columns: 1fr 1fr; left: 8px; }
+.menu .opt { text-align: left; border: 0; background: none; padding: 4px 6px; color: var(--ink); border-radius: 4px; }
+.menu .opt.on { background: var(--screen-2); font-weight: 600; }
+.menu .opt.off { opacity: .45; }
+.menu .sub { color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.menu-info { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); border-top: 1px dashed var(--ink-2); padding: 6px 4px 2px; }
+.tag { font-size: 10px; border: 1px solid currentColor; padding: 0 3px; letter-spacing: 1px; }
+.tag.fnt { color: var(--bad); } .tag.mega { background: var(--ink); color: var(--screen); }
+.hp-ok { color: #2f6d1e; } .hp-mid { color: #a8770c; } .hp-low { color: var(--bad); } .hp-empty { color: #a4ab82; }
+
+/* Battle */
+.battle { padding: 10px; display: grid; gap: 8px; min-height: 330px; align-content: space-between; }
+.bside { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bside .bline { grid-column: 1 / -1; font-family: var(--font-display); font-size: 11px; letter-spacing: 1px; }
+.bmon { border: 2px solid var(--ink); border-radius: 6px; padding: 6px; background: #e4e9cc; min-height: 72px; }
+.bmon.empty { border-style: dashed; opacity: .4; }
+.bmon.fainted { opacity: .55; }
+.bname { font-weight: 600; } .blv { font-weight: 400; color: var(--ink-2); }
+.bhp { font-size: 13px; white-space: nowrap; overflow: hidden; }
+.btypes { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 2px; }
+.type { font-size: 9px; letter-spacing: 1px; border: 1px solid var(--ink); padding: 0 3px; background: var(--screen-2); }
+.bfield { text-align: center; font-family: var(--font-display); font-size: 10px; letter-spacing: 1px; color: var(--ink-2); }
+.ball { color: var(--bad); font-weight: 600; } .ball.out { color: #8f957a; }
+
+/* On-screen buttons */
+.pad { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+.pad button { background: var(--shell-2); color: #dfe6c4; border: 0; border-radius: 50%; width: 46px; height: 46px; font-weight: 600; box-shadow: 0 3px 0 rgba(0,0,0,.4); touch-action: manipulation; }
+.pad button:active { transform: translateY(2px); box-shadow: none; }
+.dpad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 40px); }
+.dpad button { border-radius: 6px; width: 46px; height: 40px; }
+.dpad [data-k="up"] { grid-column: 2; grid-row: 1; } .dpad [data-k="left"] { grid-column: 1; grid-row: 2; }
+.dpad [data-k="right"] { grid-column: 3; grid-row: 2; } .dpad [data-k="down"] { grid-column: 2; grid-row: 3; }
+.pad .start { border-radius: 14px; width: auto; height: 28px; padding: 0 12px; font-family: var(--font-display); font-size: 10px; letter-spacing: 1px; }
+.ab { display: flex; gap: 10px; align-items: center; }
+.ab [data-k="a"] { transform: translateY(-10px); }
+.keys { margin: 0; color: #aab38c; font-size: 11px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .pad button:active { transform: none; } }
