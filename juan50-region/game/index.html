@@ -1,0 +1,49 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Juan50 Juan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<!-- The game screen: a handheld-style frame with the map or battle, a text box,
+     menus, and on-screen buttons for phones. -->
+<div class="console">
+  <div id="hud" class="hud"></div>
+  <div class="screen">
+    <pre id="map" class="map" aria-label="Map"></pre>
+    <div id="battle" class="battle" hidden></div>
+    <div id="menu" class="menu" hidden></div>
+  </div>
+  <div id="textbox" class="textbox" hidden role="status"></div>
+  <div class="pad" aria-label="Buttons">
+    <div class="dpad">
+      <button data-k="up" aria-label="Up">^</button>
+      <button data-k="left" aria-label="Left">&lt;</button>
+      <button data-k="right" aria-label="Right">&gt;</button>
+      <button data-k="down" aria-label="Down">v</button>
+    </div>
+    <button class="start" data-k="menu">MENU</button>
+    <div class="ab">
+      <button data-k="b" aria-label="B">B</button>
+      <button data-k="a" aria-label="A">A</button>
+    </div>
+  </div>
+  <p class="keys">Keys: arrows/WASD move | Z, Space, Enter = A | X, Backspace = B | Esc or M = menu</p>
+</div>
+
+<!-- Scripts load in this order: each one uses names made by the ones before it. -->
+<script src="js/helpers.js"></script>
+<script src="js/dex.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/data.js"></script>
+<script src="js/battledata.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/pokemon.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/battleui.js"></script>
+<script src="js/main.js"></script>
