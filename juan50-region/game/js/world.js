@@ -3,7 +3,7 @@
 // the story scripts, healing, shops, and saving.
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const SOLID = new Set(["#", "~", "=", "^", "X", "S", "|", "%", "B", " "]);
+const SOLID = new Set(["#", "~", "=", "^", "X", "S", "|", "%", "B", "R", " "]);
 const SAVE_KEY = "j50:save";
 
 // The whole saved game.
@@ -42,6 +42,8 @@ function tileAt(map, x, y) { const row = map.grid[y]; return row && x >= 0 && x 
 function npcVisible(n) {
   if (n.hideFlag && G.flags[n.hideFlag]) return false;
   if (n.showFlag && !G.flags[n.showFlag]) return false;
+  if (n.hideBadges && G.badges >= n.hideBadges) return false;
+  if (n.hideBeaten && G.beaten[n.trainer]) return false;
   return true;
 }
 function npcsHere() { return (curMap().npcs || []).filter(npcVisible); }
@@ -75,7 +77,9 @@ function tryMove(dir) {
   const trig = (map.triggers || []).find(t => t.x === nx && t.y === ny);
   if (trig) { runScript(trig.script); return; }
   if (checkTrainerSight()) return;
-  if (tileAt(map, nx, ny) === ";" && map.encounters && Math.random() < 0.1) startWild(map.encounters);
+  // Wild Pokemon live in tall grass (;) and on cave floor (:). A map can set its own chance per step.
+  const wildTile = [";", ":"].includes(tileAt(map, nx, ny));
+  if (wildTile && map.encounters && Math.random() < (map.encounters.rate || 0.1)) startWild(map.encounters);
 }
 function changeMap(to, x, y) {
   G.map = to; G.x = x; G.y = y;
@@ -104,7 +108,9 @@ function interact() {
   if (npc) { talkTo(npc); return; }
   const it = itemsHere().find(i => i.x === G.x + dx && i.y === G.y + dy);
   if (it) {
-    G.items[it.id] = true; addItem(it.item, it.count || 1);
+    G.items[it.id] = true;
+    if (it.tm) { giveTM(it.tm, [`You found ${tmLabel(it.tm)} ${it.tm}!`]); draw(); return; }
+    addItem(it.item, it.count || 1);
     say([`You found ${it.count > 1 ? it.count + " " : "a "}${it.item}${it.count > 1 ? "s" : ""}!`]);
     draw(); return;
   }
@@ -126,6 +132,11 @@ function talkTo(npc) {
   if (npc.say) say(npc.say.map((l, i) => (i === 0 ? npc.name.toUpperCase() + ": " : "") + l));
 }
 function addItem(name, n) { G.bag[name] = (G.bag[name] || 0) + n; }
+// Adds a TM (you keep it forever and can use it again and again) and says so.
+function giveTM(move, lines, then) {
+  if (!G.tms.includes(move)) G.tms.push(move);
+  say([...lines, `${move}: ${moveInfo(move)}`, "TMs can be used again and again. Find them in the Bag."], then);
+}
 
 // ---------- trainers spotting you ----------
 function checkTrainerSight() {
@@ -193,8 +204,11 @@ function battleFinished(info, B) {
     if (t.gym) {
       G.badges = Math.max(G.badges, t.gym);
       lines.push(`You received the ${t.badge}!`, `The level cap is now ${cap()}.`);
-      if (t.tm && !G.tms.includes(t.tm)) { G.tms.push(t.tm); lines.push(`You got the TM for ${t.tm}! TMs can be used again and again.`); }
     }
+    // Rewards some trainers hand over: a TM (`tm`) and a held item (`gift`).
+    if (t.tm && !G.tms.includes(t.tm)) { G.tms.push(t.tm); lines.push(`You got ${tmLabel(t.tm)} ${t.tm}! TMs can be used again and again.`); }
+    if (t.gift) { addItem(t.gift, 1); lines.push(`You got a ${t.gift}!`); }
+    if (t.next) lines.push(...t.next);
   }
   if (B.caught) {
     const m = B.caught;
@@ -279,6 +293,22 @@ const SCRIPTS = {
       });
     });
   },
+  // The third rival battle, at the top of Mossfield Town, halfway to Gym 2.
+  averyMoss() {
+    if (G.flags.rival3 || !G.flags.rival2) return;
+    busy = true;
+    const avery = MAPS.mossfield.npcs.find(n => n.id === "avery3");
+    avery.dir = "down";
+    showSpotted(avery, () => {
+      busy = false;
+      startAvery(3, ["AVERY: There you are! Did you see the people in raincoats?", "AVERY: Whatever. My partner evolved, and I caught an Aipom. Three on three!"], won => {
+        if (!won) return;
+        G.flags.rival3 = true; draw();
+        say(["AVERY: No way! Even with three...", "AVERY: I'm going to check out that tunnel. Those raincoat people are up to something.",
+          "AVERY: The man in the house on the left heals Pokemon. See you in Cragspire!"]);
+      });
+    });
+  },
   heal(arg, npc) {
     const who = npc ? npc.name.toUpperCase() : "NURSE";
     say([`${who}: Let me heal your Pokemon for you.`], () => {
@@ -289,9 +319,15 @@ const SCRIPTS = {
   },
   pc() { openPC(); },
   shop(arg) { openShop(SHOPS[arg]); },
+  // Someone hands you a gift once (GIFTS in maps.js), then gives a tip after that.
   giftItem(arg) {
-    if (G.flags[arg]) { say(["OLD MAN: Aron's birds fly fast with Tailwind. Slow them down, or hit them hard first!"]); return; }
-    G.flags[arg] = true; addItem("Super Potion", 2);
-    say(["OLD MAN: Heading to the gym? Take these, youngster.", "You received 2 Super Potions!"]);
+    const g = GIFTS[arg];
+    const talk = lines => lines.map((l, i) => (i === 0 ? g.who + ": " : "") + l);
+    if (G.flags[arg]) { say(talk(g.after)); return; }
+    G.flags[arg] = true;
+    if (g.tm) { say(talk(g.give), () => giveTM(g.tm, [`You received ${tmLabel(g.tm)} ${g.tm}!`])); return; }
+    const item = typeof g.item === "function" ? g.item() : g.item, n = g.count || 1;
+    addItem(item, n);
+    say([...talk(g.give), `You received ${n > 1 ? n + " " + item + "s" : "a " + item}!`]);
   },
 };

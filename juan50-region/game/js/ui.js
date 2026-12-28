@@ -65,6 +65,7 @@ const TILE_VIEW = {
   "#": ["#", "t-tree"], ".": [".", "t-ground"], ";": ['"', "t-grass"], ",": ["*", "t-flower"], "~": ["~", "t-water"],
   "=": ["=", "t-fence"], "^": ["^", "t-roof"], "X": ["#", "t-wall"], "D": ["D", "t-door"], "S": ["?", "t-sign"],
   "|": ["#", "t-inwall"], "_": [".", "t-floor"], "%": ["=", "t-counter"], "B": ["B", "t-shelf"], "E": ["v", "t-mat"], " ": [" ", ""],
+  "R": ["%", "t-rock"], ":": [".", "t-cave"],
 };
 function draw() {
   const map = $("map"), battle = $("battle");
@@ -343,8 +344,7 @@ function useItemOn(name, m, back) {
   }, { cancel: 1 }));
 }
 function openTMs() {
-  const tmNum = mv => { const e = TMS.find(t => t[1] === mv); return e ? "TM" + String(e[0]).padStart(3, "0") : "TM"; };
-  choose(G.tms.map(mv => `${tmNum(mv)} ${mv}`).concat(["Back"]), i => {
+  choose(G.tms.map(mv => `${tmLabel(mv)} ${mv}`).concat(["Back"]), i => {
     if (i === G.tms.length) return openBag();
     const mv = G.tms[i];
     openParty(j => teachMove(G.party[j], mv, true, () => openTMs()), `Teach ${mv} to which Pokemon?`);

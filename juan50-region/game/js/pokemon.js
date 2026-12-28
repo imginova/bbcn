@@ -79,6 +79,11 @@ function canLearnTM(slug, move) {
   const sp = SPECIES[slug];
   return TMS.some(([, mv, who]) => mv === move && (who === "Every" || sp.tmKeys.some(k => who.includes(k))));
 }
+// A TM's number for showing, like "TM050".
+function tmLabel(move) {
+  const e = TMS.find(t => t[1] === move);
+  return e ? "TM" + String(e[0]).padStart(3, "0") : "TM";
+}
 
 // ---------- stats and EXP ----------
 function calcStat(base, level, i) {
