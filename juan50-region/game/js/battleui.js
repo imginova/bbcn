@@ -136,7 +136,16 @@ function pickTarget(B, k, name, done) {
 function pickSwitch(B, planned, title, done) {
   const bench = G.party.map((m, j) => j).filter(j => G.party[j].hp > 0 && !B.sides[0].active.includes(j) && !planned.has(j));
   if (!bench.length) return say(["There's no one else who can battle!"], () => done(null));
-  choose(bench.map(j => monRow(G.party[j])), i => done(bench[i]), { title, wide: true, cancel: () => done(null) });
+  // Picking a Pokemon asks whether to send it out or look at its summary first, like the main games.
+  const again = () => pickSwitch(B, planned, title, done);
+  choose(bench.map(j => monRow(G.party[j])), i => {
+    const mon = G.party[bench[i]];
+    choose(["Send out", "Summary", "Back"], c => {
+      if (c === 0) done(bench[i]);
+      else if (c === 1) showSummary(mon, again);
+      else again();
+    }, { title: monName(mon), cancel: 2 });
+  }, { title, wide: true, cancel: () => done(null) });
 }
 
 // ---------- playing a turn ----------

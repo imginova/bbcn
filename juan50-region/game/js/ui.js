@@ -1,6 +1,6 @@
 // ui.js: everything on screen. The map view, text boxes, menus, the battle screen,
 // and the party, bag, summary, PC and shop menus. Menus and text boxes are "layers":
-// the newest layer on top gets the button presses.
+// the newest layer on top gets the button presses. The summary screen is a layer too.
 
 const UI = { stack: [], battle: null, place: "", placeTimer: 0 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -28,6 +28,7 @@ function handleKey(k) {
       }
       return;
     }
+    if (L.kind === "summary") { if (!summaryKey(L, k)) draw(); return; }
     if (L.kind === "menu") {
       const n = L.options.length;
       if (k === "up") L.i = (L.i - 1 + n) % n;
@@ -111,7 +112,16 @@ function drawHud() {
   $("hud").innerHTML = `<span>${esc(place)}</span><span>Badges ${G.badges}</span><span>Cap Lv ${cap()}</span><span>$${G.money}</span>`;
 }
 function drawLayers() {
-  const box = $("textbox"), menu = $("menu");
+  const box = $("textbox"), menu = $("menu"), sum = $("summary");
+  // The summary screen covers the whole screen; the text box shows its button help.
+  const top = topLayer();
+  if (top && top.kind === "summary") {
+    sum.hidden = false; sum.innerHTML = summaryHtml(top);
+    $("map").hidden = true; $("battle").hidden = true;   // the screen grows to fit the page
+    menu.hidden = true; box.hidden = false; box.textContent = summaryHint(top);
+    return;
+  }
+  sum.hidden = true;
   // The newest text box and the newest menu are shown.
   let text = null, mnu = null;
   for (let i = UI.stack.length - 1; i >= 0; i--) {
@@ -183,18 +193,120 @@ function openParty(onPick, title, onCancel) {
     }, { cancel: 3, title: monName(m) });
   }, { cancel: onCancel || (() => { }), wide: true, title: title || "Your Pokemon" });
 }
-function showSummary(m, back) {
-  const sp = SPECIES[m.slug], st = statsOf(m.slug, m.level);
-  const next = m.level >= 100 ? 0 : expForLevel(m.slug, m.level + 1) - m.exp;
-  const ab = sp.abilities.find(a => a.name === m.ability);
-  const lines = [
-    `${monName(m)}  #${String(sp.dex).padStart(3, "0")} ${sp.name}  Lv ${m.level}  ${sp.types.join("/")}`,
-    `Ability: ${m.ability}${ab && ab.hidden ? " (hidden)" : ""}   Item: ${m.item || "none"}`,
-    `HP ${m.hp}/${st[0]}  Atk ${st[1]}  Def ${st[2]}  SpA ${st[3]}  SpD ${st[4]}  Spe ${st[5]}`,
-    `EXP to next level: ${m.level >= cap() ? "at the level cap" : next}`,
-    "Moves: " + m.moves.map(x => `${x.name} (${MOVES[x.name].type}, ${x.pp}/${x.max} PP)`).join(", "),
-  ];
-  say(lines, back);
+// ---------- summary screen ----------
+// Like the main games: three pages, INFO, STATS and MOVES. Left/Right change the page,
+// Up/Down flip through the team, B closes. On MOVES, A picks a move to read about it;
+// outside battle, pressing A on a second move swaps the two (to reorder them).
+const SUM_PAGES = ["INFO", "STATS", "MOVES"];
+const STATUS_NAME = { brn: "Burned", par: "Paralyzed", psn: "Poisoned", tox: "Badly poisoned", slp: "Asleep", frz: "Frozen" };
+const STAT_NAMES = ["HP", "Attack", "Defense", "Sp. Atk", "Sp. Def", "Speed"];
+
+function showSummary(m, back, list = G.party) {
+  UI.stack.push({ kind: "summary", list, i: Math.max(0, list.indexOf(m)), page: 0, move: -1, swap: -1, back });
+  draw();
+}
+// Returns true when the summary was closed (so handleKey doesn't redraw over the next screen).
+function summaryKey(L, k) {
+  const m = L.list[L.i];
+  if (L.move >= 0) {                       // choosing a move on the MOVES page
+    const n = m.moves.length;
+    if (k === "up") L.move = (L.move - 1 + n) % n;
+    else if (k === "down") L.move = (L.move + 1) % n;
+    else if (k === "a" && !UI.battle) {
+      if (L.swap < 0) L.swap = L.move;
+      else { [m.moves[L.swap], m.moves[L.move]] = [m.moves[L.move], m.moves[L.swap]]; L.swap = -1; }
+    }
+    else if (k === "b") { if (L.swap >= 0) L.swap = -1; else L.move = -1; }
+    return false;
+  }
+  if (k === "left") L.page = (L.page + SUM_PAGES.length - 1) % SUM_PAGES.length;
+  else if (k === "right") L.page = (L.page + 1) % SUM_PAGES.length;
+  else if (k === "up") L.i = (L.i - 1 + L.list.length) % L.list.length;
+  else if (k === "down") L.i = (L.i + 1) % L.list.length;
+  else if (k === "a" && L.page === 2 && m.moves.length) L.move = 0;
+  else if (k === "b" || k === "menu") { UI.stack.pop(); draw(); if (L.back) L.back(); return true; }
+  return false;
+}
+// Clicks and taps: a page tab, or a move on the MOVES page.
+function summaryClick(what, n) {
+  const L = topLayer();
+  if (!L || L.kind !== "summary") return;
+  if (what === "page") { L.page = n; L.move = -1; L.swap = -1; }
+  else if (L.move === n) summaryKey(L, "a");
+  else L.move = n;
+  draw();
+}
+
+// How a Pokemon evolves, in words, from EVOLUTIONS in rules.js.
+function evoText(m) {
+  const list = EVOLUTIONS[m.slug] || [];
+  if (!list.length) return "Doesn't evolve.";
+  return list.map(e => {
+    const to = SPECIES[e.to] ? SPECIES[e.to].name : e.to;
+    let how = e.level ? `at Lv ${e.level}` : e.item ? `with a ${e.item}` : e.hold ? `by leveling up holding a ${e.hold}` :
+      e.knows ? `by leveling up knowing ${e.knows}` : e.friendship ? "by leveling up when it's very friendly" :
+      e.steps ? `after walking ${e.steps} steps with you` : e.recoil ? `after taking ${e.recoil} recoil damage` :
+      e.rageFist ? `after using Rage Fist ${e.rageFist} times` : "in a special way";
+    if (e.time) how += ` (${e.time})`;
+    if (e.stat) how += e.stat === "atk" ? " if Attack > Defense" : e.stat === "def" ? " if Defense > Attack" : " if they're equal";
+    if (e.gender) how += e.gender === "M" ? " (male)" : " (female)";
+    return `${to} ${how}`;
+  }).join(", or ") + ".";
+}
+// A text bar like [#####-----], filled `share` (0 to 1) of the way.
+function textBar(share, width, cls = "hp-ok") {
+  const f = Math.max(0, Math.min(width, Math.round(width * share)));
+  return `[<span class="${cls}">${"#".repeat(f)}</span><span class="hp-empty">${"-".repeat(width - f)}</span>]`;
+}
+const typeChips = types => types.map(t => `<span class="type">${esc(t.toUpperCase())}</span>`).join(" ");
+
+function summaryHtml(L) {
+  const m = L.list[L.i], sp = SPECIES[m.slug], st = statsOf(m.slug, m.level);
+  const tabs = SUM_PAGES.map((p, n) => `<button class="sum-tab${n === L.page ? " on" : ""}" data-spage="${n}">${p}</button>`).join("");
+  const dots = L.list.map((x, n) => `<span class="${n === L.i ? "dot on" : "dot"}">${x.hp > 0 ? "o" : "x"}</span>`).join("");
+  const gender = m.gender === "M" ? " (M)" : m.gender === "F" ? " (F)" : "";
+  const head = `<div class="sum-top">${tabs}<span class="sum-dots">${dots}</span></div>
+    <div class="sum-name"><b>${esc(monName(m))}</b>${gender} <span class="blv">Lv ${m.level}</span>
+    <span class="sum-no">No. ${String(sp.dex).padStart(3, "0")}</span></div>`;
+  let body = "";
+  const row = (k, v) => `<div class="sum-row"><span class="sum-k">${k}</span><span>${v}</span></div>`;
+  if (L.page === 0) {
+    const ab = sp.abilities.find(a => a.name === m.ability);
+    const mega = MEGA[m.item] && MEGA[m.item].base === m.slug ? MEGA[m.item] : null;
+    const lo = expForLevel(m.slug, m.level), hi = expForLevel(m.slug, m.level + 1);
+    const atCap = m.level >= cap();
+    body = row("Species", esc(sp.name)) + row("Type", typeChips(sp.types)) +
+      row("Ability", `<b>${esc(m.ability)}</b>${ab && ab.hidden ? " (hidden)" : ""}<br><span class="sub">${esc(ABILITY_INFO[m.ability] || "")}</span>`) +
+      row("Item", m.item ? `<b>${esc(m.item)}</b><br><span class="sub">${esc(mega ? `Lets it Mega Evolve into ${mega.name} in battle.` :
+        MEGA[m.item] ? `A Mega Stone for ${SPECIES[MEGA[m.item].base].name}.` : (BAG_ITEMS[m.item] || {}).desc || ITEM_INFO[m.item] || "")}</span>` : "None") +
+      row("Status", m.hp <= 0 ? `<span class="tag fnt">FAINTED</span>` : m.status ? esc(STATUS_NAME[m.status]) : "Healthy") +
+      row("Evolves", esc(evoText(m))) +
+      row("EXP", `${m.exp} points<br><span class="sub">${atCap ? `At the level cap (Lv ${cap()}): beat the next gym to grow.` : `${hi - m.exp} to Lv ${m.level + 1}`}</span><br>` +
+        textBar(atCap ? 1 : (m.exp - lo) / Math.max(1, hi - lo), 16, "exp"));
+  } else if (L.page === 1) {
+    const base = sp.stats;
+    body = `<div class="sum-stats">` + STAT_NAMES.map((n, j) =>
+      `<span class="sum-k">${n}</span><span class="sum-v">${j === 0 ? `${Math.max(0, m.hp)}/${st[0]}` : st[j]}</span>` +
+      `<span>${j === 0 ? textBar(m.hp / st[0], 12, m.hp * 2 > st[0] ? "hp-ok" : m.hp * 5 > st[0] ? "hp-mid" : "hp-low") : textBar(base[j] / 180, 12, "stat")}</span>` +
+      `<span class="sub">base ${base[j]}</span>`).join("") + `</div>` +
+      `<div class="sub">Base stat total ${base.reduce((a, c) => a + c, 0)}. Every Pokemon has a neutral nature and perfect IVs (31).</div>`;
+  } else {
+    body = `<div class="sum-moves">` + m.moves.map((x, j) => {
+      const d = MOVES[x.name];
+      const cls = "sum-move" + (j === L.move ? " on" : "") + (j === L.swap ? " swap" : "");
+      return `<button class="${cls}" data-smove="${j}">${j === L.move ? "&gt;" : "&nbsp;"} <b>${esc(x.name)}</b>` +
+        `<span class="type">${esc(d.type.toUpperCase())}</span><span class="sum-pp">PP ${x.pp}/${x.max}</span></button>`;
+    }).join("") + `</div>`;
+    const d = L.move >= 0 ? MOVES[m.moves[L.move].name] : null;
+    body += d
+      ? `<div class="sum-detail">${esc(d.category)} | Power ${d.power ?? "-"} | Accuracy ${d.accuracy ?? "-"}${d.priority ? ` | Priority ${d.priority > 0 ? "+" : ""}${d.priority}` : ""}<br>${esc(d.effect)}</div>`
+      : `<div class="sum-detail sub">Press A to read about a move${UI.battle ? "" : " or reorder them"}.</div>`;
+  }
+  return head + `<div class="sum-body">${body}</div>`;
+}
+function summaryHint(L) {
+  if (L.move >= 0) return L.swap >= 0 ? "Pick the move to swap with. B: cancel." : UI.battle ? "Up/Down: move.  B: back." : "Up/Down: move.  A: swap it with another.  B: back.";
+  return "Left/Right: page.  Up/Down: Pokemon.  B: back.";
 }
 
 // ---------- bag ----------
