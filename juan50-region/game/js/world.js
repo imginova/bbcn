@@ -21,10 +21,17 @@ function saveGame() {
     return true;
   } catch (e) { return false; }
 }
+// Abilities a species no longer has, and what an old save's Pokemon gets instead.
+const ABILITY_RENAMES = { aipom: { "Pickup": "Run Away" } };
 function loadGame() {
   const s = store.get(SAVE_KEY, null);
   if (!s || !s.party) return false;
   G = s;
+  // Fix Pokemon saved before an ability was removed (for example a Pickup Aipom becomes Run Away).
+  for (const m of [...G.party, ...(G.box || [])]) {
+    const fix = ABILITY_RENAMES[m.slug];
+    if (fix && fix[m.ability]) m.ability = fix[m.ability];
+  }
   return true;
 }
 const cap = () => levelCap(G.badges, G.flags.league);

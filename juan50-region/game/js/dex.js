@@ -193,6 +193,7 @@ const ABILITY_FIX = {
   foongus: ["Regenerator", "Gooey*"], amoonguss: ["Regenerator", "Gooey*"],
   litten: ["Intimidate", "Speed Boost*"], torracat: ["Intimidate", "Speed Boost*"], incineroar: ["Intimidate", "Speed Boost*"],
   plusle: ["Simple", "Lightning Rod*"], minun: ["Prankster", "Volt Absorb*"],
+  aipom: ["Run Away", "Skill Link*"],   // Pickup removed (Ambipom keeps its abilities)
   "gallade-mega": ["Sharpness"],
 };
 // Forms that evolve but keep the same Mega-less stats slug in the raw data.
