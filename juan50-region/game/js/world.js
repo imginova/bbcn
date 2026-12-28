@@ -156,11 +156,13 @@ function buildTeam(team) {
 function startTrainer(id, after) {
   const t = TRAINERS[id];
   const intro = `${t.title.toUpperCase()} ${t.name.toUpperCase()}: ${t.intro}`;
-  say([intro], () => beginBattle({ kind: "trainer", trainerId: id, trainer: t, foes: buildTeam(t.team), after }));
+  // A copy of the trainer, with how smart they are filled in (their own `ai`, or the badge ramp).
+  const trainer = { ...t, ai: t.ai || aiForBadges(G.badges) };
+  say([intro], () => beginBattle({ kind: "trainer", trainerId: id, trainer, foes: buildTeam(t.team), after }));
 }
 function startAvery(stage, intro, after) {
   const team = buildTeam(averyTeam(stage, G.starter));
-  const t = { title: "Rival", name: "Avery", money: 40, ai: stage === 1 ? "random" : "average" };
+  const t = { title: "Rival", name: "Avery", money: 40, ai: stage <= 2 ? "random" : aiForBadges(G.badges) };
   say(intro, () => beginBattle({ kind: "trainer", trainerId: "avery" + stage, trainer: t, foes: team, story: stage === 1, after }));
 }
 function startWild(enc) {

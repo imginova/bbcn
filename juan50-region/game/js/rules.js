@@ -118,6 +118,13 @@ const EVOLUTIONS = {
 const LEVEL_CAPS = [20, 26, 30, 38, 40, 53, 58, 65, 65, 73];
 function levelCap(badges, league) { return league ? 73 : LEVEL_CAPS[Math.min(badges, LEVEL_CAPS.length - 1)]; }
 
+// How smart trainers are, by how many badges you have (index = badges). Trainers get smarter
+// slowly, and the full Run & Bun-style AI ("smart") only starts around the halfway point:
+// from 4 badges on (Gym 5, the rest of the game and the League). A trainer's own `ai` in
+// maps.js wins over this (Route 1 and Route 2 trainers are set to "random").
+const AI_BY_BADGES = ["sloppy", "sloppy", "average", "average"];
+const aiForBadges = badges => AI_BY_BADGES[badges] || "smart";
+
 // Things you can buy or find, and what they do outside battle.
 const BAG_ITEMS = {
   "Poke Ball": { kind: "ball", rate: 1, price: 200, desc: "A ball for catching wild Pokemon." },

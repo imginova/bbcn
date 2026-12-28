@@ -119,6 +119,8 @@ const MAPS = {
     npcs: [
       { id: "r1tim", x: 6, y: 9, ch: "Y", name: "Youngster Tim", dir: "right", trainer: "r1tim" },
       { id: "r1mia", x: 15, y: 13, ch: "L", name: "Lass Mia", dir: "left", trainer: "r1mia" },
+      { id: "r1rosa", x: 2, y: 3, ch: "P", name: "Picnicker Rosa", dir: "right", trainer: "r1rosa" },
+      { id: "r1joey", x: 17, y: 7, ch: "Y", name: "Youngster Joey", dir: "left", trainer: "r1joey" },
     ],
     items: [{ id: "r1potion", x: 17, y: 5, item: "Potion" }, { id: "r1ball", x: 2, y: 15, item: "Poke Ball", count: 2 }],
   },
@@ -203,6 +205,9 @@ const MAPS = {
       { id: "r2leo", x: 3, y: 11, ch: "b", name: "Bug Catcher Leo", dir: "right", trainer: "r2leo" },
       { id: "r2sky", x: 14, y: 5, ch: "K", name: "Bird Keeper Sky", dir: "left", trainer: "r2sky" },
       { id: "r2dan", x: 10, y: 14, ch: "h", name: "Hiker Dan", dir: "up", trainer: "r2dan" },
+      { id: "r2twins", x: 1, y: 8, ch: "t", name: "Twins Amy & May", dir: "right", trainer: "r2twins" },
+      { id: "r2ned", x: 12, y: 12, ch: "f", name: "Fisher Ned", dir: "right", trainer: "r2ned" },
+      { id: "r2rex", x: 12, y: 3, ch: "c", name: "Camper Rex", dir: "left", trainer: "r2rex" },
     ],
     items: [{ id: "r2ball", x: 18, y: 13, item: "Poke Ball", count: 3 }, { id: "r2super", x: 2, y: 16, item: "Super Potion" }, { id: "r2para", x: 16, y: 1, item: "Paralyze Heal" }],
   },
@@ -237,6 +242,8 @@ const MAPS = {
       { id: "worker", x: 10, y: 1, ch: "w", name: "Worker", dir: "down", say: ["The road north is being rebuilt after a storm.", "Strange storms lately... Come back later!"] },
       { id: "worker2", x: 11, y: 1, ch: "w", name: "Worker", dir: "down", say: ["Sorry, no one gets through until we're done."] },
       { id: "sailor", x: 18, y: 13, ch: "s", name: "Sailor", dir: "left", say: ["Folks say a gang in raincoats was asking about the weather.", "Weird, right?"] },
+      { id: "bzbo", x: 21, y: 9, ch: "s", name: "Sailor Bo", dir: "left", trainer: "bzbo" },
+      { id: "bzpip", x: 2, y: 8, ch: "k", name: "Schoolkid Pip", dir: "right", trainer: "bzpip" },
     ],
   },
 
@@ -308,6 +315,7 @@ const MAPS = {
       { id: "aron", x: 6, y: 1, ch: "G", name: "Aron", dir: "down", trainer: "aron", noSight: true },
       { id: "g1ria", x: 3, y: 6, ch: "K", name: "Bird Keeper Ria", dir: "right", trainer: "g1ria" },
       { id: "g1kai", x: 10, y: 4, ch: "K", name: "Bird Keeper Kai", dir: "left", trainer: "g1kai" },
+      { id: "g1lin", x: 3, y: 2, ch: "K", name: "Bird Keeper Lin", dir: "right", trainer: "g1lin" },
       { id: "g1guide", x: 9, y: 9, ch: "g", name: "Gym guide", dir: "left", say: ["Aron's birds ride the wind with Tailwind.", "Electric and Rock moves will help!", "Level cap here is 20, so train up to it."] },
     ],
   },
@@ -315,23 +323,40 @@ const MAPS = {
 
 // Trainers. Every trainer battle is doubles. `team` uses the teambuilder's format.
 // `ai` is how smart they are (see ai.js): "random" picks any move that does something,
-// "sloppy" thinks but makes mistakes, "average" makes small mistakes, and leaving it out means
-// the full Run & Bun-style AI.
+// "sloppy" thinks but makes mistakes, "average" makes small mistakes, "smart" is the full
+// Run & Bun-style AI. Leaving it out uses AI_BY_BADGES in rules.js, so trainers get smarter
+// as you collect badges and only reach "smart" around the halfway point (Gym 5 on).
 const TRAINERS = {
   r1tim: { title: "Youngster", name: "Tim", money: 16, ai: "random", team: [["bidoof", 3], ["rookidee", 3]],
     intro: "Hey! My Pokemon and I just learned double battles!", lose: "Two at once is hard..." },
   r1mia: { title: "Lass", name: "Mia", money: 16, ai: "random", team: [["caterpie", 4], ["pawmi", 4]],
     intro: "You look new. Let's battle!", lose: "Aww, my bugs!" },
-  r2leo: { title: "Bug Catcher", name: "Leo", money: 16, ai: "sloppy", team: [["venipede", 7], ["caterpie", 7]],
+  r1rosa: { title: "Picnicker", name: "Rosa", money: 16, ai: "random", team: [["pawmi", 5], ["nidoran-f", 5]],
+    intro: "A battle makes a picnic better!", lose: "Time for a snack break..." },
+  r1joey: { title: "Youngster", name: "Joey", money: 16, ai: "random", team: [["rookidee", 5], ["bidoof", 6]],
+    intro: "My Bidoof is in the top percentage of Bidoof!", lose: "Not the top percentage after all..." },
+  r2leo: { title: "Bug Catcher", name: "Leo", money: 16, ai: "random", team: [["venipede", 8], ["caterpie", 8]],
     intro: "My bugs are ready to crawl all over you!", lose: "Squashed..." },
-  r2sky: { title: "Bird Keeper", name: "Sky", money: 24, ai: "sloppy", team: [["rookidee", 8], ["wattrel", 8]],
+  r2sky: { title: "Bird Keeper", name: "Sky", money: 24, ai: "random", team: [["rookidee", 9], ["wattrel", 9]],
     intro: "The Breezeport Gym uses birds like mine. Practice on us!", lose: "You'll do fine against Aron." },
-  r2dan: { title: "Hiker", name: "Dan", money: 32, ai: "sloppy", team: [["nacli", 9], ["geodude-alola", 9]],
+  r2dan: { title: "Hiker", name: "Dan", money: 32, ai: "random", team: [["nacli", 10], ["geodude-alola", 10]],
     intro: "Rocks beat birds, you know. Watch!", lose: "Hah! Good one." },
-  g1ria: { title: "Bird Keeper", name: "Ria", money: 24, ai: "average", team: [["rookidee", 12], ["wattrel", 12]],
+  r2twins: { title: "Twins", name: "Amy & May", money: 16, ai: "random", team: [["pichu", 10], ["pichu", 10]],
+    intro: "AMY: Two of us! MAY: Two Pichu! BOTH: Double battle!", lose: "BOTH: Aww, we lost together." },
+  r2ned: { title: "Fisher", name: "Ned", money: 24, ai: "random", team: [["wingull", 11], ["magikarp", 11]],
+    intro: "Nothing's biting today. You'll do!", lose: "The one that got away..." },
+  r2rex: { title: "Camper", name: "Rex", money: 24, ai: "random", team: [["nidoran-m", 11], ["aipom", 12]],
+    intro: "Nobody gets to Breezeport without beating me!", lose: "Fine, go on through." },
+  bzbo: { title: "Sailor", name: "Bo", money: 32, team: [["wingull", 13], ["nacli", 13]],
+    intro: "Ahoy! Test your crew against mine!", lose: "You've got sea legs!" },
+  bzpip: { title: "Schoolkid", name: "Pip", money: 24, team: [["pawmi", 13], ["pichu", 13], ["bidoof", 13]],
+    intro: "I studied double battles all week. Three Pokemon, ready!", lose: "Back to studying..." },
+  g1ria: { title: "Bird Keeper", name: "Ria", money: 24, team: [["rookidee", 14], ["wattrel", 14]],
     intro: "Aron's wind will blow you away, but first, me!", lose: "Blown away..." },
-  g1kai: { title: "Bird Keeper", name: "Kai", money: 24, ai: "average", team: [["wingull", 13], ["rookidee", 13]],
+  g1kai: { title: "Bird Keeper", name: "Kai", money: 24, team: [["wingull", 15], ["rookidee", 15]],
     intro: "Feel the sea breeze!", lose: "The wind died down." },
+  g1lin: { title: "Bird Keeper", name: "Lin", money: 24, team: [["wattrel", 16], ["rookidee", 16]],
+    intro: "Only the strongest winds reach Aron!", lose: "Go on. Aron is waiting." },
   aron: { title: "Leader", name: "Aron", money: 100, gym: 1, badge: "Gust Badge", tm: "Aerial Ace",
     team: [
       { species: "wattrel", level: 18, ability: "Wind Power", item: "", moves: ["Thunder Shock", "Air Slash", "Tailwind", "Thunder Wave"] },

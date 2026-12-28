@@ -2,8 +2,9 @@
 // every move gets a score against every possible target, the highest score is used,
 // and ties are picked at random. The numbers below copy that style; they aren't
 // Run & Bun's exact values, which aren't published in full.
-// Early trainers are dumber on purpose (`ai` in maps.js): "random" ones pick any move that
-// does something, "sloppy" ones think but make mistakes, and "average" ones make small mistakes.
+// Early trainers are dumber on purpose: "random" ones pick any move that does something,
+// "sloppy" ones think but make mistakes, and "average" ones make small mistakes. Who gets
+// which is set by `ai` in maps.js or, if that's left out, by AI_BY_BADGES in rules.js.
 // Wild Pokemon just pick a random move.
 
 // Does `a` move before `b` when `a` uses this move? (priority first, then Speed; Trick Room flips Speed)

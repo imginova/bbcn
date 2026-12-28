@@ -2,8 +2,9 @@
 
 **Stage 1 is built** (2026-12-27): `juan50-region/game/`, private link
 https://claude.ai/artifact/3GdDMQDY3mXdXWwFJ8EUwn. Trainer AI is modeled on Pokemon Run & Bun
-(every move scored against every target, highest score wins). Early trainers are dumber on purpose
-("random" on Route 1, "sloppy" on Route 2, "average" for the gym trainers and Avery's second battle) and their levels were lowered on request; the full list is in
+(every move scored against every target, highest score wins). Trainers get smarter slowly as you collect badges
+(AI_BY_BADGES in rules.js): random on Routes 1-2, sloppy up to Gym 2, average for Gyms 3-4, and the full AI only from
+Gym 5 (the halfway point) on. Stage 1 has 18 trainer battles (Aron included) so the level curve reaches him; the full list is in
 [ENCOUNTERS.md](ENCOUNTERS.md). The Exp. Share is on from the start and can be switched off in the menu.
 
 A playable ASCII Pokemon game in the browser, built in stages. Decisions so far:
