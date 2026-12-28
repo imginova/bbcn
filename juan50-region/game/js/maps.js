@@ -315,7 +315,8 @@ const MAPS = {
 
 // Trainers. Every trainer battle is doubles. `team` uses the teambuilder's format.
 // `ai` is how smart they are (see ai.js): "random" picks any move that does something,
-// "sloppy" thinks but makes mistakes, and leaving it out means the full Run & Bun-style AI.
+// "sloppy" thinks but makes mistakes, "average" makes small mistakes, and leaving it out means
+// the full Run & Bun-style AI.
 const TRAINERS = {
   r1tim: { title: "Youngster", name: "Tim", money: 16, ai: "random", team: [["bidoof", 3], ["rookidee", 3]],
     intro: "Hey! My Pokemon and I just learned double battles!", lose: "Two at once is hard..." },
@@ -327,9 +328,9 @@ const TRAINERS = {
     intro: "The Breezeport Gym uses birds like mine. Practice on us!", lose: "You'll do fine against Aron." },
   r2dan: { title: "Hiker", name: "Dan", money: 32, ai: "sloppy", team: [["nacli", 9], ["geodude-alola", 9]],
     intro: "Rocks beat birds, you know. Watch!", lose: "Hah! Good one." },
-  g1ria: { title: "Bird Keeper", name: "Ria", money: 24, ai: "sloppy", team: [["rookidee", 12], ["wattrel", 12]],
+  g1ria: { title: "Bird Keeper", name: "Ria", money: 24, ai: "average", team: [["rookidee", 12], ["wattrel", 12]],
     intro: "Aron's wind will blow you away, but first, me!", lose: "Blown away..." },
-  g1kai: { title: "Bird Keeper", name: "Kai", money: 24, ai: "sloppy", team: [["wingull", 13], ["rookidee", 13]],
+  g1kai: { title: "Bird Keeper", name: "Kai", money: 24, ai: "average", team: [["wingull", 13], ["rookidee", 13]],
     intro: "Feel the sea breeze!", lose: "The wind died down." },
   aron: { title: "Leader", name: "Aron", money: 100, gym: 1, badge: "Gust Badge", tm: "Aerial Ace",
     team: [
