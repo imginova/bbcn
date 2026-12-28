@@ -5,7 +5,7 @@ let BI = null;   // info about the current battle: who, what kind, what happens 
 
 function beginBattle(info) {
   BI = info;
-  const B = newBattle({ kind: info.kind, trainer: info.trainer, player: G.party, foes: info.foes, cap: cap() });
+  const B = newBattle({ kind: info.kind, trainer: info.trainer, player: G.party, foes: info.foes, cap: cap(), expShare: !G.expShareOff });
   UI.battle = B;
   playLog(B, () => askCommands(B));
 }

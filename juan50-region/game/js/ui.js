@@ -156,12 +156,17 @@ function monRow(m, extra = "") {
 
 // ---------- start menu ----------
 function openStartMenu() {
-  const opts = ["Pokemon", "Bag", "Save", "Close"];
+  // Exp. Share is on unless G.expShareOff is set, so saves from before it existed have it on.
+  const opts = ["Pokemon", "Bag", "Exp. Share: " + (G.expShareOff ? "OFF" : "ON"), "Save", "Close"];
   choose(opts, i => {
     if (i === 0) openParty();
     else if (i === 1) openBag();
-    else if (i === 2) say([saveGame() ? "Your game was saved." : "Couldn't save: this browser blocks saving."]);
-  }, { cancel: 3 });
+    else if (i === 2) {
+      G.expShareOff = !G.expShareOff;
+      say([G.expShareOff ? "Exp. Share is off. Only Pokemon that battle get EXP." : "Exp. Share is on. Pokemon that don't battle get half EXP."]);
+    }
+    else if (i === 3) say([saveGame() ? "Your game was saved." : "Couldn't save: this browser blocks saving."]);
+  }, { cancel: 4 });
 }
 
 // ---------- party ----------

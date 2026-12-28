@@ -115,7 +115,7 @@ const MAPS = {
       { x: 8, y: 0, to: "pebblebrook", tx: 8, ty: 12 }, { x: 9, y: 0, to: "pebblebrook", tx: 9, ty: 12 },
     ],
     signs: { "8,6": "ROUTE 1\nDawnvale Town - Pebblebrook" },
-    encounters: { levels: [3, 6], list: [["bidoof", 30], ["rookidee", 25], ["caterpie", 20], ["pawmi", 15], ["nidoran-f", 5], ["nidoran-m", 5]] },
+    encounters: { levels: [2, 4], list: [["bidoof", 30], ["rookidee", 25], ["caterpie", 20], ["pawmi", 15], ["nidoran-f", 5], ["nidoran-m", 5]] },
     npcs: [
       { id: "r1tim", x: 6, y: 9, ch: "Y", name: "Youngster Tim", dir: "right", trainer: "r1tim" },
       { id: "r1mia", x: 15, y: 13, ch: "L", name: "Lass Mia", dir: "left", trainer: "r1mia" },
@@ -198,7 +198,7 @@ const MAPS = {
       { x: 9, y: 0, to: "breezeport", tx: 11, ty: 14 }, { x: 10, y: 0, to: "breezeport", tx: 12, ty: 14 },
     ],
     signs: { "15,7": "ROUTE 2\nPebblebrook - Breezeport City" },
-    encounters: { levels: [8, 12], list: [["wattrel", 20], ["venipede", 18], ["foongus", 14], ["aipom", 14], ["nidoran-f", 7], ["nidoran-m", 7], ["greavard", 10], ["pichu", 10]] },
+    encounters: { levels: [5, 8], list: [["wattrel", 20], ["venipede", 18], ["foongus", 14], ["aipom", 14], ["nidoran-f", 7], ["nidoran-m", 7], ["greavard", 10], ["pichu", 10]] },
     npcs: [
       { id: "r2leo", x: 3, y: 11, ch: "b", name: "Bug Catcher Leo", dir: "right", trainer: "r2leo" },
       { id: "r2sky", x: 14, y: 5, ch: "K", name: "Bird Keeper Sky", dir: "left", trainer: "r2sky" },
@@ -314,20 +314,22 @@ const MAPS = {
 };
 
 // Trainers. Every trainer battle is doubles. `team` uses the teambuilder's format.
+// `ai` is how smart they are (see ai.js): "random" picks any move that does something,
+// "sloppy" thinks but makes mistakes, and leaving it out means the full Run & Bun-style AI.
 const TRAINERS = {
-  r1tim: { title: "Youngster", name: "Tim", money: 16, team: [["bidoof", 5], ["rookidee", 5]],
+  r1tim: { title: "Youngster", name: "Tim", money: 16, ai: "random", team: [["bidoof", 3], ["rookidee", 3]],
     intro: "Hey! My Pokemon and I just learned double battles!", lose: "Two at once is hard..." },
-  r1mia: { title: "Lass", name: "Mia", money: 16, team: [["caterpie", 6], ["pawmi", 6]],
+  r1mia: { title: "Lass", name: "Mia", money: 16, ai: "random", team: [["caterpie", 4], ["pawmi", 4]],
     intro: "You look new. Let's battle!", lose: "Aww, my bugs!" },
-  r2leo: { title: "Bug Catcher", name: "Leo", money: 16, team: [["venipede", 10], ["metapod", 10]],
+  r2leo: { title: "Bug Catcher", name: "Leo", money: 16, ai: "sloppy", team: [["venipede", 7], ["caterpie", 7]],
     intro: "My bugs are ready to crawl all over you!", lose: "Squashed..." },
-  r2sky: { title: "Bird Keeper", name: "Sky", money: 24, team: [["rookidee", 11], ["wattrel", 11]],
+  r2sky: { title: "Bird Keeper", name: "Sky", money: 24, ai: "sloppy", team: [["rookidee", 8], ["wattrel", 8]],
     intro: "The Breezeport Gym uses birds like mine. Practice on us!", lose: "You'll do fine against Aron." },
-  r2dan: { title: "Hiker", name: "Dan", money: 32, team: [["nacli", 12], ["geodude-alola", 12]],
+  r2dan: { title: "Hiker", name: "Dan", money: 32, ai: "sloppy", team: [["nacli", 9], ["geodude-alola", 9]],
     intro: "Rocks beat birds, you know. Watch!", lose: "Hah! Good one." },
-  g1ria: { title: "Bird Keeper", name: "Ria", money: 24, team: [["rookidee", 15], ["wattrel", 15]],
+  g1ria: { title: "Bird Keeper", name: "Ria", money: 24, ai: "sloppy", team: [["rookidee", 12], ["wattrel", 12]],
     intro: "Aron's wind will blow you away, but first, me!", lose: "Blown away..." },
-  g1kai: { title: "Bird Keeper", name: "Kai", money: 24, team: [["wingull", 16], ["rookidee", 16]],
+  g1kai: { title: "Bird Keeper", name: "Kai", money: 24, ai: "sloppy", team: [["wingull", 13], ["rookidee", 13]],
     intro: "Feel the sea breeze!", lose: "The wind died down." },
   aron: { title: "Leader", name: "Aron", money: 100, gym: 1, badge: "Gust Badge", tm: "Aerial Ace",
     team: [
@@ -341,8 +343,8 @@ const TRAINERS = {
 const AVERY_STARTER = { charmander: "totodile", totodile: "treecko", treecko: "charmander" };
 function averyTeam(stage, playerStarter) {
   const st = AVERY_STARTER[playerStarter] || "totodile";
-  if (stage === 1) return [[st, 5]];
-  if (stage === 2) return [[st, 11], ["wattrel", 10]];
+  if (stage === 1) return [[st, 4]];
+  if (stage === 2) return [[st, 8], ["wattrel", 7]];
   return [[st, 5]];
 }
 

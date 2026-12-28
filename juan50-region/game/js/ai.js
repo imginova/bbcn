@@ -2,6 +2,8 @@
 // every move gets a score against every possible target, the highest score is used,
 // and ties are picked at random. The numbers below copy that style; they aren't
 // Run & Bun's exact values, which aren't published in full.
+// Early trainers are dumber on purpose (`ai` in maps.js): "random" ones pick any move that
+// does something, and "sloppy" ones think but make mistakes.
 // Wild Pokemon just pick a random move.
 
 // Does `a` move before `b` when `a` uses this move? (priority first, then Speed; Trick Room flips Speed)
@@ -47,6 +49,9 @@ function wildChoice(B, mon, k) {
   return { type: "move", move: mv, target: t ? { side: 0, slot: t.slot } : null };
 }
 
+// How smart this trainer is: "random", "sloppy" or "smart" (set with `ai` in maps.js).
+function trainerSmarts(B) { return (B.trainer && B.trainer.ai) || "smart"; }
+
 function trainerChoice(B, mon, k) {
   const pos = { side: 1, slot: k };
   const foes = allActive(B).filter(a => a.side === 0);
@@ -67,8 +72,19 @@ function trainerChoice(B, mon, k) {
       cands.push({ move: name, target: t ? { side: t.side, slot: t.slot } : null, score, _dmg: dmgMap });
     }
   }
+  const smarts = trainerSmarts(B);
+  // "random" trainers (the first ones you meet) pick any move that does something.
+  if (smarts === "random") {
+    const pool = cands.some(c => c.score > -10) ? cands.filter(c => c.score > -10) : cands;
+    const pick = pool[rnd(pool.length)];
+    return { type: "move", move: pick.move, target: pick.target, mega: false };
+  }
+  // "sloppy" trainers think, but a random 0-7 is added to every score, so they often pick a
+  // worse move, and they only notice their strongest move half the time.
+  if (smarts === "sloppy") cands.forEach(c => { c.score += rnd(8); });
   // Highest-damage bonus: +6 (80% of the time) or +8 for the strongest move against each target.
   for (const f of foes) {
+    if (smarts === "sloppy" && Math.random() < 0.5) continue;
     const dmgOf = c => c._dmg && c._dmg.get(f.mon) || 0;
     const mine = cands.filter(c => MOVES[c.move].category !== "Status" && (!c.target || (c.target.side === f.side && c.target.slot === f.slot)));
     const best = Math.max(0, ...mine.map(dmgOf));
@@ -186,6 +202,8 @@ function scoreStatus(B, mon, name, m, t, foes, ally) {
 function aiPickReplacement(B, s, bench) {
   const side = B.sides[s];
   if (B.kind === "wild" || !bench.length) return bench[0];
+  // Only smart trainers pick the best replacement; the others send the next one in line.
+  if (s === 1 && trainerSmarts(B) !== "smart") return bench[0];
   const foes = allActive(B).filter(a => a.side !== s);
   let best = bench[0], bestScore = -1;
   for (const i of bench) {
