@@ -160,7 +160,7 @@ function startTrainer(id, after) {
 }
 function startAvery(stage, intro, after) {
   const team = buildTeam(averyTeam(stage, G.starter));
-  const t = { title: "Rival", name: "Avery", money: 40, ai: stage === 1 ? "random" : "sloppy" };
+  const t = { title: "Rival", name: "Avery", money: 40, ai: stage === 1 ? "random" : "average" };
   say(intro, () => beginBattle({ kind: "trainer", trainerId: "avery" + stage, trainer: t, foes: team, story: stage === 1, after }));
 }
 function startWild(enc) {

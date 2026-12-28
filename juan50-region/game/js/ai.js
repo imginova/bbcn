@@ -3,7 +3,7 @@
 // and ties are picked at random. The numbers below copy that style; they aren't
 // Run & Bun's exact values, which aren't published in full.
 // Early trainers are dumber on purpose (`ai` in maps.js): "random" ones pick any move that
-// does something, and "sloppy" ones think but make mistakes.
+// does something, "sloppy" ones think but make mistakes, and "average" ones make small mistakes.
 // Wild Pokemon just pick a random move.
 
 // Does `a` move before `b` when `a` uses this move? (priority first, then Speed; Trick Room flips Speed)
@@ -49,7 +49,8 @@ function wildChoice(B, mon, k) {
   return { type: "move", move: mv, target: t ? { side: 0, slot: t.slot } : null };
 }
 
-// How smart this trainer is: "random", "sloppy" or "smart" (set with `ai` in maps.js).
+// How smart this trainer is, from dumbest to smartest: "random", "sloppy", "average" or "smart"
+// (set with `ai` in maps.js).
 function trainerSmarts(B) { return (B.trainer && B.trainer.ai) || "smart"; }
 
 function trainerChoice(B, mon, k) {
@@ -82,6 +83,9 @@ function trainerChoice(B, mon, k) {
   // "sloppy" trainers think, but a random 0-7 is added to every score, so they often pick a
   // worse move, and they only notice their strongest move half the time.
   if (smarts === "sloppy") cands.forEach(c => { c.score += rnd(8); });
+  // "average" trainers (the middle level) only add a random 0-3, so they make smaller,
+  // rarer mistakes, and they always notice their strongest move.
+  if (smarts === "average") cands.forEach(c => { c.score += rnd(4); });
   // Highest-damage bonus: +6 (80% of the time) or +8 for the strongest move against each target.
   for (const f of foes) {
     if (smarts === "sloppy" && Math.random() < 0.5) continue;
@@ -202,8 +206,8 @@ function scoreStatus(B, mon, name, m, t, foes, ally) {
 function aiPickReplacement(B, s, bench) {
   const side = B.sides[s];
   if (B.kind === "wild" || !bench.length) return bench[0];
-  // Only smart trainers pick the best replacement; the others send the next one in line.
-  if (s === 1 && trainerSmarts(B) !== "smart") return bench[0];
+  // Random and sloppy trainers send the next one in line; average and smart ones pick the best.
+  if (s === 1 && ["random", "sloppy"].includes(trainerSmarts(B))) return bench[0];
   const foes = allActive(B).filter(a => a.side !== s);
   let best = bench[0], bestScore = -1;
   for (const i of bench) {
