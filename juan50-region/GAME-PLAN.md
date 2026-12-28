@@ -7,6 +7,13 @@ https://claude.ai/artifact/3GdDMQDY3mXdXWwFJ8EUwn. Trainer AI is modeled on Poke
 Gym 5 (the halfway point) on. Stage 1 has 18 trainer battles (Aron included) so the level curve reaches him; the full list is in
 [ENCOUNTERS.md](ENCOUNTERS.md). The Exp. Share is on from the start and can be switched off in the menu.
 
+**Split 2 is built** (2026-12-28): after Aron's badge the Breezeport workers leave, opening
+Route 3 → Mossfield Town (Avery's third battle, halfway) → Granite Tunnel (a cave, with the
+weather villains' first appearance: "Raincoat Grunts" until the team gets a name) → Cragspire
+City and Brandon's Rock gym (cap 26). Strong TMs and held items start here (Brick Break,
+Bulldoze, Icy Wind, Rain Dance, Rock Slide; Sitrus Berry, a starter type booster, Leftovers,
+Focus Sash, Damp Rock, Rocky Helmet). Cragspire's road north is closed by a rockslide until split 3.
+
 A playable ASCII Pokemon game in the browser, built in stages. Decisions so far:
 large region, top-down ASCII map, a weather-controlling villain team, trainer battles
 in doubles and wild battles in singles, on the public website as well as a private link.
