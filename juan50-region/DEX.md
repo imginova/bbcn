@@ -33,7 +33,7 @@ regular encounter.
 | 25–27 | Tinkatink → Tinkatuff → Tinkaton | Fairy/Steel | **Attack and Sp. Def swapped** across the line |
 | 28 | Torkoal | Fire | none |
 | 29 | Indeedee (both forms) | Psychic/Normal | none |
-| 30–31 | Aipom → Ambipom | Normal | none |
+| 30–31 | Aipom → Ambipom | Normal | **Aipom's abilities: Run Away, hidden Skill Link.** Pickup is removed (Ambipom unchanged) |
 | 32–33 | Sneasel → Weavile | Dark/Ice | regular Sneasel only (no Hisuian Sneasel or Sneasler) |
 | 34–35 | Meltan → Melmetal | Steel | **Evolves with a Metal Coat** |
 | 36–38 | Litten → Torracat → Incineroar | Fire → Fire/Dark | **Abilities: Intimidate, hidden Speed Boost.** Blaze is removed. A regular encounter, not a starter |
