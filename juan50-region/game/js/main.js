@@ -28,6 +28,11 @@ document.addEventListener("pointerdown", e => {
   if (btn) { e.preventDefault(); handleKey(btn.dataset.k); return; }
   const opt = e.target.closest("[data-opt]");
   if (opt) { e.preventDefault(); clickMenu(+opt.dataset.opt); return; }
+  // Summary screen: page tabs and moves can be tapped.
+  const page = e.target.closest("[data-spage]");
+  if (page) { e.preventDefault(); summaryClick("page", +page.dataset.spage); return; }
+  const smove = e.target.closest("[data-smove]");
+  if (smove) { e.preventDefault(); summaryClick("move", +smove.dataset.smove); return; }
   if (e.target.closest("#textbox") && topLayer() && topLayer().kind === "text") { e.preventDefault(); handleKey("a"); }
 });
 
