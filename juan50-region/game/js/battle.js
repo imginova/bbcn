@@ -16,7 +16,7 @@ function meta(name) { return Object.assign({}, MOVE_META[name] || {}, MOVE_FIX[n
 // ---------- setting up ----------
 function newBattle(opts) {
   const B = {
-    kind: opts.kind, trainer: opts.trainer || null, cap: opts.cap,
+    kind: opts.kind, trainer: opts.trainer || null, cap: opts.cap, expShare: opts.expShare !== false,
     turn: 0, log: [], over: false, winner: -1, caught: null, ran: false,
     field: { weather: "", wTurns: 0, terrain: "", tTurns: 0, trickRoom: 0 },
     participants: new Set(), expQueue: [], fainted: [0, 0],
@@ -1010,12 +1010,14 @@ function checkFaints(B) {
     }
   }
 }
-// EXP: Pokemon that fought get it all, the rest of your team gets half (like an Exp. Share).
+// EXP: Pokemon that fought get it all. With the Exp. Share on (it starts on; switch it in the
+// menu), the rest of your team gets half.
 function giveExp(B, foeMon) {
   const base = expYield(foeMon, B.kind !== "wild");
   for (const m of B.sides[0].party) {
     if (m.hp <= 0) continue;
-    const amt = B.participants.has(m.id) ? base : Math.floor(base / 2);
+    const amt = B.participants.has(m.id) ? base : B.expShare ? Math.floor(base / 2) : 0;
+    if (!amt) continue;
     B.expQueue.push({ mon: m, amount: amt });
   }
 }

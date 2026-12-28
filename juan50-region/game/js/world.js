@@ -160,7 +160,7 @@ function startTrainer(id, after) {
 }
 function startAvery(stage, intro, after) {
   const team = buildTeam(averyTeam(stage, G.starter));
-  const t = { title: "Rival", name: "Avery", money: 40 };
+  const t = { title: "Rival", name: "Avery", money: 40, ai: stage === 1 ? "random" : "sloppy" };
   say(intro, () => beginBattle({ kind: "trainer", trainerId: "avery" + stage, trainer: t, foes: team, story: stage === 1, after }));
 }
 function startWild(enc) {
@@ -249,6 +249,7 @@ const SCRIPTS = {
             say(["AVERY: Whoa, what a battle! I'm heading to Pebblebrook. Catch you there!",
               "PROF. CEDAR: Wonderful! Take these: 5 Poke Balls and 2 Potions.",
               "Catch a second Pokemon soon. Two-on-two battles are much easier with a partner!",
+              "Your team shares EXP, too: Pokemon that didn't battle still get half. You can switch the Exp. Share off in the menu.",
               "Your Pokemon can't grow past the level cap until you beat the next gym. Right now it's " + cap() + "."]);
           });
         });
