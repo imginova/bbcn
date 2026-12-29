@@ -31,6 +31,7 @@ const DECK_MAX = 50;
 const DECK_MIN = 20;         // so a round never runs out of cards straight away (default)
 const COPY_MAX = 5;          // copies of one card in a deck
 const LEGEND_MAX = 3;        // copies of one Legendary card
+const DECK_SLOTS = 12;       // how many decks you can save (default)
 
 // ---------- packs and crowns ----------
 // Crowns are what you earn from matches and spend on packs. They are not

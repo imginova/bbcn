@@ -1,7 +1,7 @@
 /* =====================================================================
    screens.js: switching screens, and the flow of a match.
 
-   Screens: title, collection & deck, packs, achievements, match. Only one is shown
+   Screens: title, decks, deck builder, packs, achievements, match. Only one is shown
    at a time (the others have the `hidden` attribute). The match flow
    lives here too: after every move, `afterMove()` decides what happens
    next (the bot's turn, the end of a round...).
@@ -11,11 +11,13 @@ let currentScreen = 'title';
 
 function show(name) {
   currentScreen = name;
-  for (const s of ['title', 'deck', 'packs', 'ach', 'match']) $('scr-' + s).hidden = s !== name;
+  for (const s of ['title', 'deck', 'build', 'packs', 'ach', 'match']) $('scr-' + s).hidden = s !== name;
   $('btnMenu').hidden = name === 'title';
   $('crownsTop').textContent = save.crowns;
+  deckDelArm = null;
   if (name === 'title') renderTitle();
-  if (name === 'deck') renderDeck();
+  if (name === 'deck') renderDecks();
+  if (name === 'build') renderBuilder();
   if (name === 'packs') renderPacks();
   if (name === 'ach') renderAchievements();
   window.scrollTo(0, 0);
@@ -24,35 +26,153 @@ function show(name) {
 function renderTitle() {
   const { wins, losses } = save.stats;
   const problem = deckProblem();
+  const name = activeDeck().name;
   $('titleNote').textContent = problem
-    ? problem + ' Fix it in Collection & deck.'
-    : `Record: ${wins} win${wins === 1 ? '' : 's'}, ${losses} loss${losses === 1 ? '' : 'es'}. You have ${save.crowns} crowns.`;
+    ? `Your active deck, "${name}": ${problem} Fix it in Decks.`
+    : `Battling with "${name}". Record: ${wins} win${wins === 1 ? '' : 's'}, ${losses} loss${losses === 1 ? '' : 'es'}. You have ${save.crowns} crowns.`;
   $('btnPlay').disabled = !!problem;
 }
 
-// ---------- collection & deck ----------
+// ---------- decks (the list of your saved decks) ----------
 
-function renderDeck() {
-  const n = save.deck.length;
-  $('deckCount').textContent = `Deck: ${n}/${DECK_MAX}`;
-  $('deckProblem').textContent = deckProblem();
+let deckDelArm = null;   // the deck whose Delete was clicked once (a second click deletes it)
+
+// Cards sorted the way deck builders show them: cheapest first, then by name.
+const byCost = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
+
+function renderDecks() {
+  $('deckCount').textContent = `${save.decks.length}/${DECK_SLOTS} decks`;
   let html = '';
-  for (const r of RARITIES.filter(r => r !== 'token')) {
-    const ids = SET_CARDS.filter(id => CARDS[id].rarity === r);
-    html += `<h3 class="r-head r-${r}">${RARITY_NAME[r]}${r === 'legendary' ? ` <small>max ${LEGEND_MAX} per deck</small>` : ''}</h3><div class="coll-row">`;
-    for (const id of ids) {
-      const have = owned(id), used = inDeck(id), max = Math.min(have, copyLimit(id));
-      html += `<div class="coll-item${have ? '' : ' missing'}">
-        ${cardHtml(id, have ? '' : 'off')}
-        <div class="coll-ctrl">
-          <span>${have ? `Own ${have} · deck <b>${used}</b>/${max}` : 'Not found yet'}</span>
-          <span class="pm"><button data-minus="${id}" ${used ? '' : 'disabled'} aria-label="Remove ${esc(CARDS[id].name)}">−</button>
-          <button data-plus="${id}" ${used < max && n < DECK_MAX ? '' : 'disabled'} aria-label="Add ${esc(CARDS[id].name)}">+</button></span>
-        </div></div>`;
-    }
-    html += '</div>';
+  for (const d of save.decks) {
+    const cards = playableCards(d.cards), problem = deckProblemFor(d.cards);
+    const active = d.id === save.activeDeck;
+    // The deck's picture is its most expensive unit, like a hero on a deck box.
+    const cover = cards.filter(id => CARDS[id].type === 'unit').sort(byCost).pop();
+    const c = cover && CARDS[cover];
+    html += `<div class="deck-tile${active ? ' active' : ''}">
+      <div class="dt-cover ${c ? 'r-' + c.rarity : ''}">${c ? `<span class="dt-tag">${esc(c.tag)}</span><span>${esc(c.name)}</span>` : '<span>Empty</span>'}</div>
+      <div class="dt-name">${esc(d.name)}</div>
+      <div class="dt-meta">${cards.length}/${DECK_MAX} cards${active ? ' · <b>Active</b>' : ''}</div>
+      ${problem ? `<p class="warn dt-warn">${esc(problem)}</p>` : ''}
+      <div class="dt-btns">
+        <button data-edit="${d.id}">Edit</button>
+        ${active ? '' : `<button data-use="${d.id}" ${problem ? 'disabled title="Finish the deck first"' : ''}>Make active</button>`}
+        <button data-copy="${d.id}" ${save.decks.length >= DECK_SLOTS ? 'disabled' : ''}>Copy</button>
+        ${save.decks.length > 1 ? `<button data-del="${d.id}" class="${deckDelArm === d.id ? 'danger' : ''}">${deckDelArm === d.id ? 'Sure? Delete' : 'Delete'}</button>` : ''}
+      </div>
+    </div>`;
   }
-  $('collList').innerHTML = html;
+  if (save.decks.length < DECK_SLOTS) html += '<button class="deck-tile new" data-new>+ New deck</button>';
+  $('deckTiles').innerHTML = html;
+}
+
+// ---------- the deck builder ----------
+// It edits a copy of the deck ("builder"), so Cancel can throw the changes away.
+
+let builder = null;
+
+function openBuilder(id) {
+  const d = deckById(id);
+  builder = {
+    id: d ? d.id : null, cards: d ? d.cards.slice() : [], dirty: false,
+    rarity: 'all', type: 'all', q: '', missing: false, clearArm: false, cancelArm: false,
+  };
+  $('bName').value = d ? d.name : `New deck ${save.decks.length + 1}`;
+  $('bSearch').value = '';
+  $('bMissing').checked = false;
+  show('build');
+}
+
+function renderBuilder() {
+  const b = builder;
+  const cards = playableCards(b.cards);
+  $('bCount').textContent = `${cards.length}/${DECK_MAX}`;
+
+  // Filter chips: rarity and card type.
+  const chip = (attr, value, label, now) => `<button data-${attr}="${value}" aria-pressed="${now === value}">${label}</button>`;
+  $('bRarity').innerHTML = chip('rar', 'all', 'All', b.rarity) +
+    RARITIES.filter(r => r !== 'token').map(r => chip('rar', r, RARITY_NAME[r], b.rarity)).join('');
+  $('bType').innerHTML = chip('type', 'all', 'All', b.type) +
+    ['unit', 'battle', 'planning'].map(t => chip('type', t, TYPE_NAME[t], b.type)).join('');
+
+  // Your cards, cheapest first. Click one to add a copy.
+  const q = b.q.trim().toLowerCase();
+  const shown = SET_CARDS.filter(id => {
+    const c = CARDS[id];
+    return (b.missing || owned(id) > 0) && (b.rarity === 'all' || c.rarity === b.rarity) &&
+      (b.type === 'all' || c.type === b.type) && (!q || (c.name + ' ' + (c.text || '')).toLowerCase().includes(q));
+  }).sort(byCost);
+  $('bGrid').innerHTML = shown.length ? shown.map(id => {
+    const have = owned(id), used = b.cards.filter(d => d === id).length, max = Math.min(have, copyLimit(id));
+    const can = canAddCard(b.cards, id);
+    return `<button class="b-card" data-add="${id}" ${can ? '' : 'aria-disabled="true"'} aria-label="Add ${esc(CARDS[id].name)}">
+      ${cardHtml(id, have ? (can ? '' : 'full') : 'off')}
+      <span class="b-have">${have ? `${used}/${max} in deck` : 'Not found yet'}</span>
+    </button>`;
+  }).join('') : '<p class="note">No cards match.</p>';
+
+  // The deck list: one row per card, with how many copies.
+  const counts = {};
+  for (const id of cards) counts[id] = (counts[id] || 0) + 1;
+  $('bList').innerHTML = Object.keys(counts).sort(byCost).map(id => {
+    const c = CARDS[id];
+    return `<li><button class="b-row r-${c.rarity}" data-remove="${id}" aria-label="Take out one ${esc(c.name)}">
+      <span class="b-cost">${c.cost === 0 ? 'Free' : c.cost}</span><span class="b-nm">${esc(c.name)}</span><span class="b-x">×${counts[id]}</span>
+    </button></li>`;
+  }).join('') || '<li class="note">Empty. Click a card to add it.</li>';
+
+  // Totals by type, and anything stopping it from battling.
+  const n = t => cards.filter(id => CARDS[id].type === t).length;
+  const avg = cards.length ? Math.round(cards.reduce((s, id) => s + CARDS[id].cost, 0) / cards.length) : 0;
+  const unknown = b.cards.length - cards.length;
+  $('bInfo').textContent = `Units ${n('unit')} · Battle ${n('battle')} · Planning ${n('planning')} · Average cost ${avg}` +
+    (unknown ? ` · ${unknown} card${unknown === 1 ? '' : 's'} this version can't use (kept)` : '');
+  const problem = deckProblemFor(b.cards);
+  $('bWarn').textContent = problem ? `Not ready to battle yet: ${problem} You can still save it.` : '';
+  $('bSave').disabled = !b.id && save.decks.length >= DECK_SLOTS;
+  $('bClear').textContent = b.clearArm ? 'Sure? Clear all' : 'Clear';
+  $('bClear').classList.toggle('danger', b.clearArm);
+  $('bCancel').textContent = b.cancelArm ? 'Discard changes?' : 'Cancel';
+  $('bCancel').classList.toggle('danger', b.cancelArm);
+}
+
+// Every change in the builder goes through here, so the "are you sure"
+// buttons go back to normal and the screen redraws.
+function builderChanged(dirty) {
+  if (dirty) builder.dirty = true;
+  builder.clearArm = builder.cancelArm = false;
+  renderBuilder();
+}
+
+function builderAdd(id) {
+  if (!canAddCard(builder.cards, id)) return;
+  builder.cards.push(id);
+  builderChanged(true);
+}
+
+function builderRemove(id) {
+  const i = builder.cards.lastIndexOf(id);
+  if (i < 0) return;
+  builder.cards.splice(i, 1);
+  builderChanged(true);
+}
+
+// Fill in the starter deck's cards, as far as you own them and there's room.
+function builderStarter() {
+  const want = {};
+  for (const id of STARTER_DECK) want[id] = (want[id] || 0) + 1;
+  for (const [id, n] of Object.entries(want)) {
+    while (builder.cards.filter(d => d === id).length < n && canAddCard(builder.cards, id)) builder.cards.push(id);
+  }
+  builderChanged(true);
+}
+
+function builderSave() {
+  const name = $('bName').value.trim() || 'Untitled deck';
+  if (storeDeck(builder.id, name, builder.cards) == null) return;
+  builder = null;
+  show('deck');
+  checkAch();   // a finished deck of your own earns Deck Builder
 }
 
 // ---------- packs ----------

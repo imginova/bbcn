@@ -28,11 +28,11 @@ const youWonMatch = S => !!S && S.phase === 'matchOver' && S.winner === 0;
 const ownCount = ids => ids.filter(id => owned(id) > 0).length;
 const COMMONS = SET_CARDS.filter(id => CARDS[id].rarity === 'common');
 
-// A deck counts as "built by you" if it's playable and isn't the starter deck.
+// A deck counts as "built by you" if it's playable and isn't the starter
+// deck. Any of your saved decks counts.
 function deckIsYours() {
-  if (deckProblem()) return false;
   const sort = d => d.slice().sort().join();
-  return sort(save.deck) !== sort(STARTER_DECK);
+  return save.decks.some(d => !deckProblemFor(d.cards) && sort(d.cards) !== sort(STARTER_DECK));
 }
 
 // Each achievement: id, name, what to do, crowns, group, a `done(S)` check,
@@ -46,7 +46,7 @@ const ACHIEVEMENTS = [
     done: () => save.stats.wins >= 1 },
   { id: 'pack_rat', name: 'Pack Rat', desc: 'Open a pack.', crowns: 25, group: 'start',
     done: () => save.stats.packs >= 1 },
-  { id: 'deck_builder', name: 'Deck Builder', desc: 'Build your own deck (a playable one that isn\'t the starter deck).', crowns: 25, group: 'start',
+  { id: 'deck_builder', name: 'Deck Builder', desc: 'Save a deck of your own (a playable one that isn\'t the starter deck).', crowns: 25, group: 'start',
     done: deckIsYours },
 
   // ---------- progress ----------
