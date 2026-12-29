@@ -19,7 +19,7 @@ const ACTIONS = 3;           // actions per planning turn (playing a card is one
 const WINS_NEEDED = 3;       // first to 3 round wins takes the match
 const NO_DAMAGE_LIMIT = 15;  // 15 turns in a row with no damage = a draw round
 const BATTLE_CARDS_PER_TURN = 1;  // battle action cards you may play per battle turn (default)
-const PLAN_TURN_CAP = 40;    // safety net: after this many planning turns you are done (default)
+const PLAN_TURN_CAP = 12;    // each player gets at most 12 planning turns a round (owner's rule)
 
 // ---------- shields ----------
 // How much of a hit to the FRONT of a shield it blocks, by damage type.

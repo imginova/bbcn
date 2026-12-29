@@ -12,7 +12,9 @@ window.tabsCards = { get state() { return S; }, ui, save };
 
 function boot() {
   loadSave();
+  loadAchievements();
   show('title');
+  checkAch();   // past play counts: earn whatever your saved stats and cards already prove
 }
 
 boot();

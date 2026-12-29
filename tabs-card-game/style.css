@@ -159,6 +159,26 @@ h3 { font-size: 19px; }
 .pm { display: flex; gap: 4px; }
 .pm button { width: 30px; height: 30px; padding: 0; font-size: 18px; line-height: 1; }
 
+/* ---------- achievements ----------
+   Earned ones get a gold edge; the rest are dimmed until you earn them. */
+.ach-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ach { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ach p { margin: 0; font-size: 13px; color: var(--dim); }
+.ach-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ach-top b { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.ach-crowns { color: var(--coin); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ach .ach-state { font-size: 12px; font-variant-numeric: tabular-nums; }
+.ach.got { border-left-color: var(--coin); }
+.ach.got .ach-state { color: var(--good); }
+.ach:not(.got) .ach-top b { color: var(--dim); }
+
+/* The pop-ups when you earn one: bottom right, above everything. */
+.toasts { position: fixed; z-index: 30; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; max-width: calc(100% - 32px); }
+.toast { background: var(--panel-2); border: 1px solid var(--coin); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 6px 20px rgba(0,0,0,.45); animation: toastIn .3s ease-out; }
+.toast b { font-family: var(--font-display); font-weight: 400; font-size: 17px; color: var(--coin); }
+.toast span { font-size: 13px; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } }
+
 /* ---------- packs ---------- */
 #btnOpen { align-self: flex-start; }
 .reveal { display: flex; flex-wrap: wrap; gap: 12px; }

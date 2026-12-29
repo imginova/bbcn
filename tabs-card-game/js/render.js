@@ -65,6 +65,8 @@ function renderStatus() {
     const bits = [];
     if (S.phase === 'planning') {
       bits.push(`<span class="coin">${p.coins}</span>`);
+      // Which of its 12 planning turns this player is on.
+      if (!p.done && p.planTurns > 0) bits.push(`turn ${Math.min(p.planTurns, PLAN_TURN_CAP)}/${PLAN_TURN_CAP}`);
       if (pi === 0 && S.turn === 0 && !p.done) bits.push(`${p.actions} action${p.actions === 1 ? '' : 's'} left`);
       if (pi === 1) bits.push(`${p.hand.length} in hand`);
       if (p.done) bits.push('done');

@@ -17,6 +17,8 @@
      S.log                   the lines shown in the battle log
      S.fx                    hits to flash on screen, each { x, y, w, text, kind }
                              (render.js shows them and empties the list)
+     S.feats[0/1]            what each player pulled off this match, for the
+                             achievements (achievements.js reads them)
 
    A unit on the board (made by spawn):
      uid, id, owner, x, y, w, h, hp, maxHp, atk, spd, range, dmg,
@@ -74,7 +76,7 @@ const unitsOf = (S, pi) => S.units.filter(u => u.owner === pi);
 
 function makePlayer(name, deckList, isBot) {
   return { name, deckList: deckList.slice(), deck: [], hand: [], coins: 0, done: false, actions: 0,
-           battleCards: [], battleUsed: 0, pocket: 0, planTurns: 0, isBot };
+           battleCards: [], battleUsed: 0, pocket: 0, planTurns: 0, spent: 0, placed: [], isBot };
 }
 
 function newMatch(deck0, deck1) {
@@ -83,6 +85,10 @@ function newMatch(deck0, deck1) {
     players: [makePlayer('You', deck0, false), makePlayer('Bot', deck1, true)],
     units: [], fires: [], nextId: 1, noDamage: 0, damaged: false, log: [], fx: [],
     roundWinner: null, winner: null, roundWhy: '',
+    // For the achievements: the most of your Chickens on the board at once,
+    // the most Poacher kills in one turn, Ice Giants defeated, whether you
+    // were ever 0-2 down, and rounds won cheaply or with only Peasants.
+    feats: [0, 1].map(() => ({ chickens: 0, poacherKills: 0, giants: 0, wasDown: false, pinch: false, peasantsOnly: false })),
   };
   startRound(S);
   return S;
@@ -102,7 +108,7 @@ function startRound(S) {
   S.roundWhy = '';
   for (const p of S.players) {
     Object.assign(p, { deck: shuffle(p.deckList.slice()), hand: [], coins: START_COINS, done: false,
-                       battleCards: [], pocket: 0, planTurns: 0, actions: 0 });
+                       battleCards: [], pocket: 0, planTurns: 0, actions: 0, spent: 0, placed: [] });
     draw(p, START_HAND);
   }
   log(S, `Round ${S.round}. ${S.players[S.starter].name} plan${S.starter === 0 ? '' : 's'} first.`);
@@ -124,9 +130,14 @@ function beginPlanningTurn(S) {
   p.actions = ACTIONS;
   draw(p, 1);
   for (let i = 0; i < p.pocket; i++) p.hand.push('chicken');   // Pocket Chicken Man
+  // The turn limit: after 12 planning turns you're done (owner's rule).
+  if (p.planTurns > PLAN_TURN_CAP) {
+    finishPlanning(S, pi, `used all ${PLAN_TURN_CAP} planning turns`);
+    endPlanningTurn(S);
+    return;
+  }
   // "No available moves": nothing in hand can be played and the deck is empty.
-  if (p.planTurns > PLAN_TURN_CAP ||
-      (!p.hand.some((_, i) => canPlay(S, pi, i)) && p.deck.length === 0)) {
+  if (!p.hand.some((_, i) => canPlay(S, pi, i)) && p.deck.length === 0) {
     finishPlanning(S, pi, 'has no moves left');
     endPlanningTurn(S);
   }
@@ -179,10 +190,12 @@ function playCard(S, pi, i, target = {}, discards = []) {
   const thrown = discards.filter(k => k !== i && p.hand[k] != null).map(k => p.hand[k]);
   p.hand = p.hand.filter((_, k) => !drop.has(k));
   p.coins -= c.cost;
+  p.spent += c.cost;          // for the Penny Pincher achievement
   if (usesAction(id)) p.actions--;
 
   if (c.type === 'unit') {
     spawn(S, id, pi, target.x, target.y);
+    p.placed.push(id);        // for the Peasant Power achievement
     log(S, `${who} placed ${c.name}.`, pi);
     if (id === 'bank_robbers') { p.coins += 1000; log(S, `${who} gained 1000 coins from the Bank Robbers.`, pi); }
   } else if (c.type === 'battle') {
@@ -263,6 +276,11 @@ function spawn(S, id, owner, x, y) {
   // A unit that appears during its owner's battle turn can act straight away.
   if (S.phase === 'battle' && S.turn === owner) u.moveLeft = stepsFor(u);
   S.units.push(u);
+  // Count this player's Chickens, for the Chicken Army achievement.
+  if (id === 'chicken' || id === 'chicken_knight') {
+    const f = S.feats[owner];
+    f.chickens = Math.max(f.chickens, unitsOf(S, owner).filter(v => v.id === 'chicken' || v.id === 'chicken_knight').length);
+  }
   return u;
 }
 
@@ -316,6 +334,7 @@ function beginBattleTurn(S) {
   for (const u of unitsOf(S, pi)) {
     u.moveLeft = stepsFor(u);
     u.attacked = false;
+    u.turnKills = 0;          // kills this turn (for the Poacher Spree achievement)
     u.charge = false;
     if (u.cool > 0) u.cool--;
   }
@@ -453,6 +472,10 @@ function attack(S, uid, tid) {
   // Poacher: a kill lets it attack again (owner's rule). Each new kill
   // gives one more attack, so it can chain through weak enemies in range.
   if (u.id === 'poacher' && kills > 0) { u.attacked = false; log(S, 'Poacher got a kill and can attack again.', u.owner); }
+  if (u.id === 'poacher') {
+    u.turnKills = (u.turnKills || 0) + kills;
+    S.feats[u.owner].poacherKills = Math.max(S.feats[u.owner].poacherKills, u.turnKills);
+  }
   if (kills === 0) log(S, `${name} attacked.`, u.owner);
   checkRoundEnd(S);
   return true;
@@ -492,6 +515,7 @@ function dealDamage(S, src, t, amount, type, fromOwner = src && src.owner) {
     return false;
   }
   S.units = S.units.filter(v => v !== t);
+  if (t.id === 'ice_giant') S.feats[other(t.owner)].giants++;   // for Giant Slayer
   log(S, `${S.players[t.owner].name === 'You' ? 'Your' : "Bot's"} ${CARDS[t.id].name} fell.`, other(t.owner));
   return true;
 }
@@ -558,6 +582,14 @@ function endRound(S, winner, why) {
   S.roundWinner = winner;
   S.roundWhy = why;
   if (winner != null) S.score[winner]++;
+  // Achievements: a round won spending 500 coins or less, or with only
+  // Peasants placed; and being 0-2 down (for Comeback).
+  if (winner != null) {
+    const p = S.players[winner], f = S.feats[winner];
+    if (p.spent <= 500) f.pinch = true;
+    if (p.placed.length && p.placed.every(id => id === 'peasant')) f.peasantsOnly = true;
+  }
+  for (const pi of [0, 1]) if (S.score[pi] === 0 && S.score[other(pi)] === 2) S.feats[pi].wasDown = true;
   log(S, `${why} ${winner == null ? 'Draw: no point.' : S.players[winner].name + ' win' + (winner === 0 ? '' : 's') + ' the round.'}`);
   if (winner != null && S.score[winner] >= WINS_NEEDED) {
     S.phase = 'matchOver';

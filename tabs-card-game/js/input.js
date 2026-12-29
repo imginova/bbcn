@@ -12,6 +12,7 @@
 $('btnPlay').addEventListener('click', startMatch);
 $('btnDeck').addEventListener('click', () => show('deck'));
 $('btnPacks').addEventListener('click', () => { $('packReveal').innerHTML = ''; show('packs'); });
+$('btnAch').addEventListener('click', () => show('ach'));
 $('btnHow').addEventListener('click', () => { $('howto').hidden = false; $('btnHowClose').focus(); });
 $('btnHowClose').addEventListener('click', () => { $('howto').hidden = true; });
 $('btnMenu').addEventListener('click', () => (currentScreen === 'match' ? quitMatch() : show('title')));
@@ -19,20 +20,21 @@ document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click'
 
 $('btnOpen').addEventListener('click', () => {
   const cards = openPack();
-  if (cards) { $('crownsTop').textContent = save.crowns; renderPacks(cards); }
+  if (cards) { $('crownsTop').textContent = save.crowns; renderPacks(cards); checkAch(); }
 });
 
 $('btnStarter').addEventListener('click', () => {
   save.deck = STARTER_DECK.filter((id, i, all) => all.slice(0, i + 1).filter(d => d === id).length <= owned(id));
   saveAll();
   renderDeck();
+  checkAch();
 });
 
 $('collList').addEventListener('click', e => {
   const plus = e.target.closest('[data-plus]'), minus = e.target.closest('[data-minus]');
   if (plus) deckAdd(plus.dataset.plus);
   if (minus) deckRemove(minus.dataset.minus);
-  if (plus || minus) renderDeck();
+  if (plus || minus) { renderDeck(); checkAch(); }   // a deck of your own earns Deck Builder
 });
 
 // ---------- the match ----------
