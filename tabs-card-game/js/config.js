@@ -18,13 +18,19 @@ const START_HAND = 5;        // cards in hand at the start of a round
 const ACTIONS = 3;           // actions per planning turn (playing a card is one action)
 const WINS_NEEDED = 3;       // first to 3 round wins takes the match
 const NO_DAMAGE_LIMIT = 15;  // 15 turns in a row with no damage = a draw round
+// A battle that reaches 60 turns (30 each) is a draw. Some battles would
+// otherwise never end: a Healer keeping a unit alive against Chickens deals
+// damage every turn, so the no-damage rule never kicks in. In 1,900 test
+// battles half ended within 11 turns and 9 in 10 within 35 (default).
+const BATTLE_TURN_LIMIT = 60;
 const BATTLE_CARDS_PER_TURN = 1;  // battle action cards you may play per battle turn (default)
 const PLAN_TURN_CAP = 12;    // each player gets at most 12 planning turns a round (owner's rule)
 
 // ---------- shields ----------
 // How much of a hit to the FRONT of a shield it blocks, by damage type.
 // "above" (thrown over, dropped from the sky) always gets past.
-const SHIELD_BLOCK = { arrow: 1, blunt: 0.75, sharp: 0.5, above: 0 };
+// Bullets (Musketeer) go straight through (owner's choice).
+const SHIELD_BLOCK = { arrow: 1, blunt: 0.75, sharp: 0.5, above: 0, bullet: 0 };
 
 // ---------- decks ----------
 const DECK_MAX = 50;
@@ -52,3 +58,7 @@ const RARITY_ODDS = { common: 58, uncommon: 26, rare: 10, epic: 4.5, legendary: 
 const BOT_STEP_MS = 420;     // pause between the bot's actions, so you can follow them
 const BOT_EXTRA_PER_WIN = 4; // the bot's deck gets 4 more pack cards for every match you've won
 const BOT_EXTRA_MAX = 30;
+// The bot counters you harder as you win (owner's choice): its counter
+// strength goes from 0 (your first match) to full after this many wins.
+const BOT_COUNTER_WINS = 8;
+const BOT_MEMORY_FADE = 0.8;  // each match, older memories of your cards count 80% as much

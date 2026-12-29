@@ -9,13 +9,15 @@
      deck        a copy of the active deck's cards (the only deck older
                  versions knew about, kept so they still work)
      stats       matches won, lost and packs opened
+     botMemory   the cards the bot has seen you play, { seen: { id: weight } },
+                 so it can build decks that counter you
 
    Never throw saved things away: a card id this version doesn't know
    (from a newer or older version) stays in the collection and in your
    decks; it is only skipped when building a deck to play with.
    ===================================================================== */
 
-const save = { crowns: 0, collection: {}, decks: [], activeDeck: null, stats: {} };
+const save = { crowns: 0, collection: {}, decks: [], activeDeck: null, stats: {}, memory: { seen: {} } };
 
 function loadSave() {
   save.crowns = store.get('crowns', START_CROWNS);
@@ -36,6 +38,8 @@ function loadSave() {
   save.activeDeck = store.get('activeDeck', null);
   if (!deckById(save.activeDeck)) save.activeDeck = save.decks[0].id;
   save.stats = Object.assign({ wins: 0, losses: 0, packs: 0 }, store.get('stats', {}));
+  const mem = store.get('botMemory', null);
+  save.memory = mem && mem.seen && typeof mem.seen === 'object' ? mem : { seen: {} };
 }
 
 function saveAll() {
@@ -45,6 +49,7 @@ function saveAll() {
   store.set('activeDeck', save.activeDeck);
   store.set('deck', activeDeck().cards);
   store.set('stats', save.stats);
+  store.set('botMemory', save.memory);
 }
 
 const owned = id => save.collection[id] || 0;
@@ -125,42 +130,81 @@ function rollRarity(atLeast) {
   return pool[pool.length - 1][0];
 }
 
-function rollCard(atLeast) {
+// One random card of a rolled rarity, from one set (or from every set if
+// `set` is left out, like for the bot's deck).
+function rollCard(atLeast, set) {
   const rarity = rollRarity(atLeast);
-  return pick(SET_CARDS.filter(id => CARDS[id].rarity === rarity));
+  return pick(SET_CARDS.filter(id => CARDS[id].rarity === rarity && (!set || CARDS[id].set === set)));
 }
 
-// Buy and open a pack: 10 cards, the last one Rare or better.
-function openPack() {
+// Buy and open a pack of one set (owner's choice: you pick which set's
+// pack): 10 cards, the last one Rare or better.
+function openPack(set = 'gone_foul') {
   if (save.crowns < PACK_PRICE) return null;
   save.crowns -= PACK_PRICE;
   const cards = [];
-  for (let i = 0; i < PACK_SIZE; i++) cards.push(rollCard(i === PACK_SIZE - 1 ? PACK_LAST : null));
+  for (let i = 0; i < PACK_SIZE; i++) cards.push(rollCard(i === PACK_SIZE - 1 ? PACK_LAST : null, set));
   for (const id of cards) save.collection[id] = owned(id) + 1;
   save.stats.packs++;
   saveAll();
   return cards;
 }
 
-// The bot's deck: the starter deck plus some pack cards, more of them
-// for every match you've won, so it keeps up with you (default).
+// ---------- the bot's deck ----------
+
+// How hard the bot counters you: 0 on your first match, full (1) after
+// BOT_COUNTER_WINS wins (owner's choice: it grows with your wins).
+const botStrength = () => Math.min(1, save.stats.wins / BOT_COUNTER_WINS);
+
+// The bot's deck: the starter deck plus extra cards, more of them for
+// every match you've won. At strength 0 the extras are random pack cards.
+// As it gets stronger it swaps starter cards out and picks extras that
+// counter the cards it remembers you playing (counterScore in bot.js).
 function botDeck() {
-  const deck = STARTER_DECK.slice();
-  const extra = Math.min(BOT_EXTRA_MAX, 6 + save.stats.wins * BOT_EXTRA_PER_WIN);
+  const s = botStrength();
+  const memory = armyProfile(Object.entries(save.memory.seen).map(([id, w]) => ({ id, w })));
+  const deck = shuffle(STARTER_DECK.slice()).slice(Math.round(s * 12));
+  // Never more than 30 cards, so the counters actually get drawn.
+  const size = Math.min(30, STARTER_DECK.length + Math.min(BOT_EXTRA_MAX, 6 + save.stats.wins * BOT_EXTRA_PER_WIN));
   let tries = 0;
-  while (deck.length < STARTER_DECK.length + extra && tries++ < 500) {
-    const id = rollCard(null);
-    if (deck.filter(d => d === id).length < copyLimit(id) && deck.length < DECK_MAX) deck.push(id);
+  while (deck.length < size && tries++ < 500) {
+    let id;
+    if (Math.random() >= s) id = rollCard(null);
+    else {
+      // A smart pick: the best counter, with a little luck so decks vary.
+      // It keeps a sensible mix: about 60% units, 15% battle cards and 25%
+      // planning cards, picking whichever kind the deck is shortest of.
+      const share = { unit: 0.6, battle: 0.15, planning: 0.25 };
+      const have = t => deck.filter(d => CARDS[d].type === t).length;
+      const type = Object.keys(share).sort((a, b) => (have(a) - share[a] * (deck.length + 1)) - (have(b) - share[b] * (deck.length + 1)))[0];
+      const pool = SET_CARDS.filter(c => CARDS[c].type === type && deck.filter(d => d === c).length < copyLimit(c));
+      const score = {};
+      for (const c of pool) score[c] = counterScore(c, memory) + Math.random() * 25 - (CARDS[c].cost > START_COINS ? 15 : 0);
+      id = pool.sort((a, b) => score[b] - score[a])[0];
+    }
+    if (id && deck.filter(d => d === id).length < copyLimit(id)) deck.push(id);
   }
   return deck;
 }
 
-// Crowns for a finished match.
+// After a match, the bot remembers the cards you played. Older matches
+// fade (BOT_MEMORY_FADE), so if you change decks it notices.
+function rememberPlayer(S) {
+  const seen = save.memory.seen;
+  for (const id of Object.keys(seen)) {
+    seen[id] *= BOT_MEMORY_FADE;
+    if (seen[id] < 0.05) delete seen[id];
+  }
+  for (const [id, n] of Object.entries(S.played[0] || {})) seen[id] = +((seen[id] || 0) + n).toFixed(2);
+}
+
+// Crowns for a finished match (and the bot remembers what you played).
 function matchReward(S) {
   const won = S.winner === 0;
   const crowns = (won ? REWARD_WIN : REWARD_LOSS) + S.score[0] * REWARD_ROUND;
   save.crowns += crowns;
   if (won) save.stats.wins++; else save.stats.losses++;
+  rememberPlayer(S);
   saveAll();
   return crowns;
 }

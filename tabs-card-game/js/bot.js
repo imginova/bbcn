@@ -6,34 +6,127 @@
    return false when the bot wants to end its turn. The screen calls
    them with a short pause in between (BOT_STEP_MS) so you can watch.
 
-   It isn't clever, on purpose: it grabs free money first, buys the
-   priciest thing it can afford, puts ranged units at the back and
-   melee units at the front, and in battle hits whatever it can kill.
+   How it plays: it grabs free money first, buys the priciest thing it can
+   afford, puts ranged units at the back and melee units at the front, and
+   in battle finishes off what it can kill, then hits the biggest threat.
+
+   Countering you: each bot has a "counter" strength from 0 to 1 that
+   grows with your wins (botStrength in collection.js). The stronger it
+   is, the more it picks cards that beat what you play: during planning
+   it looks at your units on the board, and when it builds its deck it
+   uses its memory of the cards you played in earlier matches.
+   It judges cards by what they DO (stats and TRAITS in cards.js), not
+   by name, so new cards are countered without new bot code.
    ===================================================================== */
+
+// ---------- countering ----------
+
+// What a card is good at, from its stats and its TRAITS (cards.js).
+function cardTraits(id) {
+  const c = CARDS[id], t = new Set(TRAITS[id] || []);
+  if (c.dmg === 'above') t.add('above');
+  if (c.shield) t.add('shield');
+  if (c.type === 'unit' && c.range >= 3) t.add('ranged');
+  if (c.type === 'unit' && c.spd >= 2) t.add('fast');
+  if (c.type === 'unit' && c.atk >= 10) t.add('hitter');
+  return t;
+}
+
+// A summary of an army: what share of it is shielded, small, big, ranged
+// or swarming. `list` is unit objects (from the board) or card ids with a
+// weight (from the bot's memory): [{ id, w }].
+function armyProfile(list) {
+  const p = { n: 0, shield: 0, small: 0, big: 0, ranged: 0, swarm: 0 };
+  for (const item of list) {
+    const id = item.id, w = item.w || 1, c = CARDS[id];
+    if (!c) continue;
+    const t = cardTraits(id), hp = item.maxHp || c.hp || 0;
+    p.n += w;
+    if (c.type === 'unit') {
+      if (t.has('shield')) p.shield += w;
+      if (hp <= 6) p.small += w;
+      if (hp >= 25 || c.cost >= 500) p.big += w;
+      if (t.has('ranged')) p.ranged += w;
+    }
+    if (t.has('swarm')) p.swarm += w;
+  }
+  if (p.n) for (const k of ['shield', 'small', 'big', 'ranged', 'swarm']) p[k] /= p.n;
+  return p;
+}
+
+// How good a card is against an army with this profile (about -20 to 40).
+function counterScore(id, prof) {
+  if (!prof || !prof.n) return 0;
+  const c = CARDS[id], t = cardTraits(id);
+  let s = 0;
+  // Shields block the front: hit from above instead; arrows bounce off.
+  if (t.has('above') || t.has('pierce')) s += 35 * prof.shield;
+  else if (c.dmg === 'arrow' || id === 'arrow_volley') s -= 25 * prof.shield;
+  // Lots of little units or a swarm: area damage.
+  if (t.has('area')) s += 35 * Math.max(prof.small, prof.swarm);
+  // Big, expensive units: removal or a heavy hitter.
+  if (t.has('removal')) s += 45 * prof.big;
+  else if (t.has('hitter')) s += 20 * prof.big;
+  // Lots of ranged units: shields and fast units get to them.
+  if (t.has('shield')) s += 20 * prof.ranged;
+  if (t.has('fast')) s += 15 * prof.ranged;
+  // Mostly melee: ranged units pick them off on the way in.
+  if (t.has('ranged')) s += 12 * (1 - prof.ranged);
+  return s;
+}
 
 // ---------- planning ----------
 
 // How much the bot wants to play a card right now (0 = not at all).
 function botWant(S, pi, id) {
   const p = S.players[pi], foe = S.players[other(pi)], c = CARDS[id];
+  let w;
   switch (id) {
-    case 'bank_heist': return 100;
-    case 'bank_robbers': return 95;
-    case 'pillage': return foe.coins > 0 ? 90 : 0;
-    case 'harvest': return 80;
-    case 'quick_draw': return p.coins >= 160 ? 70 : 0;
-    case 'pocket_chicken_man': return p.planTurns <= 3 ? 60 : 0;
-    case 'chickenification': return botChickenTarget(S, pi) ? 85 : 0;
-    case 'social_pressure': return 0;   // too fiddly for the bot; it never plays it
+    case 'bank_heist': w = 100; break;
+    case 'bank_robbers': w = 95; break;
+    case 'pillage': w = foe.coins > 0 ? 90 : 0; break;
+    case 'harvest': w = 80; break;
+    case 'quick_draw': w = p.coins >= 160 ? 70 : 0; break;
+    case 'pocket_chicken_man': w = p.planTurns <= 3 ? 60 : 0; break;
+    case 'chickenification': w = botChickenTarget(S, pi) ? 85 : 0; break;
+    // Social Pressure: worth it to throw away 2+ cards it can't afford.
+    case 'social_pressure': w = botJunk(S, pi, id).length >= 2 && foe.hand.length >= 2 ? 50 : 0; break;
+    // Head Count: money, best once the board has filled up.
+    case 'head_count': w = S.units.length * ab(id).per >= 50 ? 95 : 0; break;
+    // Transmutation: only with at least 2 of its own Peasants out.
+    case 'transmutation': w = unitsOf(S, pi).filter(u => u.id === 'peasant').length >= 2 ? 90 : 0; break;
+    // Wall: worth it against lots of arrows and bullets.
+    case 'wall': w = unitsOf(S, other(pi)).filter(u => u.range > 1 && (u.dmg === 'arrow' || u.dmg === 'bullet')).length >= 2 ? 45 : 0; break;
+    default:
+      if (c.type === 'battle') w = 40 + c.cost / 20;
+      else if (c.type === 'unit') w = 30 + c.cost / 20 + (c.rarity === 'legendary' ? 20 : 0);
+      // Peasants are worth more with a Transmutation in hand.
+      if (id === 'peasant' && p.hand.includes('transmutation')) w += 30;
+      else w = 10;
   }
-  if (c.type === 'battle') return 40 + c.cost / 20;
-  if (c.type === 'unit') return 30 + c.cost / 20 + (c.rarity === 'legendary' ? 20 : 0);
-  return 10;
+  // Countering what's on your side of the board, as strong as the bot is.
+  if (w > 0 && (c.type === 'unit' || c.type === 'battle') && p.counter) {
+    w += p.counter * counterScore(id, armyProfile(unitsOf(S, other(pi))));
+  }
+  return Math.max(0, w);
 }
 
-// Chickenification is only worth it on something expensive.
+// Hand positions of cards the bot can't afford this round, for Social
+// Pressure to throw away (never the Social Pressure itself).
+function botJunk(S, pi, skipId) {
+  const p = S.players[pi], left = p.coins - (CARDS[skipId] ? CARDS[skipId].cost : 0);
+  let skipped = false;
+  return p.hand.map((id, i) => ({ id, i })).filter(({ id }) => {
+    if (id === skipId && !skipped) { skipped = true; return false; }
+    return CARDS[id] && CARDS[id].cost > left;
+  }).map(x => x.i);
+}
+
+// Chickenification is only worth it on something expensive (the bigger
+// the bot's counter strength, the cheaper the targets it will take out).
 function botChickenTarget(S, pi) {
-  return unitsOf(S, other(pi)).filter(u => CARDS[u.id].cost >= 500)
+  const min = Math.max(CARDS.chickenification.cost, 500 - 200 * (S.players[pi].counter || 0));
+  return unitsOf(S, other(pi)).filter(u => CARDS[u.id].cost >= min)
     .sort((a, b) => CARDS[b.id].cost - CARDS[a.id].cost)[0];
 }
 
@@ -66,7 +159,22 @@ function botPlanStep(S, pi) {
   let target = {};
   if (CARDS[best.id].type === 'unit') target = botSpot(S, pi, best.id);
   if (best.id === 'chickenification') target = { uid: botChickenTarget(S, pi).uid };
-  return playCard(S, pi, best.i, target);
+  // A Wall goes in the middle rows, on the bot's own side of the gap.
+  if (CARDS[best.id].place) {
+    const spots = planTargets(S, pi, best.id), mid = pi === 1 ? BOARD_W - ZONE_W - 1 : ZONE_W;
+    target = spots.sort((a, b) => Math.abs(a.x - mid) - Math.abs(b.x - mid) + (Math.abs(a.y + 1.5 - BOARD_H / 2) - Math.abs(b.y + 1.5 - BOARD_H / 2)) / 4)[0];
+  }
+  // Social Pressure throws away the cards it can't afford.
+  const discards = best.id === 'social_pressure' ? botJunk(S, pi, best.id).filter(k => k !== best.i) : [];
+  return playCard(S, pi, best.i, target, discards);
+}
+
+// Which enemy to hit: a kill first; otherwise the biggest threat (lots of
+// attack, not much health left, expensive).
+function botTarget(S, u, targets) {
+  const dmg = attackPower(S, u);
+  const score = t => (t.hp <= dmg ? 100 + CARDS[t.id].cost / 50 : 0) + 3 * t.atk - 0.5 * t.hp + CARDS[t.id].cost / 100;
+  return targets.slice().sort((a, b) => score(b) - score(a))[0];
 }
 
 // ---------- battle ----------
@@ -74,7 +182,23 @@ function botPlanStep(S, pi) {
 // The best spot to aim a battle card: the one that hits the most enemies
 // (a kill counts extra). Returns null if it isn't worth it yet.
 function botAim(S, pi, id) {
-  const dmg = { arrow_volley: 10, fireball: 15, chicken_bomb: 5 }[id];
+  const foe = S.players[other(pi)], mine = unitsOf(S, pi), theirs = unitsOf(S, other(pi));
+  // Cards that aren't aimed: decide whether it's the right moment.
+  if (id === 'time_dilation') return foe.battleCards.length >= 1 ? { x: 0, y: 0 } : null;
+  if (id === 'hands_of_fate') return !S.fate[pi] && mine.length >= 4 ? { x: 0, y: 0 } : null;
+  if (id === 'cursed_sword') return !S.curse[other(pi)] && theirs.reduce((s, u) => s + u.atk, 0) >= 25 ? { x: 0, y: 0 } : null;
+  // Holy Light: the spot that heals the most.
+  if (id === 'holy_light') {
+    let best = null;
+    for (let x = 0; x < BOARD_W; x++) for (let y = 0; y < BOARD_H; y++) {
+      const healed = new Set(cardArea(id, x, y).map(([a, b]) => unitAt(S, a, b)).filter(u => u && u.owner === pi));
+      let score = 0;
+      for (const u of healed) score += Math.min(ab(id).heal, u.maxHp - u.hp);
+      if (!best || score > best.score) best = { x, y, score };
+    }
+    return best && best.score >= 10 ? best : null;
+  }
+  const dmg = ab(id).dmg;
   let best = null;
   for (let x = 0; x < BOARD_W; x++) for (let y = 0; y < BOARD_H; y++) {
     const hit = new Set();
@@ -86,6 +210,7 @@ function botAim(S, pi, id) {
     }
     let score = 0;
     for (const u of hit) {
+      if (guarded(S, u)) continue;   // a Dark Peasant stops battle cards
       const shielded = u.shield && id === 'arrow_volley';
       score += shielded ? 0 : (u.hp <= dmg ? 2 : 1);
     }
@@ -130,11 +255,7 @@ function botBattleStep(S, pi) {
   const mine = unitsOf(S, pi).filter(u => !u.botDone).sort((a, b) => b.range - a.range);
   for (const u of mine) {
     const targets = attackTargets(S, u);
-    if (targets.length) {
-      const dmg = attackPower(S, u);
-      const t = targets.slice().sort((a, b) => (a.hp <= dmg ? -100 : 0) + a.hp - ((b.hp <= dmg ? -100 : 0) + b.hp))[0];
-      return attack(S, u.uid, t.uid);
-    }
+    if (targets.length) return attack(S, u.uid, botTarget(S, u, targets).uid);
     if (u.moveLeft > 0 && u.atk > 0) {
       const to = botMove(S, u);
       if (to) return moveUnit(S, u.uid, to.x, to.y);

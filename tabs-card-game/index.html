@@ -46,7 +46,7 @@
   <!-- ===== Title ===== -->
   <section id="scr-title" class="screen title">
     <h1>TABS<span>Card Battle</span></h1>
-    <p class="set">First set: <b>Gone Foul</b></p>
+    <p class="set">Sets: <b>Gone Foul</b> and <b>The good, the bad, and the old</b></p>
     <div class="menu">
       <button id="btnPlay" class="big primary">Battle the bot</button>
       <button id="btnDeck">Decks</button>
@@ -83,6 +83,7 @@
       <div class="b-cards">
         <div class="b-filters">
           <input id="bSearch" type="search" placeholder="Search cards" aria-label="Search cards">
+          <div id="bSet" class="chips" aria-label="Set"></div>
           <div id="bRarity" class="chips" aria-label="Rarity"></div>
           <div id="bType" class="chips" aria-label="Card type"></div>
           <label class="b-missing"><input id="bMissing" type="checkbox"> Show cards I don't own</label>
@@ -110,8 +111,8 @@
       <span class="grow"></span>
       <button data-back>Back</button>
     </div>
-    <p class="note">10 cards per pack. The last card is always Rare or better.</p>
-    <button id="btnOpen" class="big primary">Open a pack</button>
+    <p class="note">Pick which set's pack to open. 10 cards per pack; the last card is always Rare or better. Decks can mix both sets.</p>
+    <div id="packButtons" class="row pack-buttons"></div>
     <div id="packReveal" class="reveal"></div>
   </section>
 
@@ -177,12 +178,15 @@
       <ul>
         <li>Take turns. Click a unit to move it (blue tiles, up/down/left/right) and then attack an enemy in range (red ring). Range counts diagonals.</li>
         <li>You may play 1 battle card per turn: click it, then aim it at the board.</li>
-        <li>The last player with units standing wins the round. If nobody deals damage for 15 turns, or both armies fall at once, it's a draw: no point.</li>
+        <li>The last player with units standing wins the round. If nobody deals damage for 15 turns, the battle reaches 60 turns (30 each), or both armies fall at once, it's a draw: no point.</li>
       </ul>
       <h3>Shields</h3>
-      <p>Units face the enemy side. A hit to the front of a shield is blocked: arrows 100%, blunt 75%, sharp 50%. Hits from above (hay bales, catapults, Fireball, Chicken Bomb) and hits from the side or behind get through. Only the Protector's shield can break.</p>
+      <p>Units face the enemy side. A hit to the front of a shield is blocked: arrows 100%, blunt 75%, sharp 50%. Hits from above (hay bales, catapults, Fireball, Chicken Bomb), bullets, and hits from the side or behind get through. Only the Protector's and the Skeleton Warrior's shields can break.</p>
       <h3>Cards and packs</h3>
+      <p>There are two sets: <b>Gone Foul</b> and <b>The good, the bad, and the old</b>. You pick which set's pack to open, and decks can mix both. Walls (from the Wall card) block walking, arrows and bullets, and a Dark Peasant protects the 3×3 around it from attacks from afar.</p>
       <p>You start with a basic deck. Win crowns in matches and spend them on packs, then build decks in <b>Decks</b>. You can save up to 12; the <b>active</b> one is the deck you battle with.</p>
+      <h3>The bot learns</h3>
+      <p>The bot remembers the cards you play. The more matches you win, the harder it builds its deck to counter yours, and the more it answers what you put on the board.</p>
       <h3>Achievements</h3>
       <p>Pull off feats like winning a round with only Peasants or defeating an Ice Giant to earn extra crowns. See them all under <b>Achievements</b>.</p>
       <div class="row"><button id="btnHowClose" class="big primary">Got it</button></div>
