@@ -23,18 +23,58 @@ $('btnOpen').addEventListener('click', () => {
   if (cards) { $('crownsTop').textContent = save.crowns; renderPacks(cards); checkAch(); }
 });
 
-$('btnStarter').addEventListener('click', () => {
-  save.deck = STARTER_DECK.filter((id, i, all) => all.slice(0, i + 1).filter(d => d === id).length <= owned(id));
-  saveAll();
-  renderDeck();
-  checkAch();
+// ---------- decks ----------
+
+// The deck tiles: Edit, Make active, Copy, Delete (two clicks), New deck.
+$('deckTiles').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  const { edit, use, copy, del } = btn.dataset;
+  if (btn.dataset.new != null) { openBuilder(null); return; }
+  if (edit) { openBuilder(edit); return; }
+  if (use) setActiveDeck(use);
+  if (copy) { const d = deckById(copy); storeDeck(null, (d.name + ' copy').slice(0, 24), d.cards); }
+  if (del) {
+    if (deckDelArm !== del) { deckDelArm = del; renderDecks(); return; }
+    deleteDeck(del);
+  }
+  deckDelArm = null;
+  renderDecks();
 });
 
-$('collList').addEventListener('click', e => {
-  const plus = e.target.closest('[data-plus]'), minus = e.target.closest('[data-minus]');
-  if (plus) deckAdd(plus.dataset.plus);
-  if (minus) deckRemove(minus.dataset.minus);
-  if (plus || minus) { renderDeck(); checkAch(); }   // a deck of your own earns Deck Builder
+// ---------- the deck builder ----------
+
+$('bGrid').addEventListener('click', e => {
+  const card = e.target.closest('[data-add]');
+  if (card) builderAdd(card.dataset.add);
+});
+$('bList').addEventListener('click', e => {
+  const row = e.target.closest('[data-remove]');
+  if (row) builderRemove(row.dataset.remove);
+});
+$('bRarity').addEventListener('click', e => {
+  const chip = e.target.closest('[data-rar]');
+  if (chip) { builder.rarity = chip.dataset.rar; builderChanged(false); }
+});
+$('bType').addEventListener('click', e => {
+  const chip = e.target.closest('[data-type]');
+  if (chip) { builder.type = chip.dataset.type; builderChanged(false); }
+});
+$('bSearch').addEventListener('input', () => { builder.q = $('bSearch').value; builderChanged(false); });
+$('bMissing').addEventListener('change', () => { builder.missing = $('bMissing').checked; builderChanged(false); });
+$('bName').addEventListener('input', () => { if (builder) builder.dirty = true; });
+$('bStarter').addEventListener('click', builderStarter);
+$('bSave').addEventListener('click', builderSave);
+// Clear and Cancel (with changes) need a second click, so nothing is lost by accident.
+$('bClear').addEventListener('click', () => {
+  if (!builder.clearArm) { builder.clearArm = true; renderBuilder(); return; }
+  builder.cards = [];
+  builderChanged(true);
+});
+$('bCancel').addEventListener('click', () => {
+  if (builder.dirty && !builder.cancelArm) { builder.cancelArm = true; renderBuilder(); return; }
+  builder = null;
+  show('deck');
 });
 
 // ---------- the match ----------

@@ -4,15 +4,18 @@
    Everything here is saved in the browser with `store` (helpers.js):
      crowns      what you spend on packs (earned from matches)
      collection  how many of each card you own, like { peasant: 7 }
-     deck        the card ids in your deck
+     decks       your saved decks, each { id, name, cards: [card ids] }
+     activeDeck  the id of the deck you battle with
+     deck        a copy of the active deck's cards (the only deck older
+                 versions knew about, kept so they still work)
      stats       matches won, lost and packs opened
 
    Never throw saved things away: a card id this version doesn't know
-   (from a newer or older version) stays in the collection; it is only
-   skipped when building a deck to play with.
+   (from a newer or older version) stays in the collection and in your
+   decks; it is only skipped when building a deck to play with.
    ===================================================================== */
 
-const save = { crowns: 0, collection: {}, deck: [], stats: {} };
+const save = { crowns: 0, collection: {}, decks: [], activeDeck: null, stats: {} };
 
 function loadSave() {
   save.crowns = store.get('crowns', START_CROWNS);
@@ -23,51 +26,91 @@ function loadSave() {
     for (const id of STARTER_DECK) save.collection[id] = (save.collection[id] || 0) + 1;
     store.set('collection', save.collection);
   }
-  save.deck = store.get('deck', null) || STARTER_DECK.slice();
+  // Saved decks. A save from before there were several decks has only
+  // `deck`: it becomes your first deck, "My deck".
+  const decks = store.get('decks', null);
+  save.decks = Array.isArray(decks) ? decks.filter(d => d && Array.isArray(d.cards)) : [];
+  if (!save.decks.length) {
+    save.decks = [{ id: newDeckId(), name: 'My deck', cards: (store.get('deck', null) || STARTER_DECK).slice() }];
+  }
+  save.activeDeck = store.get('activeDeck', null);
+  if (!deckById(save.activeDeck)) save.activeDeck = save.decks[0].id;
   save.stats = Object.assign({ wins: 0, losses: 0, packs: 0 }, store.get('stats', {}));
 }
 
 function saveAll() {
   store.set('crowns', save.crowns);
   store.set('collection', save.collection);
-  store.set('deck', save.deck);
+  store.set('decks', save.decks);
+  store.set('activeDeck', save.activeDeck);
+  store.set('deck', activeDeck().cards);
   store.set('stats', save.stats);
 }
 
 const owned = id => save.collection[id] || 0;
-const inDeck = id => save.deck.filter(d => d === id).length;
 
-// The deck to play with: only cards this version knows and you own.
-function playableDeck() {
+// ---------- decks ----------
+
+// A new, unique id for a deck, like "d1k3x9a".
+const newDeckId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const deckById = id => save.decks.find(d => d.id === id);
+const activeDeck = () => deckById(save.activeDeck) || save.decks[0];
+
+// The cards of a deck you can actually play with: only cards this version
+// knows, that you own, within the copy limit.
+function playableCards(cards) {
   const count = {};
-  return save.deck.filter(id => {
+  return cards.filter(id => {
     if (!CARDS[id]) return false;
     count[id] = (count[id] || 0) + 1;
     return count[id] <= Math.min(owned(id), copyLimit(id));
   });
 }
 
-// What's wrong with your deck, or '' if it's fine.
-function deckProblem() {
-  const n = playableDeck().length;
-  if (n < DECK_MIN) return `Your deck needs at least ${DECK_MIN} cards (it has ${n}).`;
-  if (n > DECK_MAX) return `Your deck can hold at most ${DECK_MAX} cards.`;
+// What's wrong with a deck, or '' if it can battle.
+function deckProblemFor(cards) {
+  const n = playableCards(cards).length;
+  if (n < DECK_MIN) return `Needs at least ${DECK_MIN} cards (it has ${n}).`;
+  if (n > DECK_MAX) return `Can hold at most ${DECK_MAX} cards.`;
   return '';
 }
 
-// Add or remove one copy of a card. Returns false if it isn't allowed.
-function deckAdd(id) {
-  if (save.deck.length >= DECK_MAX || inDeck(id) >= Math.min(owned(id), copyLimit(id))) return false;
-  save.deck.push(id);
+// The active deck, the one "Battle the bot" uses.
+const playableDeck = () => playableCards(activeDeck().cards);
+const deckProblem = () => deckProblemFor(activeDeck().cards);
+
+// Can one more copy of a card go into these cards?
+const canAddCard = (cards, id) =>
+  playableCards(cards).length < DECK_MAX && cards.filter(d => d === id).length < Math.min(owned(id), copyLimit(id));
+
+// Save a deck: a new one (no id) or changes to an old one. Returns its id,
+// or null if every deck slot is full.
+function storeDeck(id, name, cards) {
+  const d = deckById(id);
+  if (d) Object.assign(d, { name, cards: cards.slice() });
+  else {
+    if (save.decks.length >= DECK_SLOTS) return null;
+    id = newDeckId();
+    save.decks.push({ id, name, cards: cards.slice() });
+  }
+  saveAll();
+  return id;
+}
+
+// Delete a deck (you always keep at least one). If it was the active
+// deck, your first deck becomes active.
+function deleteDeck(id) {
+  if (save.decks.length <= 1) return false;
+  save.decks = save.decks.filter(d => d.id !== id);
+  if (!deckById(save.activeDeck)) save.activeDeck = save.decks[0].id;
   saveAll();
   return true;
 }
-function deckRemove(id) {
-  const i = save.deck.lastIndexOf(id);
-  if (i < 0) return false;
-  save.deck.splice(i, 1);
+
+function setActiveDeck(id) {
+  if (!deckById(id)) return;
+  save.activeDeck = id;
   saveAll();
-  return true;
 }
 
 // ---------- packs ----------

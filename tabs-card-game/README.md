@@ -7,12 +7,12 @@ An unofficial fan card game based on **Totally Accurate Battle Simulator**. Not 
 Double-click `index.html` to open it in your browser. No installing needed.
 
 - **Battle the bot** starts a match.
-- **Collection & deck** shows every card you own. Use + and − to build your deck (20 to 50 cards).
+- **Decks** shows your saved decks (up to 12). Edit one or make a new one: click your cards to add them, and click a row in the deck list to take a card out. A deck needs 20 to 50 cards. The **active** deck is the one you battle with.
 - **Open packs** spends crowns on 10 new cards (the last one Rare or better). You earn crowns by playing matches and from achievements.
 - **Achievements** lists feats that pay extra crowns, like winning a round with only Peasants.
 - **How to play** explains the rules.
 
-Your cards, deck and crowns are saved in your browser.
+Your cards, decks and crowns are saved in your browser.
 
 ## The files, and what each one does
 
@@ -26,7 +26,7 @@ Your cards, deck and crowns are saved in your browser.
 | `js/cards.js` | Every card and its numbers |
 | `js/rules.js` | The rules of a match (it never touches the page) |
 | `js/bot.js` | The computer opponent |
-| `js/collection.js` | Your cards, deck, crowns and packs |
+| `js/collection.js` | Your cards, saved decks, crowns and packs |
 | `js/achievements.js` | The achievements and the crowns they pay |
 | `js/render.js` | Draws the board, your hand and the cards |
 | `js/screens.js` | Switching screens and the flow of a match |

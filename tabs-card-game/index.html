@@ -21,7 +21,8 @@
 
   Screens (only one is visible at a time; the others are `hidden`):
     #scr-title  the menu
-    #scr-deck   your collection and deck
+    #scr-deck   your saved decks
+    #scr-build  the deck builder
     #scr-packs  opening packs
     #scr-ach    achievements
     #scr-match  a match against the bot
@@ -48,7 +49,7 @@
     <p class="set">First set: <b>Gone Foul</b></p>
     <div class="menu">
       <button id="btnPlay" class="big primary">Battle the bot</button>
-      <button id="btnDeck">Collection &amp; deck</button>
+      <button id="btnDeck">Decks</button>
       <button id="btnPacks">Open packs</button>
       <button id="btnAch">Achievements</button>
       <button id="btnHow">How to play</button>
@@ -57,18 +58,48 @@
     <p class="fan">Unofficial fan game. Not affiliated with Landfall or Totally Accurate Battle Simulator.</p>
   </section>
 
-  <!-- ===== Collection & deck ===== -->
+  <!-- ===== Decks: your saved decks, as tiles ===== -->
   <section id="scr-deck" class="screen" hidden>
     <div class="screenhead">
-      <h2>Collection &amp; deck</h2>
+      <h2>Decks</h2>
       <span id="deckCount" class="pill"></span>
       <span class="grow"></span>
-      <button id="btnStarter">Use starter deck</button>
       <button data-back>Back</button>
     </div>
-    <p class="note">Use + and − to build your deck: <span id="deckRules">20 to 50 cards, up to 5 copies of a card (3 for Legendary).</span></p>
-    <p id="deckProblem" class="warn"></p>
-    <div id="collList"></div>
+    <p class="note">Your <b>active</b> deck is the one you battle with. A deck needs 20 to 50 cards, up to 5 copies of a card (3 for Legendary).</p>
+    <div id="deckTiles" class="deck-tiles"></div>
+  </section>
+
+  <!-- ===== Deck builder: your cards on the left, the deck list on the right ===== -->
+  <section id="scr-build" class="screen" hidden>
+    <div class="screenhead">
+      <input id="bName" class="b-name" maxlength="24" aria-label="Deck name">
+      <span id="bCount" class="pill"></span>
+      <span class="grow"></span>
+      <button id="bSave" class="primary">Save deck</button>
+      <button id="bCancel">Cancel</button>
+    </div>
+    <div class="builder">
+      <div class="b-cards">
+        <div class="b-filters">
+          <input id="bSearch" type="search" placeholder="Search cards" aria-label="Search cards">
+          <div id="bRarity" class="chips" aria-label="Rarity"></div>
+          <div id="bType" class="chips" aria-label="Card type"></div>
+          <label class="b-missing"><input id="bMissing" type="checkbox"> Show cards I don't own</label>
+        </div>
+        <div id="bGrid" class="b-grid"></div>
+      </div>
+      <aside class="b-deck">
+        <div class="label">Deck · click a row to take a card out</div>
+        <ol id="bList" class="b-list"></ol>
+        <p id="bInfo" class="b-info"></p>
+        <p id="bWarn" class="warn"></p>
+        <div class="row b-tools">
+          <button id="bStarter">Add starter cards</button>
+          <button id="bClear">Clear</button>
+        </div>
+      </aside>
+    </div>
   </section>
 
   <!-- ===== Packs ===== -->
@@ -151,7 +182,7 @@
       <h3>Shields</h3>
       <p>Units face the enemy side. A hit to the front of a shield is blocked: arrows 100%, blunt 75%, sharp 50%. Hits from above (hay bales, catapults, Fireball, Chicken Bomb) and hits from the side or behind get through. Only the Protector's shield can break.</p>
       <h3>Cards and packs</h3>
-      <p>You start with a basic deck. Win crowns in matches and spend them on packs, then build your deck in <b>Collection &amp; deck</b>.</p>
+      <p>You start with a basic deck. Win crowns in matches and spend them on packs, then build decks in <b>Decks</b>. You can save up to 12; the <b>active</b> one is the deck you battle with.</p>
       <h3>Achievements</h3>
       <p>Pull off feats like winning a round with only Peasants or defeating an Ice Giant to earn extra crowns. See them all under <b>Achievements</b>.</p>
       <div class="row"><button id="btnHowClose" class="big primary">Got it</button></div>
