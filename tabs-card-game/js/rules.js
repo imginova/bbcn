@@ -124,9 +124,14 @@ function beginPlanningTurn(S) {
   p.actions = ACTIONS;
   draw(p, 1);
   for (let i = 0; i < p.pocket; i++) p.hand.push('chicken');   // Pocket Chicken Man
+  // The turn limit: after 12 planning turns you're done (owner's rule).
+  if (p.planTurns > PLAN_TURN_CAP) {
+    finishPlanning(S, pi, `used all ${PLAN_TURN_CAP} planning turns`);
+    endPlanningTurn(S);
+    return;
+  }
   // "No available moves": nothing in hand can be played and the deck is empty.
-  if (p.planTurns > PLAN_TURN_CAP ||
-      (!p.hand.some((_, i) => canPlay(S, pi, i)) && p.deck.length === 0)) {
+  if (!p.hand.some((_, i) => canPlay(S, pi, i)) && p.deck.length === 0) {
     finishPlanning(S, pi, 'has no moves left');
     endPlanningTurn(S);
   }

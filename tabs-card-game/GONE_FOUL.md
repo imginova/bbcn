@@ -16,7 +16,7 @@ A card game based on **Totally Accurate Battle Simulator** (TABS). The rules and
 - Each turn you get **3 actions**. Playing a card is one action.
 - Units are placed on your side of the board when played.
 - **Battle action cards** must be bought during planning; they're set aside for the battle. Nothing can be bought during battle.
-- You're done **the moment you reach 0 coins**, when you have no moves left, or when you pass. Planning ends when both players are done.
+- You're done **the moment you reach 0 coins**, when you have no moves left, when you pass, or after your 12th planning turn. Planning ends when both players are done.
 
 **Battle phase** (players take turns)
 - On your turn you move your units and play battle action cards. Units can't be placed during battle.
@@ -116,5 +116,6 @@ Every attack is **arrow**, **blunt** (melee), **sharp** (melee) or **from above*
 - **Between rounds:** a fresh start. Everyone shuffles their whole deck and draws a new 5 (owner's choice).
 - **Attacking:** you pick each attack's target (owner's choice).
 - **Quick Draw** can be played on your opponent's turn too (owner's buff, 2026-12-28), still only during planning.
+- **Planning turn limit:** each player gets at most 12 planning turns a round; after your 12th you're done planning (owner's rule, 2026-12-28).
 - **Poacher:** a kill lets it attack again, instead of moving again (owner's change, 2026-12-28). Each new kill gives one more attack, so it can keep going while it keeps killing; it still can't move after attacking (default).
 - **Defaults Claude picked** (change any of them): Quick Draw doesn't use an action; a 12 × 8 board with a 3-column set-up zone per side; moves go up/down/left/right; shields face the enemy's side; Knight is blunt, Chicken Knight and King Chicken are sharp, the Ice Giant stomps from above. The full list is in `CLAUDE.md`.
