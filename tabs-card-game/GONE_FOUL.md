@@ -47,7 +47,7 @@ Every attack is **arrow**, **blunt** (melee), **sharp** (melee) or **from above*
 |---|---|---|---|---|
 | Peasant | Unit | 30 | HP 5 · ATK 3 · SPD 1 · blunt | |
 | Squire | Unit | 100 | HP 10 · ATK 8 · SPD 1 · sharp | |
-| Poacher | Unit | 125 | HP 6 · ATK 4 · SPD 1.5 · range 3, arrow | If it gets a kill, it moves again |
+| Poacher | Unit | 125 | HP 6 · ATK 4 · SPD 1.5 · range 3, arrow | If it gets a kill, it can attack again |
 | Protector | Unit | 50 | HP 5 + 20 shield · ATK 5 · SPD 1 · blunt | Its shield can break |
 | Harvest | Planning action | Free | | Draw 2 |
 | Bank Heist | Planning action | Free | | Gain 250 coins |
@@ -116,4 +116,5 @@ Every attack is **arrow**, **blunt** (melee), **sharp** (melee) or **from above*
 - **Between rounds:** a fresh start. Everyone shuffles their whole deck and draws a new 5 (owner's choice).
 - **Attacking:** you pick each attack's target (owner's choice).
 - **Quick Draw** can be played on your opponent's turn too (owner's buff, 2026-12-28), still only during planning.
+- **Poacher:** a kill lets it attack again, instead of moving again (owner's change, 2026-12-28). Each new kill gives one more attack, so it can keep going while it keeps killing; it still can't move after attacking (default).
 - **Defaults Claude picked** (change any of them): Quick Draw doesn't use an action; a 12 × 8 board with a 3-column set-up zone per side; moves go up/down/left/right; shields face the enemy's side; Knight is blunt, Chicken Knight and King Chicken are sharp, the Ice Giant stomps from above. The full list is in `CLAUDE.md`.

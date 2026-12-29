@@ -450,8 +450,9 @@ function attack(S, uid, tid) {
   u.moveLeft = 0;
   u.charge = false;
   if (u.id === 'ice_giant' || u.id === 'catapult') u.cool = 2;   // every other turn
-  // Poacher: a kill lets it move again.
-  if (u.id === 'poacher' && kills > 0) { u.moveLeft = stepsFor(u); log(S, 'Poacher got a kill and can move again.', u.owner); }
+  // Poacher: a kill lets it attack again (owner's rule). Each new kill
+  // gives one more attack, so it can chain through weak enemies in range.
+  if (u.id === 'poacher' && kills > 0) { u.attacked = false; log(S, 'Poacher got a kill and can attack again.', u.owner); }
   if (kills === 0) log(S, `${name} attacked.`, u.owner);
   checkRoundEnd(S);
   return true;

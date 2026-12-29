@@ -31,7 +31,7 @@ const CARDS = {
   peasant:   { name: 'Peasant', rarity: 'common', type: 'unit', cost: 30, hp: 5, atk: 3, spd: 1, range: 1, dmg: 'blunt', tag: 'Pea' },
   squire:    { name: 'Squire', rarity: 'common', type: 'unit', cost: 100, hp: 10, atk: 8, spd: 1, range: 1, dmg: 'sharp', tag: 'Squ' },
   poacher:   { name: 'Poacher', rarity: 'common', type: 'unit', cost: 125, hp: 6, atk: 4, spd: 1.5, range: 3, dmg: 'arrow', tag: 'Poa',
-               text: 'If it gets a kill, it can move again.' },
+               text: 'If it gets a kill, it can attack again.' },
   protector: { name: 'Protector', rarity: 'common', type: 'unit', cost: 50, hp: 5, atk: 5, spd: 1, range: 1, dmg: 'blunt', shield: 20, tag: 'Pro',
                text: 'Its 20-point shield is the only one that can break.' },
   harvest:   { name: 'Harvest', rarity: 'common', type: 'planning', cost: 0, text: 'Draw 2 cards.' },
