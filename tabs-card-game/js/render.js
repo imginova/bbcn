@@ -104,17 +104,24 @@ function highlights() {
         for (let i = 0; i < size.w; i++) for (let j = 0; j < size.h; j++) h.area.add((ui.hover.x + i) + ',' + (ui.hover.y + j));
       }
     }
-    if (id === 'chickenification') for (const t of planTargets(S, 0, id)) h.targets.add(t.uid);
   }
   if (S.phase === 'battle' && sel.kind === 'unit') {
     const u = S.units.find(v => v.uid === sel.uid);
     if (u && u.owner === 0) {
-      for (const key of moveTargets(S, u).keys()) h.tiles.add(key);
+      // Light up every tile the unit could end up covering (big units cover several).
+      for (const key of moveTargets(S, u).keys()) {
+        const [x, y] = key.split(',').map(Number);
+        for (let i = 0; i < u.w; i++) for (let j = 0; j < u.h; j++) h.tiles.add((x + i) + ',' + (y + j));
+      }
       for (const t of attackTargets(S, u)) h.targets.add(t.uid);
     }
   }
   if (S.phase === 'battle' && sel.kind === 'bcard' && canPlayBattle(S, 0) && ui.hover) {
     for (const [x, y] of cardArea(me.battleCards[sel.i], ui.hover.x, ui.hover.y)) h.area.add(x + ',' + y);
+  }
+  // Chickenification: every enemy unit is a target.
+  if (S.phase === 'battle' && sel.kind === 'bcard' && me.battleCards[sel.i] === 'chickenification' && canPlayBattle(S, 0)) {
+    for (const u of unitsOf(S, 1)) h.targets.add(u.uid);
   }
   return h;
 }
@@ -208,7 +215,6 @@ function renderDetail() {
         c.type === 'unit' ? 'No room left in your zone.' : 'There is nothing to use it on.'}</p>`;
     } else if (c.type === 'unit') html += `<p class="hint">Click a highlighted tile in your zone (left) to place it.</p>`;
     else if (c.place) html += `<p class="hint">Click a highlighted tile between the two zones to build it there.</p>`;
-    else if (id === 'chickenification') html += `<p class="hint">Click an enemy unit to turn it into a Chicken.</p>`;
     else if (id === 'social_pressure') {
       const n = ui.discard ? ui.discard.size : 0;
       html += ui.discard
@@ -221,6 +227,7 @@ function renderDetail() {
     html = cardHtml(id, 'big');
     if (!canPlayBattle(S, 0) || !myTurn()) html += `<p class="hint">You can play ${BATTLE_CARDS_PER_TURN} battle card per turn, on your turn.</p>`;
     else if (CARDS[id].aim === false) html += `<button id="btnPlayBattle" class="big">Play it</button>`;
+    else if (id === 'chickenification') html += `<p class="hint">Click an enemy unit (red ring) to turn it into a Chicken.</p>`;
     else html += `<p class="hint">Click the board to aim it. The yellow tiles ${id === 'holy_light' ? 'get healed' : 'get hit'}.</p>`;
   } else {
     html = `<p class="hint">${hintFor()}</p>`;

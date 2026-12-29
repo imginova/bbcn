@@ -185,8 +185,9 @@ function planTargets(S, pi, id) {
     }
     return spots;
   }
-  if (id === 'chickenification') return unitsOf(S, other(pi)).map(u => ({ uid: u.uid }));
   if (id === 'pillage' && S.players[other(pi)].coins <= 0) return [];
+  // Time Dilation needs something in the opponent's hand to throw away.
+  if (id === 'time_dilation' && !S.players[other(pi)].hand.length) return [];
   // Wall: any free spot between the two zones (owner's choice).
   if (c.place) {
     const spots = [];
@@ -255,10 +256,10 @@ function playCard(S, pi, i, target = {}, discards = []) {
     const n = Math.min(thrown.length, foe.hand.length);
     for (let k = 0; k < n; k++) foe.hand.splice(Math.floor(Math.random() * foe.hand.length), 1);
     log(S, `${who} played Social Pressure: both discard ${n}.`, pi);
-  } else if (id === 'chickenification') {
-    const u = S.units.find(v => v.uid === target.uid);
-    log(S, `${who} turned ${CARDS[u.id].name} into a Chicken!`, pi);
-    replaceUnit(S, u, 'chicken');
+  } else if (id === 'time_dilation') {
+    let lost = 0;
+    while (lost < ab(id).discard && foe.hand.length) { foe.hand.splice(Math.floor(Math.random() * foe.hand.length), 1); lost++; }
+    log(S, `${who} played Time Dilation: ${foe.name} threw away ${lost} card${lost === 1 ? '' : 's'}.`, pi);
   } else if (id === 'pocket_chicken_man') {
     p.pocket++;
     log(S, `${who} played Pocket Chicken Man.`, pi);
@@ -469,6 +470,20 @@ function moveTargets(S, u) {
   return out;
 }
 
+// For big units (Bank Robbers, Raptor, Ice Giant...): the move whose new
+// position covers tile (cx, cy), fewest steps first. Clicking the empty
+// tile just below Bank Robbers then moves it down one, even though its
+// new top-left corner is the tile it's standing on. Returns { x, y } or null.
+function moveCovering(S, u, cx, cy) {
+  let best = null;
+  for (const [key, steps] of moveTargets(S, u)) {
+    const [x, y] = key.split(',').map(Number);
+    if (cx < x || cx >= x + u.w || cy < y || cy >= y + u.h) continue;
+    if (!best || steps < best.steps) best = { x, y, steps };
+  }
+  return best;
+}
+
 function moveUnit(S, uid, x, y) {
   const u = S.units.find(v => v.uid === uid);
   if (!u) return false;
@@ -617,7 +632,8 @@ function dealDamage(S, src, t, amount, type, fromOwner = src && src.owner) {
 
 // The tiles a battle card hits when aimed at (x, y).
 function cardArea(id, x, y) {
-  if (CARDS[id].aim === false) return [];   // Time Dilation, Hands of Fate, Cursed Sword: no aiming
+  if (CARDS[id].aim === false) return [];   // Hands of Fate, Cursed Sword: no aiming
+  if (id === 'chickenification') return [[x, y]];   // one unit
   const tiles = [];
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) tiles.push([x + i, y + j]);
   if (id === 'chicken_bomb') tiles.push([x, y - 2], [x, y + 2], [x - 2, y], [x + 2, y]);
@@ -630,18 +646,19 @@ const canPlayBattle = (S, pi) =>
 function playBattleCard(S, pi, i, x, y) {
   const p = S.players[pi], id = p.battleCards[i];
   if (!canPlayBattle(S, pi) || id == null) return false;
+  // Chickenification has to be aimed at an enemy unit.
+  const victim = id === 'chickenification' ? unitAt(S, x, y) : null;
+  if (id === 'chickenification' && (!victim || victim.owner === pi)) return false;
   p.battleCards.splice(i, 1);
   p.battleUsed++;
   log(S, `${p.name} played ${CARDS[id].name}!`, pi);
   const foe = other(pi);
 
-  // Cards that aren't aimed.
-  if (id === 'time_dilation') {
-    const theirs = S.players[foe].battleCards;
-    let lost = 0;
-    while (lost < ab(id).discard && theirs.length) { theirs.splice(Math.floor(Math.random() * theirs.length), 1); lost++; }
-    log(S, `Time Dilation: ${S.players[foe].name} lost ${lost} battle card${lost === 1 ? '' : 's'}.`, pi);
+  if (id === 'chickenification') {
+    log(S, `${p.name === 'You' ? 'You' : 'The bot'} turned ${CARDS[victim.id].name} into a Chicken!`, pi);
+    replaceUnit(S, victim, 'chicken');
   }
+  // Cards that aren't aimed.
   if (id === 'hands_of_fate') {
     S.fate[pi] = true;
     for (const u of unitsOf(S, pi)) { u.shield = true; u.shieldHp = null; }

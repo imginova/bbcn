@@ -96,7 +96,7 @@ Numbers in **bold** changed in the balance pass of 2026-12-29 (owner's request; 
 | Chicken Man Man | Unit, 2×2 | **1100** (3000) | HP 100 · ATK 0 · SPD 1 | Summons 1 Chicken Man every other turn |
 | Ice Giant | Unit, 2×3 | **1200** (4000) | HP 150 · ATK 15 · SPD 1 | Attacks a 2×2 area **every turn** (every other turn) |
 | King Chicken | Unit | 500 | HP 20 · ATK 12 · SPD 3 | **Brings 2 Chickens when placed** (new). After each move, 3 random allied Chickens become Chicken Knights |
-| Chickenification | Planning action | **700** (1000) | | Turn one enemy unit into a Chicken |
+| Chickenification | **Battle action** (was planning) | **700** (1000) | | During the battle, turn one enemy unit into a Chicken |
 | Pocket Chicken Man | Planning action | **250** (300) | | A Chicken card goes into your hand each turn |
 | Super Peasant (new) | Unit | **750** (2500) | HP 5 · ATK 3 · SPD 1 · blunt | Looks like a Peasant. The first time it would die, it becomes Super Peasant instead: HP 60 · ATK 20 · SPD 4, flies over units and attacks from above |
 
@@ -129,6 +129,7 @@ The owner asked for nerfs and buffs to even the set out, with room left for a st
 - **Attacking:** you pick each attack's target (owner's choice).
 - **Quick Draw** can be played on your opponent's turn too (owner's buff, 2026-12-28), still only during planning.
 - **Battle turn limit:** a battle that reaches 60 turns (30 each) is a draw, so a battle can never go on forever (added 2026-12-28; the number is Claude's default).
+- **Chickenification is a battle action** (owner's change, 2026-12-29; it was a planning action): buy it in planning, then during the battle click an enemy unit to turn it into a Chicken.
 - **Planning turn limit:** each player gets at most 12 planning turns a round; after your 12th you're done planning (owner's rule, 2026-12-28).
 - **Poacher:** a kill lets it attack again, instead of moving again (owner's change, 2026-12-28). Each new kill gives one more attack, so it can keep going while it keeps killing; it still can't move after attacking (default).
 - **Defaults Claude picked** (change any of them): Quick Draw doesn't use an action; a 12 × 8 board with a 3-column set-up zone per side; moves go up/down/left/right; shields face the enemy's side; Knight is blunt, Chicken Knight and King Chicken are sharp, the Ice Giant stomps from above. The full list is in `CLAUDE.md`.

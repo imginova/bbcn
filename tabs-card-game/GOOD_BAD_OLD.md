@@ -36,7 +36,7 @@ Packs: on the Packs screen you pick which set's pack to open (owner's choice). D
 
 | Card | Type | Cost | Stats | Ability |
 |---|---|---|---|---|
-| Time Dilation | Battle action | **100** (250) | | Your opponent throws away 2 of their battle action cards, at random (default reading of "discard 2 random cards on the battle field"). Not aimed: press Play |
+| Time Dilation | **Planning action** (was battle; owner's change) | **100** (250) | | Your opponent throws away 2 random cards from their hand (default reading for a planning card) |
 | Hands of Fate | Battle action | **200** (1000) | | For the rest of the battle, all your units have a shield that never breaks, even ones that appear later (default). Not aimed |
 | Cursed Sword | Battle action | **100** (500) | | For their next **3** (2) turns, every enemy does half damage (rounded down) (default reading of "half as strong"). Not aimed |
 

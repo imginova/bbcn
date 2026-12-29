@@ -8,6 +8,7 @@ Double-click `index.html` to open it in your browser. No installing needed.
 
 - **Battle the bot** starts a match. The bot remembers the cards you play and counters them harder the more you win.
 - **Decks** shows your saved decks (up to 12). Edit one or make a new one: click your cards to add them, and click a row in the deck list to take a card out. A deck needs 20 to 50 cards. The **active** deck is the one you battle with.
+- **Collection** shows every card in both sets: the ones you own (and how many) and the ones you haven't found yet, by rarity then set.
 - **Open packs** spends crowns on 10 new cards (the last one Rare or better). You earn crowns by playing matches and from achievements.
 - **Achievements** lists feats that pay extra crowns, like winning a round with only Peasants.
 - **How to play** explains the rules.

@@ -11,6 +11,18 @@
 
 $('btnPlay').addEventListener('click', startMatch);
 $('btnDeck').addEventListener('click', () => show('deck'));
+$('btnColl').addEventListener('click', () => show('coll'));
+
+// Collection filters.
+$('collSet').addEventListener('click', e => {
+  const chip = e.target.closest('[data-set]');
+  if (chip) { collView.set = chip.dataset.set; renderCollection(); }
+});
+$('collShow').addEventListener('click', e => {
+  const chip = e.target.closest('[data-show]');
+  if (chip) { collView.show = chip.dataset.show; renderCollection(); }
+});
+$('collSearch').addEventListener('input', () => { collView.q = $('collSearch').value; renderCollection(); });
 $('btnPacks').addEventListener('click', () => { $('packReveal').innerHTML = ''; show('packs'); });
 $('btnAch').addEventListener('click', () => show('ach'));
 $('btnHow').addEventListener('click', () => { $('howto').hidden = false; $('btnHowClose').focus(); });
@@ -155,13 +167,6 @@ $('board').addEventListener('click', e => {
   if (unitEl) {
     const u = S.units.find(v => v.uid === Number(unitEl.dataset.uid));
     if (!u) return;
-    // Chickenification on an enemy.
-    if (yours && S.phase === 'planning' && sel && sel.kind === 'hand' && S.players[0].hand[sel.i] === 'chickenification' && u.owner === 1) {
-      playCard(S, 0, sel.i, { uid: u.uid });
-      ui.sel = null;
-      afterMove();
-      return;
-    }
     // Attack with the selected unit.
     if (yours && S.phase === 'battle' && sel && sel.kind === 'unit' && u.owner === 1) {
       const me = S.units.find(v => v.uid === sel.uid);
@@ -188,7 +193,11 @@ $('board').addEventListener('click', e => {
     return;
   }
   if (S.phase === 'battle' && sel && sel.kind === 'unit') {
-    if (moveUnit(S, sel.uid, x, y)) afterMove();
+    // Any tile the unit would cover works, so big units can move one step
+    // down or right (see moveCovering in rules.js).
+    const u = S.units.find(v => v.uid === sel.uid);
+    const to = u && moveCovering(S, u, x, y);
+    if (to && moveUnit(S, sel.uid, to.x, to.y)) afterMove();
     return;
   }
   if (S.phase === 'battle' && sel && sel.kind === 'bcard' && CARDS[S.players[0].battleCards[sel.i]].aim !== false) aimBattleCard(x, y);
