@@ -8,7 +8,8 @@ Double-click `index.html` to open it in your browser. No installing needed.
 
 - **Battle the bot** starts a match.
 - **Collection & deck** shows every card you own. Use + and − to build your deck (20 to 50 cards).
-- **Open packs** spends crowns on 5 new cards. You earn crowns by playing matches.
+- **Open packs** spends crowns on 10 new cards (the last one Rare or better). You earn crowns by playing matches and from achievements.
+- **Achievements** lists feats that pay extra crowns, like winning a round with only Peasants.
 - **How to play** explains the rules.
 
 Your cards, deck and crowns are saved in your browser.
@@ -26,6 +27,7 @@ Your cards, deck and crowns are saved in your browser.
 | `js/rules.js` | The rules of a match (it never touches the page) |
 | `js/bot.js` | The computer opponent |
 | `js/collection.js` | Your cards, deck, crowns and packs |
+| `js/achievements.js` | The achievements and the crowns they pay |
 | `js/render.js` | Draws the board, your hand and the cards |
 | `js/screens.js` | Switching screens and the flow of a match |
 | `js/input.js` | What happens when you click |

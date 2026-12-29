@@ -1,7 +1,7 @@
 /* =====================================================================
    screens.js: switching screens, and the flow of a match.
 
-   Screens: title, collection & deck, packs, match. Only one is shown
+   Screens: title, collection & deck, packs, achievements, match. Only one is shown
    at a time (the others have the `hidden` attribute). The match flow
    lives here too: after every move, `afterMove()` decides what happens
    next (the bot's turn, the end of a round...).
@@ -11,12 +11,13 @@ let currentScreen = 'title';
 
 function show(name) {
   currentScreen = name;
-  for (const s of ['title', 'deck', 'packs', 'match']) $('scr-' + s).hidden = s !== name;
+  for (const s of ['title', 'deck', 'packs', 'ach', 'match']) $('scr-' + s).hidden = s !== name;
   $('btnMenu').hidden = name === 'title';
   $('crownsTop').textContent = save.crowns;
   if (name === 'title') renderTitle();
   if (name === 'deck') renderDeck();
   if (name === 'packs') renderPacks();
+  if (name === 'ach') renderAchievements();
   window.scrollTo(0, 0);
 }
 
@@ -68,6 +69,50 @@ function renderPacks(cards) {
   }
 }
 
+// ---------- achievements ----------
+
+function renderAchievements() {
+  $('achCount').textContent = `${achEarnedCount()}/${ACHIEVEMENTS.length} earned · ${achCrownsEarned()} crowns`;
+  let html = '';
+  for (const [group, title] of Object.entries(ACH_GROUPS)) {
+    html += `<h3>${title}</h3><div class="ach-row">`;
+    for (const a of ACHIEVEMENTS.filter(a => a.group === group)) {
+      const got = earned[a.id];
+      // Counting ones show how far along you are, like "3/5".
+      const prog = !got && a.progress ? a.progress() : null;
+      html += `<div class="ach${got ? ' got' : ''}">
+        <div class="ach-top"><b>${esc(a.name)}</b><span class="ach-crowns">+${a.crowns}</span></div>
+        <p>${esc(a.desc)}</p>
+        <p class="ach-state">${got ? `Earned ${esc(got)}` : prog ? `${Math.min(prog[0], prog[1])}/${prog[1]}` : 'Not yet'}</p>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  $('achList').innerHTML = html;
+}
+
+// Check for new achievements and pop up each one. Called after anything
+// that could earn one: a move, the end of a round, a pack, a deck change.
+function checkAch() {
+  const fresh = checkAchievements(S);
+  if (!fresh.length) return;
+  for (const a of fresh) toast(`<b>Achievement: ${esc(a.name)}</b><span>+${a.crowns} crowns</span>`);
+  // Show the new crown total wherever it's on screen.
+  $('crownsTop').textContent = save.crowns;
+  if (currentScreen === 'title') renderTitle();
+  if (currentScreen === 'packs') { $('packCrowns').textContent = `${save.crowns} crowns`; $('btnOpen').disabled = save.crowns < PACK_PRICE; }
+  if (currentScreen === 'ach') renderAchievements();
+}
+
+// A pop-up in the corner that disappears by itself after a few seconds.
+function toast(html) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = html;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
 // ---------- a match ----------
 
 let matchToken = 0;   // changes when a match starts or is left, so an old bot timer stops
@@ -103,6 +148,7 @@ function afterMove() {
 
   renderMatch();
   if (S.phase === 'roundOver' || S.phase === 'matchOver') { showRoundOver(); return; }
+  checkAch();
   if (S.turn === 1 && !ui.busy) runBot();
 }
 
@@ -127,6 +173,7 @@ function runBot() {
       else if (S.phase === 'battle' && !acted) endBattleTurn(S);
     }
     renderMatch();
+    checkAch();   // your units can earn some during the bot's turn too (an Ice Giant falling to fire)
     setTimeout(tick, BOT_STEP_MS);
   };
   renderMatch();
@@ -144,6 +191,7 @@ function showRoundOver() {
   if (over && S.reward == null) S.reward = matchReward(S);
   if (over) text += ` You earned ${S.reward} crowns.`;
   $('roText').textContent = text;
+  checkAch();   // after the reward, so a match win counts for Victory and Veteran
   $('roTitle').className = over || w != null ? (w === 0 || S.winner === 0 ? 'good' : 'bad') : '';
   $('btnNext').textContent = over ? 'Play again' : 'Next round';
   $('roundOver').hidden = false;

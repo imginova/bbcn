@@ -23,6 +23,7 @@
     #scr-title  the menu
     #scr-deck   your collection and deck
     #scr-packs  opening packs
+    #scr-ach    achievements
     #scr-match  a match against the bot
   plus #howto ("How to play"), which covers the whole window.
   =====================================================================
@@ -49,6 +50,7 @@
       <button id="btnPlay" class="big primary">Battle the bot</button>
       <button id="btnDeck">Collection &amp; deck</button>
       <button id="btnPacks">Open packs</button>
+      <button id="btnAch">Achievements</button>
       <button id="btnHow">How to play</button>
     </div>
     <p id="titleNote" class="note"></p>
@@ -80,6 +82,18 @@
     <p class="note">10 cards per pack. The last card is always Rare or better.</p>
     <button id="btnOpen" class="big primary">Open a pack</button>
     <div id="packReveal" class="reveal"></div>
+  </section>
+
+  <!-- ===== Achievements ===== -->
+  <section id="scr-ach" class="screen" hidden>
+    <div class="screenhead">
+      <h2>Achievements</h2>
+      <span id="achCount" class="pill"></span>
+      <span class="grow"></span>
+      <button data-back>Back</button>
+    </div>
+    <p class="note">Each one pays its crowns once, the moment you earn it.</p>
+    <div id="achList"></div>
   </section>
 
   <!-- ===== Match ===== -->
@@ -138,9 +152,14 @@
       <p>Units face the enemy side. A hit to the front of a shield is blocked: arrows 100%, blunt 75%, sharp 50%. Hits from above (hay bales, catapults, Fireball, Chicken Bomb) and hits from the side or behind get through. Only the Protector's shield can break.</p>
       <h3>Cards and packs</h3>
       <p>You start with a basic deck. Win crowns in matches and spend them on packs, then build your deck in <b>Collection &amp; deck</b>.</p>
+      <h3>Achievements</h3>
+      <p>Pull off feats like winning a round with only Peasants or defeating an Ice Giant to earn extra crowns. See them all under <b>Achievements</b>.</p>
       <div class="row"><button id="btnHowClose" class="big primary">Got it</button></div>
     </div>
   </div>
+
+  <!-- Pop-ups when you earn an achievement. aria-live makes screen readers read them out. -->
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 </div>
 
 <!--
@@ -154,6 +173,7 @@
 <script src="js/rules.js"></script>       <!-- the rules of a match (no drawing) -->
 <script src="js/bot.js"></script>         <!-- the computer opponent -->
 <script src="js/collection.js"></script>  <!-- your cards, deck, crowns and packs -->
+<script src="js/achievements.js"></script> <!-- achievements and the crowns they pay -->
 <script src="js/render.js"></script>      <!-- draws the match and the cards -->
 <script src="js/screens.js"></script>     <!-- switching screens, the flow of a match -->
 <script src="js/input.js"></script>       <!-- clicks and keys -->
