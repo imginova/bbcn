@@ -10,6 +10,7 @@ This file holds what a new Claude session, or a person, needs to keep working on
 - **Owner:** the `imginova` GitHub account (Jake Harris's son). New to programming: explain changes in plain language and avoid jargon.
 - **The owner designs the cards and rules.** The first set is **Gone Foul** (`GONE_FOUL.md`). Cards marked "(new)" / `added: true` are real TABS units Claude added on request. New units must be units that exist in TABS.
 - **It must say it's an unofficial fan game** ("Not affiliated with Landfall or Totally Accurate Battle Simulator", on the title screen). It stays free.
+- **Public website:** https://imginova.github.io/bbcn/tabs-card-game/ (updates when a pull request is merged into `main`).
 - **Private Artifact link:** https://claude.ai/artifact/CUcrFhsVHLt9hcfkFqcMP1 (only the owner and people they share it with can open it; see "Publishing" below).
 
 ## Working agreements
@@ -59,7 +60,7 @@ No Node.js or Python on this Windows computer. A PowerShell `HttpListener` scrip
 
 ## Hosting
 
-Not on the public site yet. To add it, BBCN's `.github/workflows/deploy.yml` needs a syntax check for this folder and a step copying it into `dist/tabs-card-game` (wrapping `index.html` in a doctype skeleton, like the other games' `tools/build.js`).
+On the public site at https://imginova.github.io/bbcn/tabs-card-game/ (added 2026-12-28, on request). BBCN's `.github/workflows/deploy.yml` (at the repository root) syntax-checks this folder and runs `tools/build.js`, which copies the files into `dist/`, wraps the `index.html` fragment in a doctype skeleton and adds `?v=` fingerprints so browsers fetch changed files; the workflow then copies `dist/` to `dist/tabs-card-game` of the site. The saves use the prefix `tabscards:`, so they don't mix with the other games. **Changes go live when their pull request is merged into `main`.**
 
 ## Publishing (the private Artifact link)
 
