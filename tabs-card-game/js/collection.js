@@ -72,10 +72,11 @@ function deckRemove(id) {
 
 // ---------- packs ----------
 
-// Roll one card's rarity. `atLeast` skips the rarer-than-that rule:
-// 'uncommon' means a Common can't come up.
+// Roll one card's rarity. `atLeast` leaves out everything less rare:
+// 'rare' means only Rare, Epic or Legendary can come up.
 function rollRarity(atLeast) {
-  const pool = Object.entries(RARITY_ODDS).filter(([r]) => !(atLeast === 'uncommon' && r === 'common'));
+  const floor = atLeast ? RARITIES.indexOf(atLeast) : 0;
+  const pool = Object.entries(RARITY_ODDS).filter(([r]) => RARITIES.indexOf(r) >= floor);
   let roll = Math.random() * pool.reduce((sum, [, w]) => sum + w, 0);
   for (const [r, w] of pool) { roll -= w; if (roll < 0) return r; }
   return pool[pool.length - 1][0];
@@ -86,12 +87,12 @@ function rollCard(atLeast) {
   return pick(SET_CARDS.filter(id => CARDS[id].rarity === rarity));
 }
 
-// Buy and open a pack: 5 cards, the last one at least Uncommon.
+// Buy and open a pack: 10 cards, the last one Rare or better.
 function openPack() {
   if (save.crowns < PACK_PRICE) return null;
   save.crowns -= PACK_PRICE;
   const cards = [];
-  for (let i = 0; i < PACK_SIZE; i++) cards.push(rollCard(i === PACK_SIZE - 1 ? 'uncommon' : null));
+  for (let i = 0; i < PACK_SIZE; i++) cards.push(rollCard(i === PACK_SIZE - 1 ? PACK_LAST : null));
   for (const id of cards) save.collection[id] = owned(id) + 1;
   save.stats.packs++;
   saveAll();

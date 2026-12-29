@@ -48,7 +48,7 @@ const CARDS = {
                   text: 'Gain 1000 coins when played. Attacks once, hitting a 3×3 area, then splits into 2 Peasants.' },
   archer:       { name: 'Archer', rarity: 'uncommon', type: 'unit', cost: 175, hp: 7, atk: 5, spd: 1, range: 8, dmg: 'arrow', tag: 'Arc' },
   shield_bearer:{ name: 'Shield Bearer', rarity: 'uncommon', type: 'unit', cost: 100, hp: 10, atk: 5, spd: 1, range: 1, dmg: 'blunt', shield: true, tag: 'ShB' },
-  quick_draw:   { name: 'Quick Draw', rarity: 'uncommon', type: 'planning', cost: 60, text: "Doesn't use an action. Draw 3 cards." },
+  quick_draw:   { name: 'Quick Draw', rarity: 'uncommon', type: 'planning', cost: 60, text: "Doesn't use an action, and can be played on your opponent's turn too. Draw 3 cards." },
   pillage:      { name: 'Pillage', rarity: 'uncommon', type: 'planning', cost: 0, text: 'Steal 100 coins from your opponent.' },
   hay_baler:    { name: 'Hay Baler', rarity: 'uncommon', type: 'unit', cost: 150, hp: 8, atk: 4, spd: 1, range: 4, dmg: 'above', tag: 'Hay', added: true,
                   text: 'Lobs hay bales over shields.' },

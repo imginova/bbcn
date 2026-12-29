@@ -163,10 +163,11 @@ function renderHand() {
   }
   $('hand').innerHTML = list.map((id, i) => {
     const sel = ui.sel && ui.sel.kind === (battle ? 'bcard' : 'hand') && ui.sel.i === i;
-    const playable = battle ? canPlayBattle(S, 0) : canPlay(S, 0, i);
+    // canPlay already checks whose turn it is (Quick Draw works on the bot's turn too).
+    const playable = battle ? canPlayBattle(S, 0) && myTurn() : canPlay(S, 0, i);
     const disc = ui.discard && ui.discard.has(i);
     return `<button class="cardbtn${sel ? ' sel' : ''}${disc ? ' disc' : ''}" data-${battle ? 'bcard' : 'hand'}="${i}">
-      ${cardHtml(id, 'small' + (playable && myTurn() ? '' : ' off'))}</button>`;
+      ${cardHtml(id, 'small' + (playable ? '' : ' off'))}</button>`;
   }).join('');
 }
 
@@ -189,7 +190,7 @@ function renderDetail() {
   } else if (sel && sel.kind === 'hand' && me.hand[sel.i] != null) {
     const id = me.hand[sel.i], c = CARDS[id];
     html = cardHtml(id, 'big');
-    if (!myTurn()) html += `<p class="hint">Wait for your turn.</p>`;
+    if (!myTurn() && !canPlay(S, 0, sel.i)) html += `<p class="hint">Wait for your turn.</p>`;
     else if (!canPlay(S, 0, sel.i)) {
       html += `<p class="hint warn">${c.cost > me.coins ? `You need ${c.cost} coins.` : me.actions <= 0 && usesAction(id) ? 'No actions left this turn.' :
         c.type === 'unit' ? 'No room left in your zone.' : 'There is nothing to use it on.'}</p>`;

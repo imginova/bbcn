@@ -62,7 +62,7 @@ Every attack is **arrow**, **blunt** (melee), **sharp** (melee) or **from above*
 | Bank Robbers | Unit, 1×2 | 500 | HP 20 · ATK 8 · SPD 1 | Gain 1000 coins when played. Attacks once (3×3 area), then turns into 2 Peasants |
 | Archer | Unit | 175 | HP 7 · ATK 5 · SPD 1 · range 8, arrow | |
 | Shield Bearer | Unit | 100 | HP 10 + shield · ATK 5 · SPD 1 · blunt | |
-| Quick Draw | Planning action | 60 | | Play any time. Draw 3; you may play them right away |
+| Quick Draw | Planning action | 60 | | Doesn't use an action, and can be played on your opponent's planning turn too. Draw 3; you may play them right away |
 | Pillage | Planning action | Free | | Steal 100 coins from the opponent |
 | Hay Baler (new) | Unit | 150 | HP 8 · ATK 4 · SPD 1 · range 4, from above | Lobbed hay bales go over shields |
 | Healer (new) | Unit | 200 | HP 6 · ATK 0 · SPD 1 | Each turn, heals the most hurt ally within 3 tiles by 3 |
@@ -115,4 +115,5 @@ Every attack is **arrow**, **blunt** (melee), **sharp** (melee) or **from above*
 
 - **Between rounds:** a fresh start. Everyone shuffles their whole deck and draws a new 5 (owner's choice).
 - **Attacking:** you pick each attack's target (owner's choice).
+- **Quick Draw** can be played on your opponent's turn too (owner's buff, 2026-12-28), still only during planning.
 - **Defaults Claude picked** (change any of them): Quick Draw doesn't use an action; a 12 × 8 board with a 3-column set-up zone per side; moves go up/down/left/right; shields face the enemy's side; Knight is blunt, Chicken Knight and King Chicken are sharp, the Ice Giant stomps from above. The full list is in `CLAUDE.md`.

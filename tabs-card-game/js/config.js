@@ -37,13 +37,14 @@ const LEGEND_MAX = 3;        // copies of one Legendary card
 // the same as the 1000 coins you spend inside a round. (All defaults.)
 const START_CROWNS = 200;    // enough for 2 packs on your first visit
 const PACK_PRICE = 100;
-const PACK_SIZE = 5;
+const PACK_SIZE = 10;        // owner's choice
+const PACK_LAST = 'rare';    // the last card of a pack is at least this rare (owner's choice)
 const REWARD_WIN = 150;      // crowns for winning a match
 const REWARD_LOSS = 50;      // crowns for losing one
 const REWARD_ROUND = 20;     // extra crowns per round you won
 
 // The chance of each rarity for one card in a pack (they add up to 100).
-// The last card of every pack is at least Uncommon.
+// The last card of every pack skips the rarities below PACK_LAST.
 const RARITY_ODDS = { common: 58, uncommon: 26, rare: 10, epic: 4.5, legendary: 1.5 };
 
 // ---------- the bot ----------
