@@ -1,0 +1,34 @@
+# TABS Card Battle
+
+An unofficial fan card game based on **Totally Accurate Battle Simulator**. Not affiliated with Landfall. Build an army with 1000 coins, then fight it out turn by turn against a computer bot. First to win 3 rounds wins the match.
+
+## How to play it
+
+Double-click `index.html` to open it in your browser. No installing needed.
+
+- **Battle the bot** starts a match.
+- **Collection & deck** shows every card you own. Use + and − to build your deck (20 to 50 cards).
+- **Open packs** spends crowns on 5 new cards. You earn crowns by playing matches.
+- **How to play** explains the rules.
+
+Your cards, deck and crowns are saved in your browser.
+
+## The files, and what each one does
+
+| File | Its job |
+|---|---|
+| `index.html` | What's on the page: the screens and buttons |
+| `style.css` | How it looks: colors, fonts, the board |
+| `GONE_FOUL.md` | The first card set and the rules, written out |
+| `js/helpers.js` | Tiny tools every other file uses |
+| `js/config.js` | Numbers to tweak: board size, coins, pack prices |
+| `js/cards.js` | Every card and its numbers |
+| `js/rules.js` | The rules of a match (it never touches the page) |
+| `js/bot.js` | The computer opponent |
+| `js/collection.js` | Your cards, deck, crowns and packs |
+| `js/render.js` | Draws the board, your hand and the cards |
+| `js/screens.js` | Switching screens and the flow of a match |
+| `js/input.js` | What happens when you click |
+| `js/main.js` | Starts everything |
+
+**Want to change a card?** Its numbers are in `js/cards.js`. Change one, save, and reload the page.

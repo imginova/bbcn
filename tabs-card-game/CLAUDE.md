@@ -1,0 +1,65 @@
+# TABS Card Battle: project handoff
+
+This file holds what a new Claude session, or a person, needs to keep working on this game. Claude Code reads `CLAUDE.md` automatically when it starts in this folder. [`README.md`](README.md) is the beginner-friendly guide, and [`GONE_FOUL.md`](GONE_FOUL.md) is the owner's card set and rules.
+
+## What this is
+
+**TABS Card Battle** (a working title; the owner can rename it) is a free, browser-based **card game based on Totally Accurate Battle Simulator**, started on 2026-12-28 in the `tabs-card-game/` folder of the BBCN repository (https://github.com/imginova/bbcn, public). You play a match against a computer bot: first to 3 round wins. Each round has a **planning** phase (spend 1000 coins on units, battle cards and planning cards) and a turn-based **battle** on a 12 × 8 board.
+
+- **Look:** a dark war-table with a grassy 12 × 8 battlefield, blue for you and red for the bot, a color per rarity; Lilita One for headings and Rubik for text. Units are colored tiles with a 3-letter `tag`, HP and a shield mark. An ASCII version was tried on 2026-12-28 and undone on request the same day, so keep this look unless the owner asks.
+- **Owner:** the `imginova` GitHub account (Jake Harris's son). New to programming: explain changes in plain language and avoid jargon.
+- **The owner designs the cards and rules.** The first set is **Gone Foul** (`GONE_FOUL.md`). Cards marked "(new)" / `added: true` are real TABS units Claude added on request. New units must be units that exist in TABS.
+- **It must say it's an unofficial fan game** ("Not affiliated with Landfall or Totally Accurate Battle Simulator", on the title screen). It stays free.
+- **Private Artifact link:** https://claude.ai/artifact/CUcrFhsVHLt9hcfkFqcMP1 (only the owner and people they share it with can open it; see "Publishing" below).
+
+## Working agreements
+
+- **Make a plan before big features**, and ask about genuinely ambiguous design choices. When the owner's rules leave a gap, fill it with the simplest fair rule, mark it as a **default** (in a comment and in the list below), and tell the owner.
+- **Commit only when asked.** After each change, ask "Commit these changes?". Commit as `imginova <107283216+imginova@users.noreply.github.com>`. No work email may appear in files or commits.
+- **Never wipe saved progress.** Unknown card ids stay in the saved collection; they're only skipped when building a deck to play with (`playableDeck`).
+- **After every change, republish the private Artifact link.**
+- **Keep the split by job and keep the comments**, in the same beginner-friendly style. Keep `GONE_FOUL.md` in step with `cards.js`.
+
+## Rules decided by the owner
+
+Decks of up to 50 cards (5 copies, 3 for Legendary), cards from packs, a basic starter deck. Every round both players start with 1000 coins and a fresh shuffled deck (owner's choice: "fresh start"), 5 cards in hand, draw 1 per planning turn (only in planning), 3 actions per turn, taking turns. You're done planning the moment you reach 0 coins, have no moves, or pass. Battle cards must be bought in planning; units can't be placed in battle. In battle players move units and **pick each attack's target** (owner's choice). Last player with units wins the round; 15 turns without damage or both armies wiped out = draw, nobody gets a point. No ragdoll randomness or knockback. Shields block hits to their front: arrow 100%, blunt 75%, sharp 50%; from above or from the side/behind gets through; only the Protector's shield breaks. Summons appear wherever there's space. A speed of 1.5 alternates 1 and 2.
+
+## Defaults (Claude's choices; change on request)
+
+- Board 12 × 8, each side sets up in its own 3 columns; moves are up/down/left/right; range counts diagonals (and measures between the closest tiles of big units).
+- Units face the enemy's side; a hit counts as the shield's front only if the attacker stands fully in front. Battle cards always hit from the enemy's side.
+- Quick Draw doesn't use an action. 1 battle card per battle turn. Planning starter switches each round (round 1 random); whoever planned second moves first in battle. A planning turn cap of 40.
+- A Protector's shield loses whatever it blocks. Fire from Fireball burns at the start of the caster's next 3 turns. Battle cards only hit enemies.
+- Damage types the owner didn't give: Knight blunt; Chicken Knight and King Chicken sharp; Ice Giant stomps from above (a 2 × 2 area with the target tile at its top-left). Catapult and Ice Giant attack every other turn (`cool`).
+- Chicken Man Man summons on its 1st, 3rd, 5th... turn. King Chicken knights after every move. Bank Robbers' Peasants can't act the turn they appear.
+- Crowns: start 200, pack 100 (5 cards, the last one Uncommon or better), win 150, loss 50, +20 per round won. Rarity odds in `RARITY_ODDS`. The bot's deck is the starter deck plus 6 pack cards, +4 per match you've won (max 30).
+- Starter deck: 5 Peasant, 4 Squire, 3 Protector, 2 Poacher, 3 Halfling, 1 Farmer, 2 Harvest (it had 6 Peasants, over the 5-copy limit). Minimum deck size 20.
+
+## How the code is organized
+
+`index.html` (a page **fragment**: no doctype/html/head/body), `style.css`, and classic scripts in `js/` loaded in order, sharing the global scope (so **names must be unique across files**):
+
+1. `helpers.js`: `$`, `store` (prefix `tabscards:`), `pick`, `randInt`, `shuffle`, `esc`.
+2. `config.js`: every tunable number.
+3. `cards.js`: `CARDS` (each card's numbers), `SET_CARDS`, `STARTER_DECK`, `copyLimit`.
+4. `rules.js`: the match rules, with **no DOM access**, so the bot and tests use the same code. State `S`; `newMatch`, `startRound`, planning (`canPlay`, `planTargets`, `playCard`, `passPlanning`, `endPlanningTurn`), battle (`moveTargets`, `moveUnit`, `attackTargets`, `attack`, `dealDamage`, `playBattleCard`, `endBattleTurn`), `endRound`. Special abilities are found by card id in `beginBattleTurn`, `moveUnit`, `attack`, `dealDamage` and `playCard`.
+5. `bot.js`: `botPlanStep` / `botBattleStep`, one move per call.
+6. `collection.js`: `save` (crowns, collection, deck, stats), `openPack`, `deckAdd`/`deckRemove`, `botDeck`, `matchReward`.
+7. `render.js`: `ui` (selection), `S`, `cardHtml`, `renderMatch` (the board is a CSS grid of `.cell` tiles with `data-x`/`data-y`, and units are `.unit` buttons placed on top by percentage).
+8. `screens.js`: `show`, deck and pack screens, `startMatch`, `afterMove` (decides what happens after each move), `runBot` (bot steps on a timer), the round-over panel.
+9. `input.js`: clicks and Escape.
+10. `main.js`: `boot()` and the test hook `window.tabsCards`.
+
+**To add a card:** add it to `CARDS` (and `GONE_FOUL.md`); if it does something special, add a rule by its id in `rules.js` and teach `bot.js` how much it wants it (`botWant`).
+
+## Testing (2026-12-28)
+
+No Node.js or Python on this Windows computer. A PowerShell `HttpListener` script (session scratchpad) served the folder at `http://127.0.0.1:8793/`, adding a doctype in front of the fragment, for the browser pane. Tested in the page with scripts: 60 bot-vs-bot matches (no errors or stuck matches); 27 rule checks (shield front/behind/arrow/above, the Protector's shield, Super Peasant, Bank Robbers, Ice Giant's area and reload, Wheelbarrow's charge, speed 1.5, Chicken Man, King Chicken, Chicken Man Man every other turn, Fireball and its fire, Chicken Bomb, Arrow Volley vs a shield, Healer, Quick Draw without actions, Pillage ending a player at 0, Pocket Chicken Man, 0 coins ending planning, Social Pressure); a round played through the real buttons; round over, match over (reward paid once), packs, deck building; phone width (375 px, no sideways scroll). **Not tested:** a person playing a whole match, touch play, balance.
+
+## Hosting
+
+Not on the public site yet. To add it, BBCN's `.github/workflows/deploy.yml` needs a syntax check for this folder and a step copying it into `dist/tabs-card-game` (wrapping `index.html` in a doctype skeleton, like the other games' `tools/build.js`).
+
+## Publishing (the private Artifact link)
+
+Publish `file_path: index.html` with `style.css` and all 10 `js/*.js` in `files`, each mapped to the same path. From a new session, first `read` the artifact by its URL, then publish with that `url`.
