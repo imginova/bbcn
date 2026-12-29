@@ -81,7 +81,9 @@ $('hand').addEventListener('click', e => {
 
 // The Play button in the side panel (cards that need no target).
 $('detail').addEventListener('click', e => {
-  if (e.target.id !== 'btnPlayCard' || !myTurn() || !ui.sel || ui.sel.kind !== 'hand') return;
+  // No myTurn() check here: Quick Draw can be played on the bot's turn, and
+  // playCard refuses anything that isn't allowed right now.
+  if (e.target.id !== 'btnPlayCard' || !S || !ui.sel || ui.sel.kind !== 'hand') return;
   const id = S.players[0].hand[ui.sel.i];
   if (id === 'social_pressure' && !ui.discard) { ui.discard = new Set(); renderMatch(); return; }
   playCard(S, 0, ui.sel.i, {}, ui.discard ? [...ui.discard] : []);

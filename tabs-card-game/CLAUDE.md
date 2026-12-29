@@ -28,11 +28,12 @@ Decks of up to 50 cards (5 copies, 3 for Legendary), cards from packs, a basic s
 
 - Board 12 × 8, each side sets up in its own 3 columns; moves are up/down/left/right; range counts diagonals (and measures between the closest tiles of big units).
 - Units face the enemy's side; a hit counts as the shield's front only if the attacker stands fully in front. Battle cards always hit from the enemy's side.
-- Quick Draw doesn't use an action. 1 battle card per battle turn. Planning starter switches each round (round 1 random); whoever planned second moves first in battle. A planning turn cap of 40.
+- Quick Draw doesn't use an action (default). It can also be played on the opponent's planning turn (owner's buff, 2026-12-28: `canPlay` lets it skip the whose-turn check; the bot only plays it on its own turn). 1 battle card per battle turn. Planning starter switches each round (round 1 random); whoever planned second moves first in battle. A planning turn cap of 40.
 - A Protector's shield loses whatever it blocks. Fire from Fireball burns at the start of the caster's next 3 turns. Battle cards only hit enemies.
 - Damage types the owner didn't give: Knight blunt; Chicken Knight and King Chicken sharp; Ice Giant stomps from above (a 2 × 2 area with the target tile at its top-left). Catapult and Ice Giant attack every other turn (`cool`).
 - Chicken Man Man summons on its 1st, 3rd, 5th... turn. King Chicken knights after every move. Bank Robbers' Peasants can't act the turn they appear.
-- Crowns: start 200, pack 100 (5 cards, the last one Uncommon or better), win 150, loss 50, +20 per round won. Rarity odds in `RARITY_ODDS`. The bot's deck is the starter deck plus 6 pack cards, +4 per match you've won (max 30).
+- Packs (owner's choice, 2026-12-28): **10 cards, the last one Rare or better** (`PACK_SIZE`, `PACK_LAST`); in 2000 test packs the last card was Rare 63%, Epic 27%, Legendary 10%.
+- Crowns: start 200, pack 100 (kept the same when packs went from 5 to 10 cards), win 150, loss 50, +20 per round won. Rarity odds in `RARITY_ODDS`. The bot's deck is the starter deck plus 6 pack cards, +4 per match you've won (max 30).
 - Starter deck: 5 Peasant, 4 Squire, 3 Protector, 2 Poacher, 3 Halfling, 1 Farmer, 2 Harvest (it had 6 Peasants, over the 5-copy limit). Minimum deck size 20.
 
 ## How the code is organized

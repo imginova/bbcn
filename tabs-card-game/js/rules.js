@@ -156,7 +156,10 @@ function planTargets(S, pi, id) {
 // Can player pi play the card at hand position i right now?
 function canPlay(S, pi, i) {
   const p = S.players[pi], id = p.hand[i];
-  if (S.phase !== 'planning' || S.turn !== pi || p.done || id == null) return false;
+  if (S.phase !== 'planning' || p.done || id == null) return false;
+  // Quick Draw can also be played on the opponent's turn (owner's buff);
+  // every other card only on your own.
+  if (S.turn !== pi && id !== 'quick_draw') return false;
   const c = CARDS[id];
   if (c.cost > p.coins) return false;
   if (usesAction(id) && p.actions <= 0) return false;
