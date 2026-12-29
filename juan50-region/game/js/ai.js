@@ -123,6 +123,9 @@ function scoreDamaging(B, mon, name, targets, foes) {
   if (RECHARGE.has(name) && ![...dmgMap].some(([m, d]) => d >= m.hp)) score -= 4;
   if (name === "Explosion" || name === "Self-Destruct" || name === "Memento") score += mon.hp < maxHp(mon) / 3 ? 2 : -10;
   if (name === "Sucker Punch" && mon.b.lastMove === "Sucker Punch") score -= 3;
+  // Upper Hand fails unless the foe uses a priority attack, so only try it on foes that have one.
+  const hasPriorityAttack = m => m.moves.some(x => MOVES[x.name].priority > 0 && MOVES[x.name].category !== "Status");
+  if (name === "Upper Hand" && !targets.some(t => t.side === 0 && hasPriorityAttack(t.mon))) score -= 20;
   // Remember the damage so the highest-damage bonus can be given afterwards.
   const res = score;
   scoreDamaging.last = dmgMap;

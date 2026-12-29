@@ -422,6 +422,7 @@ function runTurn(B, playerChoices) {
       if (abilityOf(mon) === "Prankster" && MOVES[c.move].category === "Status") pri += 1;
       if (abilityOf(mon) === "Gale Wings" && moveType(B, mon, c.move) === "Flying" && mon.hp === maxHp(mon)) pri += 1;
     }
+    mon.b.plannedPriority = c.type === "move" ? pri : 0;   // Upper Hand checks this
     actions.push({ s, k, mon, c, pri });
   }
   // Mega Evolution happens before anyone moves.
@@ -552,6 +553,12 @@ function doMove(B, user, pos, c) {
     const t = targets[0];
     const tc = t && t.mon.b.plannedCategory;
     if (!t || t.mon.b.movedThisTurn || tc === "Status" || !tc) { blog(B, "But it failed!"); return; }
+  }
+  // Upper Hand only works against a foe that's about to use a priority attack (like Fake Out).
+  if (name === "Upper Hand") {
+    const t = targets[0];
+    const tb = t && t.mon.b;
+    if (!t || tb.movedThisTurn || !tb.plannedCategory || tb.plannedCategory === "Status" || !(tb.plannedPriority > 0)) { blog(B, "But it failed!"); return; }
   }
   const spread = targets.length > 1;
   let anyHit = false, totalDealt = 0;

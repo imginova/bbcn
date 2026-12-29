@@ -152,5 +152,29 @@ const MOVE_FIX = {
   "Electro Shot": { chargeBoost: ["special-attack", 1] }, "Salt Cure": { saltCure: true },
 };
 
+// Moves this game adds for move tutors (see TUTORS in maps.js and ../TUTORS.md). They aren't in
+// the downloaded move list, so each one gets its numbers here: `move` is what MOVES holds
+// (type, power, and so on) and `meta` is its side effects, in the same shape as MOVE_META.
+const NEW_MOVES = {
+  "Upper Hand": {
+    move: { type: "Fighting", category: "Physical", power: 65, accuracy: 100, pp: 15, priority: 3, target: "selected-pokemon",
+      effect: "Only works if the target is about to use a priority attack. Makes it flinch." },
+    meta: { cat: "damage", flinch: 100 } },
+  "Chilling Water": {
+    move: { type: "Water", category: "Special", power: 50, accuracy: 100, pp: 20, priority: 0, target: "selected-pokemon",
+      effect: "Lowers the target's Attack by one stage." },
+    meta: { cat: "damage-lower", stats: [["attack", -1]], statCh: 100 } },
+  "Trailblaze": {
+    move: { type: "Grass", category: "Physical", power: 50, accuracy: 100, pp: 20, priority: 0, target: "selected-pokemon",
+      effect: "Raises the user's Speed by one stage." },
+    meta: { cat: "damage-raise", stats: [["speed", 1]], statCh: 100 } },
+};
+const BLANK_META = { cat: "damage", ail: "none", ailCh: 0, crit: 0, drain: 0, flinch: 0, heal: 0, minH: null, maxH: null,
+  minT: null, maxT: null, statCh: 0, stats: [], target: "selected-pokemon" };
+for (const [name, { move, meta }] of Object.entries(NEW_MOVES)) {
+  MOVES[name] = move;
+  MOVE_META[name] = { ...BLANK_META, ...meta, target: move.target };
+}
+
 // Natures are all neutral in this game, IVs are 31 and EVs are 0, so stats match the teambuilder.
 const IV = 31;

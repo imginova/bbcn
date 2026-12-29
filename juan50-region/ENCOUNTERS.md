@@ -152,6 +152,12 @@ Prize money is the trainer's base pay times the level of their highest-level Pok
 and held items"). Each split should hand out a few more. Held items are given from the Bag
 (choose the item, then the Pokemon).
 
+## Move tutors
+
+Pay to teach a move the game has nowhere else, as often as you like. Split 2 has Trailblaze
+(Mossfield gardener, $1000), Chilling Water (Mossfield fisher, $1000) and Upper Hand (Cragspire
+black belt, $1500). Who can learn each one, and the plan for later splits: [TUTORS.md](TUTORS.md).
+
 ## Shops
 
 | Shop | Sells |

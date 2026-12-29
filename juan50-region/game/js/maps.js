@@ -413,6 +413,8 @@ const MAPS = {
       { id: "avery3", x: 9, y: 2, ch: "A", name: "Avery", dir: "down", script: "averyMoss", hideFlag: "rival3", showFlag: "rival2" },
       { id: "mosshiker", x: 3, y: 9, ch: "h", name: "Hiker", dir: "right", script: "giftItem", arg: "mossBulldoze" },
       { id: "mosskid", x: 12, y: 6, ch: "k", name: "Kid", dir: "left", say: ["I saw people in raincoats go into the tunnel.", "It hasn't rained here in weeks. Why the raincoats?"] },
+      { id: "mossgardener", x: 17, y: 2, ch: "u", name: "Gardener", dir: "down", script: "tutor", arg: "Trailblaze" },
+      { id: "mossfisher", x: 15, y: 9, ch: "u", name: "Fisher", dir: "right", script: "tutor", arg: "Chilling Water" },
     ],
   },
   mossheal: house("Healer's house", "mossfield", 5, 5,
@@ -492,6 +494,7 @@ const MAPS = {
     npcs: [
       { id: "cragman", x: 12, y: 1, ch: "m", name: "Man", dir: "down", say: ["A rockslide closed the road north last night.", "Funny... it was pouring rain up there, and only up there."] },
       { id: "cragkid", x: 20, y: 9, ch: "k", name: "Kid", dir: "left", say: ["Brandon's Pokemon hold berries that soften super effective hits.", "Hit them twice, or hit them with a spread move!"] },
+      { id: "cragbelt", x: 7, y: 13, ch: "u", name: "Black Belt", dir: "up", script: "tutor", arg: "Upper Hand" },
     ],
   },
   cragcenter: pokeCenter("cragspire", 4, 5),
@@ -605,6 +608,22 @@ const TRAINERS = {
     ],
     intro: "I'm Brandon. My Pokemon are a wall, and walls don't break. Show me what you've got!", lose: "You broke through... You earned the Crag Badge!",
     next: ["BRANDON: The road north is closed by a rockslide for now.", "That rain up there... I don't like it. Come back when it's cleared."] },
+};
+
+// Move tutors (owner's request): people who teach moves the game has nowhere else, for money,
+// as often as you like. `learners` names lines by their last evolution, like TMS.md does, so
+// earlier evolutions can learn it too. The full plan for later splits is in ../TUTORS.md.
+// A new move also needs its numbers in NEW_MOVES (rules.js).
+const TUTORS = {
+  "Trailblaze": { who: "GARDENER", price: 1000,
+    learners: ["Sceptile", "Meowscarada", "Sinistcha", "Whimsicott", "Amoonguss", "Tinkaton", "Ambipom"],
+    hello: ["Moss grows fastest where something keeps moving.", "I teach Trailblaze: a Grass hit that makes your Pokemon faster."] },
+  "Chilling Water": { who: "FISHER", price: 1000,
+    learners: ["Feraligatr", "Pelipper", "Politoed", "Poliwrath", "Clawitzer", "Gyarados", "Basculegion", "Bibarel"],
+    hello: ["This pond is cold enough to take the fight out of anyone.", "I teach Chilling Water: a Water hit that always lowers the foe's Attack."] },
+  "Upper Hand": { who: "BLACK BELT", price: 1500,
+    learners: ["Hitmontop", "Hitmonchan", "Hitmonlee", "Annihilape", "Pawmot", "Lycanroc", "Hawlucha", "Gallade"],
+    hello: ["Fast moves like Fake Out and Extreme Speed? Beat them to it!", "I teach Upper Hand. It goes first and makes the foe flinch,", "but only works if that foe was about to use a priority attack."] },
 };
 
 // Gifts people hand you once (the flag with the same name remembers it). `item` can be a

@@ -79,6 +79,12 @@ function canLearnTM(slug, move) {
   const sp = SPECIES[slug];
   return TMS.some(([, mv, who]) => mv === move && (who === "Every" || sp.tmKeys.some(k => who.includes(k))));
 }
+// Move tutors teach only the lines listed in TUTORS (maps.js), named by their last evolution
+// the same way TMs are, so earlier evolutions can learn it too.
+function canLearnTutor(slug, move) {
+  const t = TUTORS[move];
+  return !!t && SPECIES[slug].tmKeys.some(k => t.learners.includes(k));
+}
 // A TM's number for showing, like "TM050".
 function tmLabel(move) {
   const e = TMS.find(t => t[1] === move);

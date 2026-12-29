@@ -319,6 +319,28 @@ const SCRIPTS = {
   },
   pc() { openPC(); },
   shop(arg) { openShop(SHOPS[arg]); },
+  // A move tutor (TUTORS in maps.js): pay to teach a move, as often as you like.
+  tutor(move) {
+    const t = TUTORS[move];
+    const ask = () => {
+      say([`${t.who}: Teaching ${move} costs $${t.price}. You have $${G.money}.`], () => choose([`Yes ($${t.price})`, "No"], i => {
+        if (i !== 0) return say([`${t.who}: Come back any time.`]);
+        if (G.money < t.price) return say([`${t.who}: You don't have enough money. Come back with $${t.price}.`]);
+        const able = G.party.filter(m => canLearnTutor(m.slug, move));
+        if (!able.length) return say([`${t.who}: None of your Pokemon can learn ${move}.`, `It's for: ${t.learners.join(", ")}.`]);
+        openParty(j => {
+          const m = G.party[j];
+          if (!canLearnTutor(m.slug, move)) return say([`${monName(m)} can't learn ${move}.`], ask);
+          teachMove(m, move, false, learned => {
+            if (!learned) return ask();
+            G.money -= t.price; draw();
+            say([`You paid $${t.price}.`, `${t.who}: Nicely done!`]);
+          });
+        }, `Teach ${move} to which Pokemon?`, () => say([`${t.who}: Come back any time.`]));
+      }, { cancel: 1, info: () => esc(moveInfo(move)) }));
+    };
+    say([t.who + ": " + t.hello[0], ...t.hello.slice(1), `${move}: ${moveInfo(move)}`], ask);
+  },
   // Someone hands you a gift once (GIFTS in maps.js), then gives a tip after that.
   giftItem(arg) {
     const g = GIFTS[arg];

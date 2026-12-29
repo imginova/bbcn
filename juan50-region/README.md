@@ -10,6 +10,7 @@ A doubles-based Pokemon fan region, and an ASCII game you can play in the browse
 - [TMS.md](TMS.md): the 100 TMs and who learns each one.
 - [GYMS.md](GYMS.md): the gym leaders, Elite Four, Champion and the rival's final team, made by the owner.
 - [ENCOUNTERS.md](ENCOUNTERS.md): every wild Pokemon, trainer, item and shop in the game so far.
+- [TUTORS.md](TUTORS.md): move tutors, the ones in the game and the plan for later splits.
 - [GAME-PLAN.md](GAME-PLAN.md): how the game is being built, stage by stage.
 - [game/](game/index.html): the playable game. Double-click `game/index.html` to play it, or play it
   online at https://imginova.github.io/bbcn/juan50/ once it's deployed.

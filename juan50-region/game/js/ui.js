@@ -352,17 +352,19 @@ function openTMs() {
 }
 function moveInfo(mv) { const d = MOVES[mv]; return d ? `${d.type} ${d.category} | Power ${d.power ?? "-"} | Acc ${d.accuracy ?? "-"} | ${d.effect}` : ""; }
 // Teach a move, asking which move to forget if it already knows four.
+// `done(learned)` is told whether it worked, so a tutor only charges when it did.
 function teachMove(m, mv, viaTM, done) {
-  if (viaTM && !canLearnTM(m.slug, mv)) return say([`${monName(m)} can't learn ${mv}.`], done);
-  if (m.moves.some(x => x.name === mv)) return say([`${monName(m)} already knows ${mv}.`], done);
+  const yes = () => done(true), no = () => done(false);
+  if (viaTM && !canLearnTM(m.slug, mv)) return say([`${monName(m)} can't learn ${mv}.`], no);
+  if (m.moves.some(x => x.name === mv)) return say([`${monName(m)} already knows ${mv}.`], no);
   const add = () => m.moves.push({ name: mv, pp: MOVES[mv].pp, max: MOVES[mv].pp });
-  if (m.moves.length < 4) { add(); return say([`${monName(m)} learned ${mv}!`], done); }
+  if (m.moves.length < 4) { add(); return say([`${monName(m)} learned ${mv}!`], yes); }
   say([`${monName(m)} wants to learn ${mv}, but it already knows four moves.`, "Forget a move to make room?"], () => {
     choose(m.moves.map(x => `${x.name} (${MOVES[x.name].type})`).concat([`Don't learn ${mv}`]), k => {
-      if (k === 4) return say([`${monName(m)} did not learn ${mv}.`], done);
+      if (k === 4) return say([`${monName(m)} did not learn ${mv}.`], no);
       const old = m.moves[k].name;
       m.moves[k] = { name: mv, pp: MOVES[mv].pp, max: MOVES[mv].pp };
-      say([`1, 2, and... Poof! ${monName(m)} forgot ${old} and learned ${mv}!`], done);
+      say([`1, 2, and... Poof! ${monName(m)} forgot ${old} and learned ${mv}!`], yes);
     }, { cancel: 4, title: `Forget which move for ${mv}?`, info: k => k < 4 ? esc(moveInfo(m.moves[k].name)) : esc(moveInfo(mv)) });
   });
 }
