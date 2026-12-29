@@ -88,7 +88,11 @@ function botWant(S, pi, id) {
     case 'harvest': w = 80; break;
     case 'quick_draw': w = p.coins >= 160 ? 70 : 0; break;
     case 'pocket_chicken_man': w = p.planTurns <= 3 ? 60 : 0; break;
-    case 'chickenification': w = botChickenTarget(S, pi) ? 85 : 0; break;
+    // Time Dilation: worth it when the opponent is holding a few cards.
+    case 'time_dilation': w = foe.hand.length >= 3 ? 55 : 0; break;
+    // Chickenification: buy it when the opponent already has a big unit out.
+    // (Only one at a time: a second copy rarely gets used.)
+    case 'chickenification': w = !p.battleCards.includes(id) && unitsOf(S, other(pi)).some(u => CARDS[u.id].cost >= 400) ? 75 : 0; break;
     // Social Pressure: worth it to throw away 2+ cards it can't afford.
     case 'social_pressure': w = botJunk(S, pi, id).length >= 2 && foe.hand.length >= 2 ? 50 : 0; break;
     // Head Count: money, best once the board has filled up.
@@ -122,10 +126,11 @@ function botJunk(S, pi, skipId) {
   }).map(x => x.i);
 }
 
-// Chickenification is only worth it on something expensive (the bigger
-// the bot's counter strength, the cheaper the targets it will take out).
+// Chickenification goes on the most expensive enemy unit. It's already
+// paid for by the battle, so anything worth 300+ coins will do (less with
+// a higher counter strength).
 function botChickenTarget(S, pi) {
-  const min = Math.max(CARDS.chickenification.cost, 500 - 200 * (S.players[pi].counter || 0));
+  const min = 300 - 150 * (S.players[pi].counter || 0);
   return unitsOf(S, other(pi)).filter(u => CARDS[u.id].cost >= min)
     .sort((a, b) => CARDS[b.id].cost - CARDS[a.id].cost)[0];
 }
@@ -158,7 +163,6 @@ function botPlanStep(S, pi) {
   }
   let target = {};
   if (CARDS[best.id].type === 'unit') target = botSpot(S, pi, best.id);
-  if (best.id === 'chickenification') target = { uid: botChickenTarget(S, pi).uid };
   // A Wall goes in the middle rows, on the bot's own side of the gap.
   if (CARDS[best.id].place) {
     const spots = planTargets(S, pi, best.id), mid = pi === 1 ? BOARD_W - ZONE_W - 1 : ZONE_W;
@@ -184,7 +188,8 @@ function botTarget(S, u, targets) {
 function botAim(S, pi, id) {
   const foe = S.players[other(pi)], mine = unitsOf(S, pi), theirs = unitsOf(S, other(pi));
   // Cards that aren't aimed: decide whether it's the right moment.
-  if (id === 'time_dilation') return foe.battleCards.length >= 1 ? { x: 0, y: 0 } : null;
+  // Chickenification: the most expensive enemy unit worth turning into a Chicken.
+  if (id === 'chickenification') { const t = botChickenTarget(S, pi); return t ? { x: t.x, y: t.y } : null; }
   if (id === 'hands_of_fate') return !S.fate[pi] && mine.length >= 4 ? { x: 0, y: 0 } : null;
   if (id === 'cursed_sword') return !S.curse[other(pi)] && theirs.reduce((s, u) => s + u.atk, 0) >= 25 ? { x: 0, y: 0 } : null;
   // Holy Light: the spot that heals the most.

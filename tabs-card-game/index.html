@@ -22,6 +22,7 @@
   Screens (only one is visible at a time; the others are `hidden`):
     #scr-title  the menu
     #scr-deck   your saved decks
+    #scr-coll   your collection: every card, found or not
     #scr-build  the deck builder
     #scr-packs  opening packs
     #scr-ach    achievements
@@ -50,6 +51,7 @@
     <div class="menu">
       <button id="btnPlay" class="big primary">Battle the bot</button>
       <button id="btnDeck">Decks</button>
+      <button id="btnColl">Collection</button>
       <button id="btnPacks">Open packs</button>
       <button id="btnAch">Achievements</button>
       <button id="btnHow">How to play</button>
@@ -68,6 +70,23 @@
     </div>
     <p class="note">Your <b>active</b> deck is the one you battle with. A deck needs 20 to 50 cards, up to 5 copies of a card (3 for Legendary).</p>
     <div id="deckTiles" class="deck-tiles"></div>
+  </section>
+
+  <!-- ===== Collection: every card in every set, found or not ===== -->
+  <section id="scr-coll" class="screen" hidden>
+    <div class="screenhead">
+      <h2>Collection</h2>
+      <span id="collCount" class="pill"></span>
+      <span class="grow"></span>
+      <button data-back>Back</button>
+    </div>
+    <p id="collSets" class="note"></p>
+    <div class="b-filters">
+      <input id="collSearch" type="search" placeholder="Search cards" aria-label="Search cards">
+      <div id="collSet" class="chips" aria-label="Set"></div>
+      <div id="collShow" class="chips" aria-label="Show"></div>
+    </div>
+    <div id="collList"></div>
   </section>
 
   <!-- ===== Deck builder: your cards on the left, the deck list on the right ===== -->

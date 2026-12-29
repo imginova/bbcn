@@ -87,7 +87,7 @@ const CARDS = {
                         text: 'Stomps a 2×2 area every turn.' },
   king_chicken:       { name: 'King Chicken', rarity: 'legendary', type: 'unit', cost: 500, hp: 20, atk: 12, spd: 3, range: 1, dmg: 'sharp', tag: 'KCh',
                         text: 'Brings 2 Chickens when placed. After each move, 3 random allied Chickens become Chicken Knights.' },
-  chickenification:   { name: 'Chickenification', rarity: 'legendary', type: 'planning', cost: 700, text: 'Turn one enemy unit into a Chicken.' },
+  chickenification:   { name: 'Chickenification', rarity: 'legendary', type: 'battle', cost: 700, text: 'During the battle, turn one enemy unit into a Chicken.' },
   pocket_chicken_man: { name: 'Pocket Chicken Man', rarity: 'legendary', type: 'planning', cost: 250,
                         text: 'A Chicken card goes into your hand at the start of each of your planning turns this round.' },
   super_peasant:      { name: 'Super Peasant', rarity: 'legendary', type: 'unit', cost: 750, hp: 5, atk: 3, spd: 1, range: 1, dmg: 'blunt', tag: 'Pea', added: true,
@@ -125,8 +125,8 @@ const CARDS = {
                       text: 'Bullets go straight through shields. Fires every third turn.' },
 
   // ---------- Epic ----------
-  time_dilation:    { set: 'good_bad_old', name: 'Time Dilation', rarity: 'epic', type: 'battle', cost: 100, aim: false,
-                      text: 'Your opponent throws away 2 of their battle action cards, at random.' },
+  time_dilation:    { set: 'good_bad_old', name: 'Time Dilation', rarity: 'epic', type: 'planning', cost: 100,
+                      text: 'Your opponent throws away 2 random cards from their hand.' },
   hands_of_fate:    { set: 'good_bad_old', name: 'Hands of Fate', rarity: 'epic', type: 'battle', cost: 200, aim: false,
                       text: 'For the rest of the battle, all your units have a shield, even ones that appear later.' },
   cursed_sword:     { set: 'good_bad_old', name: 'Cursed Sword', rarity: 'epic', type: 'battle', cost: 100, aim: false,
@@ -177,7 +177,7 @@ const ABILITY = {
   head_count:      { per: 10 },                  // coins per unit on the board
   musketeer:       { reload: 3 },                // fires every 3rd turn
   holy_light:      { heal: 8 },
-  time_dilation:   { discard: 2 },               // battle cards the opponent loses
+  time_dilation:   { discard: 2 },               // cards the opponent loses from their hand
   cursed_sword:    { turns: 3 },                 // enemy turns at half damage
   dark_peasant:    { reach: 1 },                 // protects units within 1 tile (its 3×3)
   chrono_mancer:   { freeze: 1 },                // turns a hit unit can't move

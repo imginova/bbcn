@@ -11,12 +11,13 @@ let currentScreen = 'title';
 
 function show(name) {
   currentScreen = name;
-  for (const s of ['title', 'deck', 'build', 'packs', 'ach', 'match']) $('scr-' + s).hidden = s !== name;
+  for (const s of ['title', 'deck', 'coll', 'build', 'packs', 'ach', 'match']) $('scr-' + s).hidden = s !== name;
   $('btnMenu').hidden = name === 'title';
   $('crownsTop').textContent = save.crowns;
   deckDelArm = null;
   if (name === 'title') renderTitle();
   if (name === 'deck') renderDecks();
+  if (name === 'coll') renderCollection();
   if (name === 'build') renderBuilder();
   if (name === 'packs') renderPacks();
   if (name === 'ach') renderAchievements();
@@ -39,6 +40,9 @@ let deckDelArm = null;   // the deck whose Delete was clicked once (a second cli
 
 // Cards sorted the way deck builders show them: cheapest first, then by name.
 const byCost = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
+// Common first up to Legendary, then Gone Foul before the second set, then cost.
+const setOrder = id => Object.keys(SETS).indexOf(CARDS[id].set);
+const byRarity = (a, b) => RARITIES.indexOf(CARDS[a].rarity) - RARITIES.indexOf(CARDS[b].rarity) || setOrder(a) - setOrder(b) || byCost(a, b);
 
 function renderDecks() {
   $('deckCount').textContent = `${save.decks.length}/${DECK_SLOTS} decks`;
@@ -64,6 +68,43 @@ function renderDecks() {
   }
   if (save.decks.length < DECK_SLOTS) html += '<button class="deck-tile new" data-new>+ New deck</button>';
   $('deckTiles').innerHTML = html;
+}
+
+// ---------- collection (every card, found or not) ----------
+
+const collView = { set: 'all', show: 'all', q: '' };   // the filters
+
+function renderCollection() {
+  const found = ids => ids.filter(id => owned(id) > 0).length;
+  $('collCount').textContent = `${found(SET_CARDS)}/${SET_CARDS.length} found`;
+  $('collSets').textContent = Object.entries(SETS).map(([set, s]) => `${s.name}: ${found(cardsOfSet(set))}/${cardsOfSet(set).length}`).join(' · ');
+
+  const chip = (attr, value, label, now) => `<button data-${attr}="${value}" aria-pressed="${now === value}">${label}</button>`;
+  $('collSet').innerHTML = chip('set', 'all', 'Both sets', collView.set) +
+    Object.entries(SETS).map(([set, s]) => chip('set', set, esc(s.short), collView.set)).join('');
+  $('collShow').innerHTML = chip('show', 'all', 'All cards', collView.show) + chip('show', 'owned', 'Found', collView.show) + chip('show', 'missing', 'Not found yet', collView.show);
+
+  // Every card that passes the filters, by rarity, then set, then cost.
+  const q = collView.q.trim().toLowerCase();
+  const shown = SET_CARDS.filter(id => {
+    const c = CARDS[id], have = owned(id) > 0;
+    return (collView.set === 'all' || c.set === collView.set) &&
+      (collView.show === 'all' || (collView.show === 'owned') === have) &&
+      (!q || (c.name + ' ' + (c.text || '')).toLowerCase().includes(q));
+  }).sort(byRarity);
+
+  let html = '';
+  for (const r of RARITIES.filter(r => r !== 'token')) {
+    const ids = shown.filter(id => CARDS[id].rarity === r);
+    if (!ids.length) continue;
+    html += `<h3 class="coll-head r-${r}">${RARITY_NAME[r]} <small>${found(ids)}/${ids.length}${r === 'legendary' ? ` · max ${LEGEND_MAX} per deck` : ''}</small></h3><div class="b-grid">`;
+    for (const id of ids) {
+      const have = owned(id);
+      html += `<div class="b-card">${cardHtml(id, have ? '' : 'off')}<span class="b-have">${have ? `Own ×${have}` : 'Not found yet'}</span></div>`;
+    }
+    html += '</div>';
+  }
+  $('collList').innerHTML = html || '<p class="note">No cards match.</p>';
 }
 
 // ---------- the deck builder ----------
@@ -103,7 +144,7 @@ function renderBuilder() {
     const c = CARDS[id];
     return (b.missing || owned(id) > 0) && (b.rarity === 'all' || c.rarity === b.rarity) &&
       (b.type === 'all' || c.type === b.type) && (b.set === 'all' || c.set === b.set) && (!q || (c.name + ' ' + (c.text || '')).toLowerCase().includes(q));
-  }).sort(byCost);
+  }).sort(byRarity);   // owner's choice: by rarity, then set
   $('bGrid').innerHTML = shown.length ? shown.map(id => {
     const have = owned(id), used = b.cards.filter(d => d === id).length, max = Math.min(have, copyLimit(id));
     const can = canAddCard(b.cards, id);
