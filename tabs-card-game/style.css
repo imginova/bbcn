@@ -72,6 +72,9 @@ button:hover:not(:disabled) { border-color: var(--dim); }
 button:focus-visible { outline: 2px solid var(--coin); outline-offset: 2px; }
 button:disabled { opacity: .45; cursor: default; }
 button.big { font-size: 16px; padding: 10px 18px; }
+.pack-buttons { justify-content: flex-start; }
+.pack-buttons button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.pack-buttons small { font-size: 12px; font-weight: 400; opacity: .85; }
 button.primary { background: var(--you); border-color: var(--you); color: #fff; font-weight: 700; }
 button.primary:hover:not(:disabled) { border-color: #fff; }
 
@@ -136,6 +139,7 @@ h3 { font-size: 19px; }
 .c-rar { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--rc); font-weight: 700; }
 .c-name { font-family: var(--font-display); font-size: 18px; line-height: 1.05; }
 .c-type { font-size: 11px; color: var(--dim); }
+.c-set { font-size: 10px; color: var(--dim); letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
 .stats { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .stats b { color: var(--fg); font-size: 13px; }
 .st.sh { color: var(--r-rare); }
@@ -268,6 +272,11 @@ button.danger { border-color: var(--bot); color: var(--bot); }
 .cell.can { box-shadow: inset 0 0 0 999px rgba(120,190,255,.45); cursor: pointer; }
 .cell.can:hover { box-shadow: inset 0 0 0 999px rgba(170,215,255,.7); }
 .cell.area { box-shadow: inset 0 0 0 999px rgba(255,201,60,.6) !important; }
+/* The 3×3 a Dark Peasant protects, and walls from the Wall card. */
+.cell.guard0 { box-shadow: inset 0 0 0 2px rgba(63,140,255,.55); }
+.cell.guard1 { box-shadow: inset 0 0 0 2px rgba(239,75,65,.55); }
+.wall { position: absolute; z-index: 1; pointer-events: none; border-radius: 4px;
+  background: repeating-linear-gradient(0deg, #8d8577 0 10px, #6f685c 10px 12px); border: 2px solid #4b463e; }
 .cell.fire { background-image: repeating-linear-gradient(45deg, rgba(255,110,30,.55) 0 6px, rgba(255,60,20,.35) 6px 12px); }
 
 .unit {

@@ -18,8 +18,10 @@ $('btnHowClose').addEventListener('click', () => { $('howto').hidden = true; });
 $('btnMenu').addEventListener('click', () => (currentScreen === 'match' ? quitMatch() : show('title')));
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => show('title')));
 
-$('btnOpen').addEventListener('click', () => {
-  const cards = openPack();
+$('packButtons').addEventListener('click', e => {
+  const btn = e.target.closest('[data-set]');
+  if (!btn || btn.disabled) return;
+  const cards = openPack(btn.dataset.set);
   if (cards) { $('crownsTop').textContent = save.crowns; renderPacks(cards); checkAch(); }
 });
 
@@ -51,6 +53,10 @@ $('bGrid').addEventListener('click', e => {
 $('bList').addEventListener('click', e => {
   const row = e.target.closest('[data-remove]');
   if (row) builderRemove(row.dataset.remove);
+});
+$('bSet').addEventListener('click', e => {
+  const chip = e.target.closest('[data-set]');
+  if (chip) { builder.set = chip.dataset.set; builderChanged(false); }
 });
 $('bRarity').addEventListener('click', e => {
   const chip = e.target.closest('[data-rar]');
@@ -123,6 +129,11 @@ $('hand').addEventListener('click', e => {
 
 // The Play button in the side panel (cards that need no target).
 $('detail').addEventListener('click', e => {
+  // Battle cards you don't aim (Time Dilation, Hands of Fate, Cursed Sword).
+  if (e.target.id === 'btnPlayBattle' && S && ui.sel && ui.sel.kind === 'bcard' && myTurn()) {
+    aimBattleCard(0, 0);
+    return;
+  }
   // No myTurn() check here: Quick Draw can be played on the bot's turn, and
   // playCard refuses anything that isn't allowed right now.
   if (e.target.id !== 'btnPlayCard' || !S || !ui.sel || ui.sel.kind !== 'hand') return;
@@ -157,7 +168,7 @@ $('board').addEventListener('click', e => {
       if (me && attackTargets(S, me).includes(u)) { attack(S, me.uid, u.uid); afterMove(); return; }
     }
     // A battle card can be aimed at a unit's tile too.
-    if (yours && sel && sel.kind === 'bcard' && canPlayBattle(S, 0)) {
+    if (yours && sel && sel.kind === 'bcard' && canPlayBattle(S, 0) && CARDS[S.players[0].battleCards[sel.i]].aim !== false) {
       aimBattleCard(u.x, u.y);
       return;
     }
@@ -169,7 +180,8 @@ $('board').addEventListener('click', e => {
   const x = Number(cell.dataset.x), y = Number(cell.dataset.y);
   if (S.phase === 'planning' && sel && sel.kind === 'hand') {
     const id = S.players[0].hand[sel.i];
-    if (CARDS[id].type === 'unit' && playCard(S, 0, sel.i, { x, y })) {
+    // Units, and cards placed on a tile (the Wall).
+    if ((CARDS[id].type === 'unit' || CARDS[id].place) && playCard(S, 0, sel.i, { x, y })) {
       ui.sel = null;
       afterMove();
     }
@@ -179,7 +191,7 @@ $('board').addEventListener('click', e => {
     if (moveUnit(S, sel.uid, x, y)) afterMove();
     return;
   }
-  if (S.phase === 'battle' && sel && sel.kind === 'bcard') aimBattleCard(x, y);
+  if (S.phase === 'battle' && sel && sel.kind === 'bcard' && CARDS[S.players[0].battleCards[sel.i]].aim !== false) aimBattleCard(x, y);
 });
 
 function aimBattleCard(x, y) {

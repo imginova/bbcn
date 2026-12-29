@@ -14,9 +14,11 @@
      S.units                 every unit on the board
      S.fires                 burning areas left by Fireball
      S.noDamage              turns in a row with no damage (15 = a draw)
+     S.battleTurns           turns played in this battle (60 = a draw)
      S.log                   the lines shown in the battle log
      S.fx                    hits to flash on screen, each { x, y, w, text, kind }
                              (render.js shows them and empties the list)
+     S.played[0/1]           how often each player played each card this match
      S.feats[0/1]            what each player pulled off this match, for the
                              achievements (achievements.js reads them)
 
@@ -53,9 +55,29 @@ function fits(S, x, y, w, h, ignore, zone) {
   for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
     const u = unitAt(S, x + i, y + j);
     if (u && u !== ignore) return false;
+    if (wallAt(S, x + i, y + j)) return false;
   }
   return true;
 }
+
+// The Wall card's wall on tile (x, y), if any. Walls aren't units: they
+// can't be attacked and never break.
+const wallAt = (S, x, y) => (S.walls || []).find(w => x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h);
+
+// Is there a wall on the straight line between two units? Arrows and
+// bullets can't go through walls.
+function wallBetween(S, a, b) {
+  if (!S.walls || !S.walls.length) return false;
+  const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2;
+  const steps = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 4);
+  for (let k = 1; k < steps; k++) {
+    if (wallAt(S, Math.floor(ax + (bx - ax) * k / steps), Math.floor(ay + (by - ay) * k / steps))) return true;
+  }
+  return false;
+}
+
+// Is unit t inside the 3×3 around one of its own side's Dark Peasants?
+const guarded = (S, t) => unitsOf(S, t.owner).some(d => d.id === 'dark_peasant' && gap(d, t) <= ab('dark_peasant').reach);
 
 // The distance between two units, counting diagonal steps as 1
 // (so "range 1" means any of the 8 tiles around it). For big units it
@@ -83,8 +105,9 @@ function newMatch(deck0, deck1) {
   const S = {
     round: 0, score: [0, 0], phase: 'planning', turn: 0, starter: Math.random() < 0.5 ? 0 : 1,
     players: [makePlayer('You', deck0, false), makePlayer('Bot', deck1, true)],
-    units: [], fires: [], nextId: 1, noDamage: 0, damaged: false, log: [], fx: [],
+    units: [], fires: [], nextId: 1, noDamage: 0, battleTurns: 0, damaged: false, log: [], fx: [],
     roundWinner: null, winner: null, roundWhy: '',
+    played: [{}, {}],   // how many times each player played each card (the bot remembers yours)
     // For the achievements: the most of your Chickens on the board at once,
     // the most Poacher kills in one turn, Ice Giants defeated, whether you
     // were ever 0-2 down, and rounds won cheaply or with only Peasants.
@@ -103,6 +126,9 @@ function startRound(S) {
   S.phase = 'planning';
   S.units = [];
   S.fires = [];
+  S.walls = [];          // built by the Wall card
+  S.fate = [false, false];   // Hands of Fate played: that side's units all get shields
+  S.curse = [0, 0];      // Cursed Sword: turns left at half damage, per side
   S.noDamage = 0;
   S.roundWinner = null;
   S.roundWhy = '';
@@ -161,6 +187,16 @@ function planTargets(S, pi, id) {
   }
   if (id === 'chickenification') return unitsOf(S, other(pi)).map(u => ({ uid: u.uid }));
   if (id === 'pillage' && S.players[other(pi)].coins <= 0) return [];
+  // Wall: any free spot between the two zones (owner's choice).
+  if (c.place) {
+    const spots = [];
+    for (let x = ZONE_W; x + c.place.w <= BOARD_W - ZONE_W; x++) for (let y = 0; y + c.place.h <= BOARD_H; y++) {
+      if (fits(S, x, y, c.place.w, c.place.h)) spots.push({ x, y });
+    }
+    return spots;
+  }
+  // Transmutation needs at least one of your Peasants on the board.
+  if (id === 'transmutation' && !unitsOf(S, pi).some(u => u.id === 'peasant')) return [];
   return [{}];
 }
 
@@ -191,24 +227,27 @@ function playCard(S, pi, i, target = {}, discards = []) {
   p.hand = p.hand.filter((_, k) => !drop.has(k));
   p.coins -= c.cost;
   p.spent += c.cost;          // for the Penny Pincher achievement
+  S.played[pi][id] = (S.played[pi][id] || 0) + 1;
   if (usesAction(id)) p.actions--;
 
   if (c.type === 'unit') {
-    spawn(S, id, pi, target.x, target.y);
+    const u = spawn(S, id, pi, target.x, target.y);
     p.placed.push(id);        // for the Peasant Power achievement
+    // King Chicken brings Chickens with it, so it has someone to knight.
+    if (ab(id).chicks) summon(S, 'chicken', pi, u, ab(id).chicks);
     log(S, `${who} placed ${c.name}.`, pi);
-    if (id === 'bank_robbers') { p.coins += 1000; log(S, `${who} gained 1000 coins from the Bank Robbers.`, pi); }
+    if (id === 'bank_robbers') { p.coins += ab(id).gain; log(S, `${who} gained ${ab(id).gain} coins from the Bank Robbers.`, pi); }
   } else if (c.type === 'battle') {
     p.battleCards.push(id);
     log(S, pi === 0 ? `You bought ${c.name} for the battle.` : 'Bot bought a battle action card.', pi);
   } else if (id === 'harvest') {
-    draw(p, 2); log(S, `${who} played Harvest: drew 2.`, pi);
+    draw(p, ab(id).draw); log(S, `${who} played Harvest: drew ${ab(id).draw}.`, pi);
   } else if (id === 'bank_heist') {
-    p.coins += 250; log(S, `${who} played Bank Heist: +250 coins.`, pi);
+    p.coins += ab(id).gain; log(S, `${who} played Bank Heist: +${ab(id).gain} coins.`, pi);
   } else if (id === 'quick_draw') {
-    draw(p, 3); log(S, `${who} played Quick Draw: drew 3.`, pi);
+    draw(p, ab(id).draw); log(S, `${who} played Quick Draw: drew ${ab(id).draw}.`, pi);
   } else if (id === 'pillage') {
-    const took = Math.min(100, foe.coins);
+    const took = Math.min(ab(id).steal, foe.coins);
     foe.coins -= took; p.coins += took;
     log(S, `${who} pillaged ${took} coins.`, pi);
     if (foe.coins <= 0 && !foe.done) finishPlanning(S, other(pi), 'ran out of coins');
@@ -223,6 +262,20 @@ function playCard(S, pi, i, target = {}, discards = []) {
   } else if (id === 'pocket_chicken_man') {
     p.pocket++;
     log(S, `${who} played Pocket Chicken Man.`, pi);
+  } else if (c.place) {
+    S.walls.push({ x: target.x, y: target.y, w: c.place.w, h: c.place.h, owner: pi });
+    log(S, `${who} built a ${c.name}.`, pi);
+  } else if (id === 'head_count') {
+    const gain = S.units.length * ab(id).per;
+    p.coins += gain;
+    log(S, `${who} played Head Count: ${S.units.length} units, +${gain} coins.`, pi);
+  } else if (id === 'transmutation') {
+    // Each of your Peasants becomes a random Rare-or-better 1-tile unit.
+    const pool = SET_CARDS.filter(k => CARDS[k].type === 'unit' && CARDS[k].w === 1 && CARDS[k].h === 1 &&
+      RARITIES.indexOf(CARDS[k].rarity) >= RARITIES.indexOf('rare'));
+    const peasants = unitsOf(S, pi).filter(u => u.id === 'peasant');
+    const made = peasants.map(u => replaceUnit(S, u, pick(pool)));
+    log(S, `${who} transmuted ${made.length} Peasant${made.length === 1 ? '' : 's'}: ${made.map(u => CARDS[u.id].name).join(', ')}!`, pi);
   }
 
   // Planning ends for you the moment you reach 0 coins (owner's rule).
@@ -271,8 +324,10 @@ function spawn(S, id, owner, x, y) {
     uid: S.nextId++, id, owner, x, y, w: c.w, h: c.h,
     hp: c.hp, maxHp: c.hp, atk: c.atk, spd: c.spd, range: c.range, dmg: c.dmg,
     shield: !!c.shield, shieldHp: typeof c.shield === 'number' ? c.shield : null,
-    age: 0, moveLeft: 0, attacked: false, cool: 0, fly: false, form: null,
+    age: 0, moveLeft: 0, attacked: false, cool: 0, fly: !!c.fly, form: null, frozen: 0,
   };
+  // Hands of Fate: every unit on that side has a shield, even new ones.
+  if (S.fate && S.fate[owner]) { u.shield = true; u.shieldHp = null; }
   // A unit that appears during its owner's battle turn can act straight away.
   if (S.phase === 'battle' && S.turn === owner) u.moveLeft = stepsFor(u);
   S.units.push(u);
@@ -323,16 +378,36 @@ function startBattle(S) {
   // Whoever planned second moves first in battle (default).
   S.turn = other(S.starter);
   S.noDamage = 0;
+  S.battleTurns = 0;
   log(S, `Battle! ${S.players[S.turn].name} move${S.turn === 0 ? '' : 's'} first.`);
+  // Shadow Walkers: teleport next to a random enemy and strike before anyone moves.
+  for (const u of shuffle(S.units.filter(v => v.id === 'shadow_walker'))) {
+    if (!S.units.includes(u)) continue;
+    const foes = unitsOf(S, other(u.owner));
+    if (!foes.length) break;
+    const e = pick(foes), spot = freeTilesNear(S, e, 1)[0];
+    if (!spot) continue;
+    u.x = spot.x; u.y = spot.y;
+    log(S, `${S.players[u.owner].name === 'You' ? 'Your' : "Bot's"} Shadow Walker strikes the ${CARDS[e.id].name} from the shadows!`, u.owner);
+    dealDamage(S, u, e, ab('shadow_walker').strike, 'above');   // 'above': shields don't stop it
+  }
   if (!checkRoundEnd(S)) beginBattleTurn(S);
 }
+
+// The Flag Bearer's bonus for unit u: +1 attack or speed for each of your
+// Flag Bearers within 2 tiles (not counting itself).
+const flagBonus = (S, u, what) =>
+  ab('flag_bearer')[what] * unitsOf(S, u.owner).filter(f => f.id === 'flag_bearer' && f !== u && gap(f, u) <= ab('flag_bearer').reach).length;
 
 function beginBattleTurn(S) {
   const pi = S.turn, p = S.players[pi];
   S.damaged = false;
   p.battleUsed = 0;
   for (const u of unitsOf(S, pi)) {
-    u.moveLeft = stepsFor(u);
+    u.moveLeft = stepsFor(u) + flagBonus(S, u, 'spd');
+    // Chrono Mancer: a frozen unit can't move this turn (it can still attack).
+    u.held = u.frozen > 0;
+    if (u.held) { u.moveLeft = 0; u.frozen--; }
     u.attacked = false;
     u.turnKills = 0;          // kills this turn (for the Poacher Spree achievement)
     u.charge = false;
@@ -341,7 +416,7 @@ function beginBattleTurn(S) {
 
   // Fire left by this player's Fireballs burns enemies inside it.
   for (const f of S.fires.filter(f => f.owner === pi)) {
-    for (const u of unitsOf(S, other(pi)).filter(u => gap(u, f) === 0)) dealDamage(S, null, u, 3, 'above', pi);
+    for (const u of unitsOf(S, other(pi)).filter(u => gap(u, f) === 0)) dealDamage(S, null, u, f.burn, 'above', pi);
     f.turnsLeft--;
   }
   S.fires = S.fires.filter(f => f.turnsLeft > 0);
@@ -349,19 +424,20 @@ function beginBattleTurn(S) {
   // Start-of-turn abilities.
   for (const u of unitsOf(S, pi)) {
     if (u.id === 'chicken_man') {
-      const n = summon(S, 'chicken', pi, u, randInt(1, 3));
+      const n = summon(S, 'chicken', pi, u, randInt(ab('chicken_man').min, ab('chicken_man').max));
       if (n) log(S, `Chicken Man spawned ${n} Chicken${n > 1 ? 's' : ''}.`, pi);
     }
-    if (u.id === 'chicken_man_man' && u.age % 2 === 0 && summon(S, 'chicken_man', pi, u, 1)) {
+    if (u.id === 'chicken_man_man' && u.age % ab('chicken_man_man').every === 0 && summon(S, 'chicken_man', pi, u, 1)) {
       log(S, 'Chicken Man Man summoned a Chicken Man.', pi);
     }
     if (u.id === 'healer') {
-      const hurt = unitsOf(S, pi).filter(v => v !== u && v.hp < v.maxHp && gap(u, v) <= 3)
-        .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-      if (hurt) {
-        const heal = Math.min(3, hurt.maxHp - hurt.hp);
-        hurt.hp += heal;
-        S.fx.push({ x: hurt.x, y: hurt.y, w: hurt.w, text: '+' + heal, kind: 'heal' });
+      // Heals the most hurt allies within reach (up to `targets` of them).
+      const hurt = unitsOf(S, pi).filter(v => v !== u && v.hp < v.maxHp && gap(u, v) <= ab('healer').reach)
+        .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, ab('healer').targets || 1);
+      for (const h of hurt) {
+        const heal = Math.min(ab('healer').heal, h.maxHp - h.hp);
+        h.hp += heal;
+        S.fx.push({ x: h.x, y: h.y, w: h.w, text: '+' + heal, kind: 'heal' });
       }
     }
   }
@@ -411,7 +487,7 @@ function moveUnit(S, uid, x, y) {
   u.moveLeft = 0;
   // King Chicken: after each move, 3 random allied Chickens become Chicken Knights.
   if (u.id === 'king_chicken') {
-    const hens = shuffle(unitsOf(S, u.owner).filter(v => v.id === 'chicken')).slice(0, 3);
+    const hens = shuffle(unitsOf(S, u.owner).filter(v => v.id === 'chicken')).slice(0, ab('king_chicken').knights);
     for (const h of hens) replaceUnit(S, h, 'chicken_knight');
     if (hens.length) log(S, `King Chicken knighted ${hens.length} Chicken${hens.length > 1 ? 's' : ''}.`, u.owner);
   }
@@ -421,13 +497,18 @@ function moveUnit(S, uid, x, y) {
 // The enemies a unit can attack right now.
 function attackTargets(S, u) {
   if (S.phase !== 'battle' || S.turn !== u.owner || u.attacked || u.atk <= 0 || u.cool > 0) return [];
-  return unitsOf(S, other(u.owner)).filter(e => gap(u, e) <= u.range);
+  // Arrows and bullets can't go through a wall.
+  const shot = u.range > 1 && (u.dmg === 'arrow' || u.dmg === 'bullet');
+  return unitsOf(S, other(u.owner)).filter(e => gap(u, e) <= u.range && !(shot && wallBetween(S, u, e)));
 }
 
 // A unit's attack damage, counting Bards next to it and a Wheelbarrow charge.
 function attackPower(S, u) {
-  let dmg = u.atk + unitsOf(S, u.owner).filter(b => b.id === 'bard' && b !== u && gap(b, u) <= 1).length;
-  if (u.charge) dmg *= 2;
+  let dmg = u.atk + ab('bard').boost * unitsOf(S, u.owner).filter(b => b.id === 'bard' && b !== u && gap(b, u) <= 1).length;
+  if (u.charge) dmg *= ab('wheelbarrow').charge;
+  dmg += flagBonus(S, u, 'atk');
+  // Cursed Sword: half damage (rounded down) while the curse lasts.
+  if (S.curse && S.curse[u.owner] > 0) dmg = Math.floor(dmg / 2);
   return dmg;
 }
 
@@ -462,13 +543,18 @@ function attack(S, uid, tid) {
   } else {
     const tx = t.x, ty = t.y;
     kills += dealDamage(S, u, t, dmg, type) ? 1 : 0;
-    if (u.id === 'snake_archer') summon(S, 'snake', u.owner, { x: tx, y: ty, w: t.w, h: t.h }, 1);
+    if (u.id === 'snake_archer') summon(S, 'snake', u.owner, { x: tx, y: ty, w: t.w, h: t.h }, ab('snake_archer').snakes);
+    // Chrono Mancer: whatever it hits (and doesn't kill) can't move next turn.
+    if (u.id === 'chrono_mancer' && S.units.includes(t)) {
+      t.frozen = ab('chrono_mancer').freeze;
+      log(S, `The Chrono Mancer froze the ${CARDS[t.id].name} in time.`, u.owner);
+    }
   }
 
   u.attacked = true;
   u.moveLeft = 0;
   u.charge = false;
-  if (u.id === 'ice_giant' || u.id === 'catapult') u.cool = 2;   // every other turn
+  if (ab(u.id).reload) u.cool = ab(u.id).reload;   // Ice Giant and Catapult: every other turn
   // Poacher: a kill lets it attack again (owner's rule). Each new kill
   // gives one more attack, so it can chain through weak enemies in range.
   if (u.id === 'poacher' && kills > 0) { u.attacked = false; log(S, 'Poacher got a kill and can attack again.', u.owner); }
@@ -493,6 +579,12 @@ function hitsFront(target, src, fromOwner) {
 // Deal damage to a unit. Returns true if it died.
 function dealDamage(S, src, t, amount, type, fromOwner = src && src.owner) {
   if (!S.units.includes(t)) return false;
+  // Dark Peasant: hits from outside its 3×3 (ranged attacks, battle cards,
+  // fire) do nothing to the units it protects.
+  if (amount > 0 && guarded(S, t) && (!src || gap(src, t) >= 2)) {
+    S.fx.push({ x: t.x, y: t.y, w: t.w, text: 'stopped', kind: 'block' });
+    return false;
+  }
   let dmg = amount, blocked = 0;
   if (t.shield && type !== 'above' && hitsFront(t, src, fromOwner)) {
     blocked = Math.floor(dmg * SHIELD_BLOCK[type]);
@@ -510,7 +602,8 @@ function dealDamage(S, src, t, amount, type, fromOwner = src && src.owner) {
 
   // Super Peasant: the first time it would die, it powers up instead.
   if (t.id === 'super_peasant' && !t.form) {
-    Object.assign(t, { form: 'super', hp: 60, maxHp: 60, atk: 20, spd: 4, fly: true, dmg: 'above' });
+    const sp = ab('super_peasant');
+    Object.assign(t, { form: 'super', hp: sp.hp, maxHp: sp.hp, atk: sp.atk, spd: sp.spd, fly: true, dmg: 'above' });
     log(S, 'That was no Peasant. SUPER PEASANT!', t.owner);
     return false;
   }
@@ -524,6 +617,7 @@ function dealDamage(S, src, t, amount, type, fromOwner = src && src.owner) {
 
 // The tiles a battle card hits when aimed at (x, y).
 function cardArea(id, x, y) {
+  if (CARDS[id].aim === false) return [];   // Time Dilation, Hands of Fate, Cursed Sword: no aiming
   const tiles = [];
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) tiles.push([x + i, y + j]);
   if (id === 'chicken_bomb') tiles.push([x, y - 2], [x, y + 2], [x - 2, y], [x + 2, y]);
@@ -539,17 +633,48 @@ function playBattleCard(S, pi, i, x, y) {
   p.battleCards.splice(i, 1);
   p.battleUsed++;
   log(S, `${p.name} played ${CARDS[id].name}!`, pi);
-  const tiles = cardArea(id, x, y);
-  const hit = new Set();
-  for (const [a, b] of tiles) {
-    const u = unitAt(S, a, b);
-    if (u && u.owner !== pi) hit.add(u);
-    else if (!u && id === 'chicken_bomb') spawn(S, 'chicken', pi, a, b);
+  const foe = other(pi);
+
+  // Cards that aren't aimed.
+  if (id === 'time_dilation') {
+    const theirs = S.players[foe].battleCards;
+    let lost = 0;
+    while (lost < ab(id).discard && theirs.length) { theirs.splice(Math.floor(Math.random() * theirs.length), 1); lost++; }
+    log(S, `Time Dilation: ${S.players[foe].name} lost ${lost} battle card${lost === 1 ? '' : 's'}.`, pi);
   }
-  const amount = { arrow_volley: 10, fireball: 15, chicken_bomb: 5 }[id];
-  const type = id === 'arrow_volley' ? 'arrow' : 'above';
-  for (const u of hit) dealDamage(S, null, u, amount, type, pi);
-  if (id === 'fireball') S.fires.push({ owner: pi, x: x - 1, y: y - 1, w: 3, h: 3, turnsLeft: 3 });
+  if (id === 'hands_of_fate') {
+    S.fate[pi] = true;
+    for (const u of unitsOf(S, pi)) { u.shield = true; u.shieldHp = null; }
+    log(S, `Hands of Fate: every one of ${p.name === 'You' ? 'your' : "the bot's"} units has a shield for the rest of the battle.`, pi);
+  }
+  if (id === 'cursed_sword') {
+    S.curse[foe] = ab(id).turns;
+    log(S, `Cursed Sword: ${S.players[foe].name === 'You' ? 'your' : "the bot's"} units do half damage for ${ab(id).turns} turns.`, pi);
+  }
+
+  // Holy Light heals your own units in the area.
+  if (id === 'holy_light') {
+    for (const u of new Set(cardArea(id, x, y).map(([a, b]) => unitAt(S, a, b)).filter(u => u && u.owner === pi))) {
+      const heal = Math.min(ab(id).heal, u.maxHp - u.hp);
+      if (heal > 0) { u.hp += heal; S.fx.push({ x: u.x, y: u.y, w: u.w, text: '+' + heal, kind: 'heal' }); }
+    }
+  }
+
+  // Damage cards hit enemies in the area.
+  if (ab(id).dmg) {
+    const hit = new Set();
+    let hens = 0;
+    // A Dark Peasant's 3×3 gets no Chickens from an enemy's Chicken Bomb.
+    const darkZone = (a, b) => unitsOf(S, foe).some(d => d.id === 'dark_peasant' && gap(d, { x: a, y: b, w: 1, h: 1 }) <= ab('dark_peasant').reach);
+    for (const [a, b] of cardArea(id, x, y)) {
+      const u = unitAt(S, a, b);
+      if (u && u.owner !== pi) hit.add(u);
+      else if (!u && id === 'chicken_bomb' && hens < ab(id).chickens && fits(S, a, b, 1, 1) && !darkZone(a, b)) { spawn(S, 'chicken', pi, a, b); hens++; }
+    }
+    const type = id === 'arrow_volley' ? 'arrow' : 'above';
+    for (const u of hit) dealDamage(S, null, u, ab(id).dmg, type, pi);
+    if (id === 'fireball') S.fires.push({ owner: pi, x: x - 1, y: y - 1, w: 3, h: 3, turnsLeft: ab(id).turns, burn: ab(id).burn });
+  }
   checkRoundEnd(S);
   return true;
 }
@@ -560,7 +685,12 @@ function endBattleTurn(S) {
   if (S.phase !== 'battle') return;
   for (const u of unitsOf(S, S.turn)) u.age++;
   S.noDamage = S.damaged ? 0 : S.noDamage + 1;
+  // Cursed Sword: one of the cursed side's turns is over.
+  if (S.curse && S.curse[S.turn] > 0) S.curse[S.turn]--;
   if (S.noDamage >= NO_DAMAGE_LIMIT) { endRound(S, null, `No damage for ${NO_DAMAGE_LIMIT} turns.`); return; }
+  // The turn limit, so a battle can't go on forever (default).
+  S.battleTurns++;
+  if (S.battleTurns >= BATTLE_TURN_LIMIT) { endRound(S, null, `The battle reached ${BATTLE_TURN_LIMIT} turns.`); return; }
   S.turn = other(S.turn);
   beginBattleTurn(S);
 }

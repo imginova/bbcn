@@ -75,7 +75,7 @@ function openBuilder(id) {
   const d = deckById(id);
   builder = {
     id: d ? d.id : null, cards: d ? d.cards.slice() : [], dirty: false,
-    rarity: 'all', type: 'all', q: '', missing: false, clearArm: false, cancelArm: false,
+    set: 'all', rarity: 'all', type: 'all', q: '', missing: false, clearArm: false, cancelArm: false,
   };
   $('bName').value = d ? d.name : `New deck ${save.decks.length + 1}`;
   $('bSearch').value = '';
@@ -90,6 +90,8 @@ function renderBuilder() {
 
   // Filter chips: rarity and card type.
   const chip = (attr, value, label, now) => `<button data-${attr}="${value}" aria-pressed="${now === value}">${label}</button>`;
+  $('bSet').innerHTML = chip('set', 'all', 'Both sets', b.set) +
+    Object.entries(SETS).map(([set, s]) => chip('set', set, esc(s.short), b.set)).join('');
   $('bRarity').innerHTML = chip('rar', 'all', 'All', b.rarity) +
     RARITIES.filter(r => r !== 'token').map(r => chip('rar', r, RARITY_NAME[r], b.rarity)).join('');
   $('bType').innerHTML = chip('type', 'all', 'All', b.type) +
@@ -100,7 +102,7 @@ function renderBuilder() {
   const shown = SET_CARDS.filter(id => {
     const c = CARDS[id];
     return (b.missing || owned(id) > 0) && (b.rarity === 'all' || c.rarity === b.rarity) &&
-      (b.type === 'all' || c.type === b.type) && (!q || (c.name + ' ' + (c.text || '')).toLowerCase().includes(q));
+      (b.type === 'all' || c.type === b.type) && (b.set === 'all' || c.set === b.set) && (!q || (c.name + ' ' + (c.text || '')).toLowerCase().includes(q));
   }).sort(byCost);
   $('bGrid').innerHTML = shown.length ? shown.map(id => {
     const have = owned(id), used = b.cards.filter(d => d === id).length, max = Math.min(have, copyLimit(id));
@@ -179,8 +181,10 @@ function builderSave() {
 
 function renderPacks(cards) {
   $('packCrowns').textContent = `${save.crowns} crowns`;
-  $('btnOpen').disabled = save.crowns < PACK_PRICE;
-  $('btnOpen').textContent = `Open a pack (${PACK_PRICE} crowns)`;
+  // One button per set: you pick which set's pack to open (owner's choice).
+  $('packButtons').innerHTML = Object.entries(SETS).map(([set, s]) =>
+    `<button class="big primary" data-set="${set}" ${save.crowns < PACK_PRICE ? 'disabled' : ''}>
+      ${esc(s.name)} pack<small>${PACK_PRICE} crowns · ${cardsOfSet(set).length} cards in the set</small></button>`).join('');
   if (cards) {
     $('packReveal').innerHTML = cards.map((id, i) =>
       `<div class="flip" style="animation-delay:${i * 140}ms">${owned(id) === cards.filter(c => c === id).length ? '<span class="newbadge">NEW</span>' : ''}${cardHtml(id)}</div>`).join('');
@@ -220,7 +224,10 @@ function checkAch() {
   // Show the new crown total wherever it's on screen.
   $('crownsTop').textContent = save.crowns;
   if (currentScreen === 'title') renderTitle();
-  if (currentScreen === 'packs') { $('packCrowns').textContent = `${save.crowns} crowns`; $('btnOpen').disabled = save.crowns < PACK_PRICE; }
+  if (currentScreen === 'packs') {
+    $('packCrowns').textContent = `${save.crowns} crowns`;
+    for (const b of document.querySelectorAll('#packButtons button')) b.disabled = save.crowns < PACK_PRICE;
+  }
   if (currentScreen === 'ach') renderAchievements();
 }
 
@@ -240,6 +247,7 @@ let matchToken = 0;   // changes when a match starts or is left, so an old bot t
 function startMatch() {
   if (deckProblem()) return;
   S = newMatch(playableDeck(), botDeck());
+  S.players[1].counter = botStrength();   // how hard the bot counters your board
   matchToken++;
   Object.assign(ui, { sel: null, discard: null, hover: null, busy: false, passArm: false });
   $('roundOver').hidden = true;

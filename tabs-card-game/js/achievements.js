@@ -26,7 +26,10 @@ const ACH_GROUPS = { start: 'Getting started', progress: 'Progress', match: 'In 
 const feat = (S, key) => S && S.feats ? S.feats[0][key] : 0;           // your feats this match
 const youWonMatch = S => !!S && S.phase === 'matchOver' && S.winner === 0;
 const ownCount = ids => ids.filter(id => owned(id) > 0).length;
-const COMMONS = SET_CARDS.filter(id => CARDS[id].rarity === 'common');
+// Collector and Completionist are about the first set, Gone Foul, so a new
+// set doesn't move the goalposts.
+const GONE_FOUL_CARDS = cardsOfSet('gone_foul');
+const COMMONS = GONE_FOUL_CARDS.filter(id => CARDS[id].rarity === 'common');
 
 // A deck counts as "built by you" if it's playable and isn't the starter
 // deck. Any of your saved decks counts.
@@ -56,10 +59,10 @@ const ACHIEVEMENTS = [
     done: () => save.stats.wins >= 25, progress: () => [save.stats.wins, 25] },
   { id: 'legendary_pull', name: 'Legendary Pull', desc: 'Get a Legendary card.', crowns: 100, group: 'progress',
     done: () => SET_CARDS.some(id => CARDS[id].rarity === 'legendary' && owned(id) > 0) },
-  { id: 'collector', name: 'Collector', desc: 'Own every Common card.', crowns: 100, group: 'progress',
+  { id: 'collector', name: 'Collector', desc: 'Own every Common card in Gone Foul.', crowns: 100, group: 'progress',
     done: () => ownCount(COMMONS) === COMMONS.length, progress: () => [ownCount(COMMONS), COMMONS.length] },
   { id: 'completionist', name: 'Completionist', desc: 'Own every card in Gone Foul.', crowns: 500, group: 'progress',
-    done: () => ownCount(SET_CARDS) === SET_CARDS.length, progress: () => [ownCount(SET_CARDS), SET_CARDS.length] },
+    done: () => ownCount(GONE_FOUL_CARDS) === GONE_FOUL_CARDS.length, progress: () => [ownCount(GONE_FOUL_CARDS), GONE_FOUL_CARDS.length] },
 
   // ---------- in a match ----------
   { id: 'flawless', name: 'Flawless', desc: 'Win a match 3–0.', crowns: 150, group: 'match',

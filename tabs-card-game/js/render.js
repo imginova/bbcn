@@ -38,6 +38,7 @@ function cardHtml(id, extra = '') {
     <div class="c-top"><span class="c-cost">${cost}</span><span class="c-rar">${RARITY_NAME[c.rarity]}</span></div>
     <div class="c-name">${esc(c.name)}</div>
     <div class="c-type">${TYPE_NAME[c.type]}${c.added ? ' · new' : ''}</div>
+    <div class="c-set">${SETS[c.set].short}</div>
     ${c.type === 'unit' ? statLine(c) : ''}
     ${c.text ? `<div class="c-text">${esc(c.text)}</div>` : ''}
   </div>`;
@@ -79,7 +80,8 @@ function renderStatus() {
     <div class="st-main"><span class="round">Round ${S.round}</span>
       <span class="score"><span class="t0">${S.score[0]}</span>–<span class="t1">${S.score[1]}</span></span>
       <span class="phase ph-${S.phase}">${phase}</span><span class="whose">${whose}</span>
-      ${S.phase === 'battle' ? `<span class="nodmg" title="15 turns in a row with no damage is a draw">No damage ${S.noDamage}/${NO_DAMAGE_LIMIT}</span>` : ''}
+      ${S.phase === 'battle' ? `<span class="nodmg" title="The battle is a draw after ${BATTLE_TURN_LIMIT} turns">Turn ${S.battleTurns + 1}/${BATTLE_TURN_LIMIT}</span>
+        <span class="nodmg" title="${NO_DAMAGE_LIMIT} turns in a row with no damage is a draw">No damage ${S.noDamage}/${NO_DAMAGE_LIMIT}</span>` : ''}
     </div>
     <div class="st-sides">${side(me, 0)}${side(bot, 1)}</div>`;
 }
@@ -95,10 +97,11 @@ function highlights() {
 
   if (S.phase === 'planning' && sel.kind === 'hand' && canPlay(S, 0, sel.i)) {
     const id = me.hand[sel.i], c = CARDS[id];
-    if (c.type === 'unit') {
+    if (c.type === 'unit' || c.place) {
+      const size = c.place || c;   // the Wall's size, or the unit's
       for (const t of planTargets(S, 0, id)) h.tiles.add(t.x + ',' + t.y);
       if (ui.hover && h.tiles.has(ui.hover.x + ',' + ui.hover.y)) {
-        for (let i = 0; i < c.w; i++) for (let j = 0; j < c.h; j++) h.area.add((ui.hover.x + i) + ',' + (ui.hover.y + j));
+        for (let i = 0; i < size.w; i++) for (let j = 0; j < size.h; j++) h.area.add((ui.hover.x + i) + ',' + (ui.hover.y + j));
       }
     }
     if (id === 'chickenification') for (const t of planTargets(S, 0, id)) h.targets.add(t.uid);
@@ -128,6 +131,9 @@ function renderBoard() {
     if (h.tiles.has(key) || aiming) cls.push('can');
     if (h.area.has(key)) cls.push('area');
     if (S.fires.some(f => x >= f.x && x < f.x + 3 && y >= f.y && y < f.y + 3)) cls.push('fire');
+    // The 3×3 a Dark Peasant protects, tinted in its side's color.
+    const dp = S.units.find(u => u.id === 'dark_peasant' && gap(u, { x, y, w: 1, h: 1 }) <= ab('dark_peasant').reach);
+    if (dp) cls.push('guard' + dp.owner);
     cells += `<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}"></div>`;
   }
   const pct = (n, of) => (n / of * 100) + '%';
@@ -146,6 +152,10 @@ function renderBoard() {
       <span class="u-hp">${u.hp}</span><span class="u-bar"><i style="width:${hpPct}%"></i></span>
     </button>`;
   }
+  // Walls (from the Wall card): they can't be clicked or broken.
+  const walls = (S.walls || []).map(w => `<div class="wall" title="Wall"
+    style="left:${pct(w.x, BOARD_W)};top:${pct(w.y, BOARD_H)};width:${pct(w.w, BOARD_W)};height:${pct(w.h, BOARD_H)}"></div>`).join('');
+  units = walls + units;
   let fx = '';
   for (const f of S.fx) {
     fx += `<span class="fx fx-${f.kind}" style="left:${pct(f.x + (f.w || 1) / 2, BOARD_W)};top:${pct(f.y, BOARD_H)}">${f.text}</span>`;
@@ -186,8 +196,8 @@ function renderDetail() {
       ${statLine(u.form ? { ...c, range: u.range } : c, u)}${c.text ? `<div class="c-text">${esc(c.text)}</div>` : ''}</div>`;
     if (S.phase === 'battle' && u.owner === 0 && myTurn()) {
       const atk = attackTargets(S, u).length, mv = u.moveLeft;
-      html += `<p class="hint">${mv > 0 ? `Can move ${mv} tile${mv > 1 ? 's' : ''} (blue). ` : ''}${atk ? 'Click a red-ringed enemy to attack.' :
-        u.attacked ? 'Already attacked this turn.' : u.cool > 0 ? 'Reloading: attacks every other turn.' : u.atk <= 0 ? "Doesn't attack." : 'No enemy in range.'}</p>`;
+      html += `<p class="hint">${mv > 0 ? `Can move ${mv} tile${mv > 1 ? 's' : ''} (blue). ` : u.held ? "Frozen in time: it can't move this turn. " : ''}${atk ? 'Click a red-ringed enemy to attack.' :
+        u.attacked ? 'Already attacked this turn.' : u.cool > 0 ? `Reloading: ${u.cool} more turn${u.cool > 1 ? 's' : ''}.` : u.atk <= 0 ? "Doesn't attack." : 'No enemy in range (walls block arrows and bullets).'}</p>`;
     }
   } else if (sel && sel.kind === 'hand' && me.hand[sel.i] != null) {
     const id = me.hand[sel.i], c = CARDS[id];
@@ -197,6 +207,7 @@ function renderDetail() {
       html += `<p class="hint warn">${c.cost > me.coins ? `You need ${c.cost} coins.` : me.actions <= 0 && usesAction(id) ? 'No actions left this turn.' :
         c.type === 'unit' ? 'No room left in your zone.' : 'There is nothing to use it on.'}</p>`;
     } else if (c.type === 'unit') html += `<p class="hint">Click a highlighted tile in your zone (left) to place it.</p>`;
+    else if (c.place) html += `<p class="hint">Click a highlighted tile between the two zones to build it there.</p>`;
     else if (id === 'chickenification') html += `<p class="hint">Click an enemy unit to turn it into a Chicken.</p>`;
     else if (id === 'social_pressure') {
       const n = ui.discard ? ui.discard.size : 0;
@@ -206,8 +217,11 @@ function renderDetail() {
         : `<button id="btnPlayCard" class="big">Choose cards to discard</button>`;
     } else html += `<button id="btnPlayCard" class="big">Play${c.cost ? ` for ${c.cost} coins` : ''}</button>`;
   } else if (sel && sel.kind === 'bcard' && me.battleCards[sel.i] != null) {
-    html = cardHtml(me.battleCards[sel.i], 'big');
-    html += `<p class="hint">${canPlayBattle(S, 0) ? 'Click the board to aim it. The yellow tiles get hit.' : `You can play ${BATTLE_CARDS_PER_TURN} battle card per turn.`}</p>`;
+    const id = me.battleCards[sel.i];
+    html = cardHtml(id, 'big');
+    if (!canPlayBattle(S, 0) || !myTurn()) html += `<p class="hint">You can play ${BATTLE_CARDS_PER_TURN} battle card per turn, on your turn.</p>`;
+    else if (CARDS[id].aim === false) html += `<button id="btnPlayBattle" class="big">Play it</button>`;
+    else html += `<p class="hint">Click the board to aim it. The yellow tiles ${id === 'holy_light' ? 'get healed' : 'get hit'}.</p>`;
   } else {
     html = `<p class="hint">${hintFor()}</p>`;
   }
