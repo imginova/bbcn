@@ -151,7 +151,7 @@ function newGame(night) {
     pup: { level: levelOf(PUPPET), wind: 100, out: false, outTimer: 0, warnT: 0 },
     // The vent crawlers (see crawler() above). Toy Chica also remembers if her vent was lit and how long
     // the right mask has been on; Mangle how long the light has been on them, and when they'll leave.
-    tch: { ...crawler(TCHICA, TC_INTERVAL), lit: false, maskT: 0 },
+    tch: { ...crawler(TCHICA, TC_INTERVAL), lit: false, maskT: 0, chirpT: 0 },
     mng: { ...crawler(MANGLE, MANGLE_INTERVAL), litT: 0, leaveAt: 0, inside: false, killAt: 0, radioT: 0 },
     en2: { ...crawler(ENDO, ENDO_INTERVAL), vent: pick(['L', 'R']), step: 0 },
     // Balloon Boy and JJ under the desk.
@@ -279,7 +279,8 @@ const VENTERS = ['tch', 'mng', 'en2'];
 const ventFree = (side, step) => !VENTERS.some(id => G[id].level > 0 && G[id].vent === side && G[id].step === step);
 const atOpening = V => V.vent && V.step === VENT_STEPS - 1;
 // Try to move crawler V one section closer (or into the far end of `side`). Returns true if it moved.
-function crawl(V, side) {
+// `sound` is the noise it makes: the shared metal clank, unless the crawler has its own (Toy Chica).
+function crawl(V, side, sound = sfx.ventMove) {
   if (!V.vent) {
     if (!ventFree(side, 0)) return false;
     V.vent = side;
@@ -289,7 +290,7 @@ function crawl(V, side) {
     V.step++;
   }
   if (onCam(VENT_CAM[V.vent])) camStatic(0.2);
-  sfx.ventMove(V.step / (VENT_STEPS - 1), V.vent);
+  sound(V.step / (VENT_STEPS - 1), V.vent);
   dirty = true;
   return true;
 }
@@ -303,17 +304,21 @@ function leaveVent(V) {
 // ---------- Toy Chica ----------
 // Crawls down one of the vents. At the opening: shine that vent (owner: "you do have to flash the vent")
 // and wear the right mask (left vent: Freddy, right vent: Bonnie, owner) for MASK_HOLD seconds.
+// She has her own sounds (on request): a squeaky crawl, a "ding-ding-DING" at the opening, a chirp every
+// TC_CHIRP seconds while she waits there, and a falling chirp when she's fooled. All come from her side.
 function updateToyChica(dt) {
   const V = G.tch;
   if (V.level === 0) return;
   if (atOpening(V)) {
     if (ventLit(V.vent)) V.lit = true;
+    V.chirpT -= dt;
+    if (V.chirpT <= 0) { sfx.tchWait(V.vent); V.chirpT = TC_CHIRP; }
     const right = V.vent === 'L' ? 'freddy' : 'bonnie';
     const result = maskCheck(V, V.lit && G.mask === right, MASK_HOLD, dt, reactWindow(V.level) + 2.5);
     if (result === 'gone') {
+      sfx.tchLeave(V.vent);
       leaveVent(V);
       V.timer = TC_INTERVAL * 3;
-      sfx.fooled();
     } else if (result === 'fail') lose(TCHICA);
     return;
   }
@@ -322,7 +327,9 @@ function updateToyChica(dt) {
   V.timer = TC_INTERVAL * rand(0.7, 1.3);
   if (Math.random() >= moveChance(V.level)) return;
   if (!V.vent && onCam('stage')) camStatic(0.3);
-  if (crawl(V, V.vent || pick(['L', 'R'])) && atOpening(V)) {
+  if (crawl(V, V.vent || pick(['L', 'R']), sfx.tchMove) && atOpening(V)) {
+    sfx.tchArrive(V.vent);
+    V.chirpT = TC_CHIRP + 0.5;   // the first chirp waits until the arrival sound is over
     V.lit = false;
     V.maskT = 0;
     V.deadline = G.t + reactWindow(V.level) + 2.5;
