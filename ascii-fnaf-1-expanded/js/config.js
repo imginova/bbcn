@@ -100,6 +100,9 @@ const pfStare = level => byLevel(level, 3.5, 1.6);
 // Every SUGAR_INTERVAL seconds a level/20 chance to move. With the monitor up, Sugar moves away from the
 // camera you're looking at; with it down, Sugar heads for your office. Doors don't stop Sugar (owner).
 const SUGAR_INTERVAL = 5;
+// Moving away from the camera is much quicker (on request, 2026-12-30: "take less time to move away"):
+// while the monitor is up, Sugar moves away every SUGAR_FLEE seconds, every time (no level chance).
+const SUGAR_FLEE = 1.2;
 
 // ---------- Cupcake ----------
 // Turns up with a noise somewhere in the office or on a camera. You have 70 - 3 x level seconds to
