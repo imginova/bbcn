@@ -1,0 +1,261 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCII FNAF 2: Expanded</title>
+<!--
+  =====================================================================
+  index.html: the page STRUCTURE (what is on the screen).
+
+  ASCII FNAF 2: Expanded is a fan game. It is not affiliated with Scott
+  Cawthon or Five Nights at Freddy's; the characters belong to their
+  creator.
+
+  This file only lists the pieces of the page: screens, buttons, empty
+  boxes the game draws into. How they look lives in style.css, and what
+  they do lives in the js/ folder (loaded at the very bottom).
+
+  Note: there is no <!doctype>, <html>, <head> or <body> here on purpose.
+  tools/build.js wraps the page in those for the website, and browsers
+  also cope fine when you double-click this file to open it locally.
+  The two <meta> lines at the very top are for that local case:
+  "charset utf-8" makes symbols like ✓ display correctly, and
+  "viewport" makes it fit a phone screen.
+
+  The game has four screens, and only one is visible at a time
+  (the others carry the `hidden` attribute):
+    #scr-title  title screen with the list of nights
+    #scr-setup  custom night: set each character's level
+    #scr-game   the night itself (HUD, office or monitor, controls)
+    #scr-win    6 AM, you survived
+  plus #scare (jumpscare and game over) and #howto ("How to play"),
+  which cover the whole window.
+  =====================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<div class="app">
+  <div class="topbar">
+    <span class="id">ASCII FNAF 2: Expanded · a fan game</span>
+    <button id="btnMute" type="button" aria-pressed="false">Sound on</button>
+  </div>
+
+  <div class="monitor">
+
+    <!-- TITLE -->
+    <section id="scr-title" class="title">
+      <p class="eyebrow">Night guard · 12 AM to 6 AM</p>
+      <h1>ASCII FNAF 2</h1>
+      <p class="line-tag">EXPANDED</p>
+      <p class="tag-line">No doors this time. A flashlight with a battery that runs down, two masks, a vent cover, an audio lure and a music box. Eighteen of them, old and new, a few more every night for six nights, then a custom night.</p>
+      <p class="trio" id="titleTags" aria-hidden="true"></p>
+      <!-- Night 1 to 6 and the custom night, filled by renderTitle() in screens.js. -->
+      <div class="menu nights" id="nightList"></div>
+      <div class="menu">
+        <button id="btnHowTitle" type="button">How to play <kbd>H</kbd></button>
+      </div>
+      <p class="keys">Turn sound on: most of them warn you with a sound first.</p>
+      <p class="keys">An unofficial fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's.</p>
+    </section>
+
+    <!-- SETUP -->
+    <section id="scr-setup" class="setup" hidden>
+      <p class="eyebrow">Night 7</p>
+      <h2>CUSTOM NIGHT</h2>
+      <p class="sub">Set each one from level 0 to 20. Level 0 switches it off for the night; at 20 it acts at every chance it gets and gives you the least time to react. Or pick a ready-made challenge.</p>
+      <div class="rows" id="rows"></div>
+      <!-- How the card you point at (or the selected one) works; filled by renderWho() in screens.js. -->
+      <p class="who-box" id="who" aria-live="polite"></p>
+      <div class="presets" id="presets"></div>
+      <!-- The picked challenge's flavour text (FLAVOR in data.js); empty when no challenge is picked. -->
+      <p class="flavor" id="presetFlavor"></p>
+      <p class="score" id="scoreLine"></p>
+      <div class="setup-actions">
+        <button id="btnStart" type="button" class="primary">Start night <kbd>Enter</kbd></button>
+        <button id="btnAll0" type="button">All 0</button>
+        <button id="btnAll20" type="button">All 20</button>
+        <button id="btnHowSetup" type="button">How to play</button>
+        <button id="btnBack" type="button">Back</button>
+      </div>
+      <p class="best" id="bestLine"></p>
+      <p class="keys">Point at a card to see how that character works · ↑ ↓ pick a character · ← → change its level (or hold − / +) · Enter starts · Esc goes back</p>
+    </section>
+
+    <!-- GAME -->
+    <section id="scr-game" hidden>
+      <div class="hud">
+        <div class="clock-box"><span class="lab" id="nightTag">NIGHT 1</span><div class="clock" id="clock">12:00 AM</div></div>
+        <div class="meter"><span class="lab">FLASHLIGHT</span><b id="bat">100%</b><span class="bars" id="batbar"></span></div>
+        <!-- What BB or JJ has taken, while they have it. -->
+        <div class="meter stolen" id="stolen"></div>
+      </div>
+      <!-- RWQFSFASXC's name to type, on its own strip above the view (render.js renderSubtitle). -->
+      <p class="subtitle" id="subtitle"></p>
+
+      <div class="viewport" id="viewport">
+        <div class="office" id="office">
+          <div class="office-room">
+            <pre class="art" id="ventL" aria-label="Left air vent"></pre>
+            <pre class="art" id="officeArt" aria-hidden="true"></pre>
+            <pre class="art" id="ventR" aria-label="Right air vent"></pre>
+          </div>
+        </div>
+        <!-- THE MONITOR: raised with the Camera button. A camera feed, its buttons and the map. -->
+        <div class="cams" id="cams" hidden>
+          <div class="feed">
+            <div class="feed-head"><span id="feedName">CAM 9 · SHOW STAGE</span><span class="rec">REC</span></div>
+            <pre class="art" id="feed"></pre>
+            <div class="feed-buttons">
+              <button id="btnLure" type="button" class="lure"><span>Audio lure <kbd>L</kbd></span> <span class="state" id="stLure">PLAY</span></button>
+              <div class="wind" id="wind" hidden>
+                <span class="bars" id="windBar"></span>
+                <button id="btnWind" type="button" class="hold">Wind (hold) <kbd>W</kbd></button>
+              </div>
+            </div>
+          </div>
+          <!-- The second game's map. Each button has an empty .mw span for its warning (the music box's ♪!). -->
+          <div class="map" id="map">
+            <button type="button" data-room="stage" style="grid-area:stage">CAM 9<br>Show stage<span class="mw"></span></button>
+            <button type="button" data-room="game" style="grid-area:game">CAM 10<br>Game area<span class="mw"></span></button>
+            <button type="button" data-room="prize" style="grid-area:prize">CAM 11<br>Prize corner<span class="mw"></span></button>
+            <button type="button" data-room="kids" style="grid-area:kids">CAM 12<br>Kid's cove<span class="mw"></span></button>
+            <button type="button" data-room="parts" style="grid-area:parts">CAM 8<br>Parts &amp; service<span class="mw"></span></button>
+            <button type="button" data-room="main" style="grid-area:main">CAM 7<br>Main hall<span class="mw"></span></button>
+            <button type="button" data-room="party3" style="grid-area:party3">CAM 3<br>Party room 3<span class="mw"></span></button>
+            <button type="button" data-room="party4" style="grid-area:party4">CAM 4<br>Party room 4<span class="mw"></span></button>
+            <button type="button" data-room="party1" style="grid-area:party1">CAM 1<br>Party room 1<span class="mw"></span></button>
+            <button type="button" data-room="ventL" style="grid-area:ventL">CAM 5<br>Left vent<span class="mw"></span></button>
+            <button type="button" data-room="ventR" style="grid-area:ventR">CAM 6<br>Right vent<span class="mw"></span></button>
+            <button type="button" data-room="party2" style="grid-area:party2">CAM 2<br>Party room 2<span class="mw"></span></button>
+            <span class="you">YOU</span>
+          </div>
+        </div>
+        <!-- The flashlight's circle of light; render.js moves it to the pointer. -->
+        <div class="beam" id="beam" hidden></div>
+        <!-- The mask: covers the whole view except two eye holes. An SVG is a drawing made of shapes;
+             "evenodd" means the two ovals are cut OUT of the big rectangle, leaving holes. Its color
+             (the Freddy or the Bonnie mask) comes from a class set by render.js. -->
+        <div class="mask-view" id="maskView" hidden aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path fill-rule="evenodd" d="M0 0H100V100H0Z M23 50a12.5 15 0 1 0 25 0a12.5 15 0 1 0 -25 0Z M52 50a12.5 15 0 1 0 25 0a12.5 15 0 1 0 -25 0Z"/>
+          </svg>
+          <span class="mask-name" id="maskName"></span>
+        </div>
+        <!-- The "NIGHT 3" card at the start of a night (render.js introHtml). -->
+        <div class="intro" id="intro" hidden></div>
+        <!-- A quick face when someone takes your things (it doesn't end the night). -->
+        <div class="mini-scare" id="miniScare" hidden><pre class="art shake" id="miniScareArt"></pre></div>
+      </div>
+
+      <div class="controls">
+        <button id="btnFm" type="button" class="mask-btn freddy"><span>Freddy mask<kbd>W</kbd></span><span class="state" id="stFm">OFF</span></button>
+        <button id="btnCam" type="button"><span>Camera<kbd>Space</kbd></span><span class="state"><span id="stCam">DOWN</span><span class="warn" id="camWarn" hidden> · ♪!</span></span></button>
+        <button id="btnHall" type="button" class="hold"><span>Hallway light<kbd>F</kbd></span><span class="state" id="stHall">HOLD</span></button>
+        <button id="btnBm" type="button" class="mask-btn bonnie"><span>Bonnie mask<kbd>S</kbd></span><span class="state" id="stBm">OFF</span></button>
+        <button id="btnVL" type="button" class="hold"><span>Left vent light<kbd>A</kbd></span><span class="state" id="stVL">HOLD</span></button>
+        <button id="btnCL" type="button"><span>Cover left vent<kbd>Q</kbd></span><span class="state" id="stCL">OPEN</span></button>
+        <button id="btnCR" type="button"><span>Cover right vent<kbd>E</kbd></span><span class="state" id="stCR">OPEN</span></button>
+        <button id="btnVR" type="button" class="hold"><span>Right vent light<kbd>D</kbd></span><span class="state" id="stVR">HOLD</span></button>
+      </div>
+      <p class="keys hint">W / S masks · Space cameras · hold F hallway light · hold A / D vent lights · hold the right mouse button (or G) for the flashlight where you point · Q / E vent cover · L audio lure · 1–9, 0, -, = cameras · W on CAM 11 winds · P pauses · M sound</p>
+
+      <div class="overlay" id="pause" hidden>
+        <h2>PAUSED</h2>
+        <div class="menu">
+          <button id="btnResume" type="button" class="primary">Resume <kbd>P</kbd></button>
+          <button id="btnHowPause" type="button">How to play</button>
+          <button id="btnQuit" type="button">Quit</button>
+        </div>
+        <!-- Who is on tonight, filled by showPause() in screens.js. -->
+        <p class="eyebrow">On tonight</p>
+        <p class="who-box" id="pauseInfo"></p>
+        <div class="mini-roster" id="pauseRoster"></div>
+      </div>
+    </section>
+
+    <!-- WIN -->
+    <section id="scr-win" class="endcard" hidden>
+      <p class="eyebrow" id="winTitle">Shift complete</p>
+      <div class="big">6:00 AM</div>
+      <p id="winMsg">You made it to morning.</p>
+      <div class="lvls" id="winLevels"></div>
+      <p class="best" id="winBest"></p>
+      <div class="menu">
+        <button id="btnAgainWin" type="button" class="primary">Next night <kbd>Enter</kbd></button>
+        <button id="btnLevelsWin" type="button">Title <kbd>C</kbd></button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- JUMPSCARE / GAME OVER -->
+<div id="scare" hidden>
+  <pre class="art" id="scareArt"></pre>
+  <div id="scareMsg" hidden>
+    <h2>GAME OVER</h2>
+    <p id="loseMsg"></p>
+    <div class="menu">
+      <button id="btnRetry" type="button" class="primary">Retry <kbd>Enter</kbd></button>
+      <button id="btnLevelsLose" type="button">Title <kbd>C</kbd></button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY -->
+<div id="howto" hidden>
+  <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="howtoTitle">
+    <h2 id="howtoTitle">HOW TO PLAY</h2>
+    <ul>
+      <li>Survive from 12 AM to 6 AM. Each hour lasts 30 real seconds. Beat a night to open the next; beat Night 6 to open the custom night.</li>
+      <li><b>No doors.</b> You have a flashlight (its battery only drains while a light is on), a Freddy mask, a Bonnie mask, a vent cover, the cameras and an audio lure on the cameras.</li>
+      <li><b>Lights:</b> hold F for the hallway, A / D for the left / right vent, or hold the right mouse button (or G) to shine the flashlight wherever you point: the hallway, a vent, under the desk... Lights don't work with a mask on or the camera up.</li>
+      <li><b class="c-tfr">Toy Freddy</b> and <b class="c-tbn">Toy Bonnie</b> turn up in the dark hallway. Light it to see who: Freddy mask for Toy Freddy, Bonnie mask for Toy Bonnie, until he leaves.</li>
+      <li><b class="c-pup">The Puppet</b>: hold Wind on CAM 11 to keep the music box wound.</li>
+      <li><b class="c-tch">Toy Chica</b> crawls through a vent (CAM 5 / 6). At the left vent: shine it and wear the Freddy mask. At the right vent: shine it and wear the Bonnie mask.</li>
+      <li><b class="c-bb">Balloon Boy</b> hides under your desk with a "hello": put on either mask until he leaves, or he takes your flashlight for a while.</li>
+      <li><b class="c-wfr">Withered Freddy</b> (slow) and <b class="c-wch">Withered Chica</b> (fast) walk to your office from Parts &amp; Service. Nothing stops them except the <b>audio lure</b>: on a camera, play it to pull anyone in that room or the rooms next to it there. It holds Freddy a short time and Chica a long time.</li>
+      <li><b class="c-mng">Mangle</b> crawls into a vent. When they reach the end, DON'T shine that vent for more than a second, or they get in. Leave them alone and they crawl away with a clatter.</li>
+      <li><b class="c-wfx">Withered Foxy</b> appears at the end of the hallway and comes closer. Keep the hallway lit to push him back.</li>
+      <li><b class="c-gtf">Golden Toy Freddy</b> can be in your office when you take a mask off: flip the camera up. <b class="c-wgf">Withered Golden Freddy</b> can be there when you flip the camera down: put on a mask for a moment.</li>
+      <li><b class="c-en2">Endo-02</b> is always in the vents and can switch vents. Track them on CAM 5 / 6 and slide the vent cover (Q / E) over their vent when they reach the opening. The cover only fits one vent.</li>
+      <li><b class="c-jj">JJ</b> hides under your desk (you see her eyes): shine the flashlight on her, or she takes both masks for a while.</li>
+      <li><b class="c-wbn">Withered Bonnie</b> appears in your office for a few seconds. DON'T put on a mask while he's there: he takes it for the rest of the night.</li>
+      <li><b class="c-sfr">Shadow Freddy</b> appears somewhere in your office: keep the flashlight on him until he fades.</li>
+      <li><b class="c-mmm">Mini Music Man</b> sometimes follows you on the cameras (he peeks in at the corner). While he does, don't look at CAM 5, 6 or 7: go to CAM 11 to send him back.</li>
+      <li><b class="c-sbb">Shadow BB</b> leaves something out of place on a camera (a party hat, an endoskeleton head, a vent door where there shouldn't be one). Find it and click it.</li>
+      <li><b class="c-rwq">RWQFSFASXC</b> is Shadow Bonnie (his official name): when he appears in your office, type his name before time runs out. While he's here, letter keys type instead of their usual job.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <tr><td>Freddy / Bonnie mask</td><td>W / S, or the buttons (not with the camera up)</td></tr>
+        <tr><td>Monitor up / down</td><td>Space, or the Camera button</td></tr>
+        <tr><td>Pick a camera</td><td>1 to 9, then 0, - and = for CAM 10, 11 and 12, or click a room on the map</td></tr>
+        <tr><td>Hallway light</td><td>Hold F, or hold the button</td></tr>
+        <tr><td>Vent lights</td><td>Hold A / D, or hold the buttons</td></tr>
+        <tr><td>Flashlight</td><td>Hold the right mouse button (or G) and point</td></tr>
+        <tr><td>Vent cover</td><td>Q / E, or the buttons</td></tr>
+        <tr><td>Audio lure</td><td>L, or the button on a camera</td></tr>
+        <tr><td>Wind the music box</td><td>Hold W or the Wind button on CAM 11</td></tr>
+        <tr><td>Pause / sound</td><td>P or Esc / M, or the button at the top</td></tr>
+      </table>
+    </div>
+    <div class="menu"><button id="btnHowClose" type="button" class="primary">Got it <kbd>Esc</kbd></button></div>
+  </div>
+</div>
+
+<!--
+  The game's code, split by job. ORDER MATTERS: each file can use
+  things defined in the files above it, so the basics load first and
+  main.js (which starts the game) loads last.
+-->
+<script src="js/helpers.js"></script>  <!-- tiny tools: $, store, pick, rand, byLevel -->
+<script src="js/config.js"></script>   <!-- numbers to tweak: battery, timing, difficulty -->
+<script src="js/data.js"></script>     <!-- cameras, vents, the characters, the nights and the challenges -->
+<script src="js/sound.js"></script>    <!-- every sound effect, generated in code -->
+<script src="js/art.js"></script>      <!-- ASCII pictures and the tools that draw them -->
+<script src="js/game.js"></script>     <!-- the rules: masks, lights, vents, winning, losing -->
+<script src="js/render.js"></script>   <!-- draws the night onto the screen -->
+<script src="js/screens.js"></script>  <!-- switching screens, the nights, custom night, how to play -->
+<script src="js/input.js"></script>    <!-- mouse and keyboard controls -->
+<script src="js/main.js"></script>     <!-- the game loop, and starting everything up -->
