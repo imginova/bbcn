@@ -76,6 +76,7 @@ const VENT_STEPS = 4;
 // (owner: "you do have to flash the vent") and wear the right mask (left vent: Freddy mask, right vent:
 // Bonnie mask, owner) for MASK_HOLD.
 const TC_INTERVAL = 4.5;
+const TC_CHIRP = 1.5;          // seconds between her chirps while she waits at the opening
 // Mangle: crawls in the same way. At the opening, DON'T light it up for more than MANGLE_FLASH seconds
 // (owner: "like a second") or Mangle gets in. Left alone, they leave after mangleStay seconds, with a
 // sound (owner). Once in your office, Mangle hangs from the ceiling and gets you after mangleKill

@@ -177,6 +177,33 @@ const sfx = (() => {
       tone(320 + 200 * progress, 0.08, { type: 'square', vol: vol * 0.5, pan });
       noise(0.12, { vol, freq: 1400, type: 'highpass', pan });
     },
+    // Toy Chica's own sounds, so you can tell her apart from the other crawlers (on request: "give toy
+    // chica audio cues"). Her crawl is a lighter, tinny scrape with a little squeak on top; like the
+    // clank, it gets louder and further to her side the closer she is.
+    tchMove(progress, side) {
+      const vol = 0.05 + 0.3 * progress, pan = panOf(side) * (0.3 + 0.6 * progress);
+      noise(0.16, { vol, freq: 2600, type: 'highpass', pan });
+      tone(900 + 300 * progress, 0.07, { type: 'triangle', vol: vol * 0.6, slide: 400, delay: 0.05, pan });
+    },
+    // Reaching the vent opening: a loud, bright "ding-ding-DING" from that side (left = Freddy mask,
+    // right = Bonnie mask).
+    tchArrive(side) {
+      const pan = panOf(side);
+      noise(0.1, { vol: 0.3, freq: 2000, type: 'highpass', pan });
+      [784, 988, 1319].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.22, delay: 0.05 + i * 0.11, pan }));
+    },
+    // Still waiting at the opening: a soft two-note chirp from her side every TC_CHIRP seconds.
+    tchWait(side) {
+      const pan = panOf(side);
+      tone(1047, 0.07, { type: 'triangle', vol: 0.1, pan });
+      tone(1319, 0.09, { type: 'triangle', vol: 0.1, delay: 0.09, pan });
+    },
+    // Fooled: the chirp falls and she scrapes back up the vent, fading away.
+    tchLeave(side) {
+      const pan = panOf(side);
+      tone(1319, 0.35, { type: 'triangle', vol: 0.14, slide: -800, pan });
+      for (let i = 0; i < 3; i++) noise(0.1, { vol: 0.18 - i * 0.05, freq: 2600, type: 'highpass', delay: 0.2 + i * 0.15, pan: pan * (1 - i * 0.25) });
+    },
     // Mangle's broken radio: a burst of garbled static and beeps.
     mangleRadio() {
       noise(0.25, { vol: 0.15, freq: 2500, type: 'highpass' });
