@@ -504,13 +504,19 @@ function tapCupcake() {
 // looking at (to the next room that's furthest from it, never into your office); with the monitor down,
 // Sugar heads for your office, either side. Doors don't stop Sugar. A meow from that side means Sugar
 // is in a hall corner, one move away.
+// Running away is quick (on request): with the monitor up, Sugar moves every SUGAR_FLEE seconds without
+// the level chance, and a longer wait left over from walking is cut down to SUGAR_FLEE.
 function updateSugar(dt) {
   const S = G.sug;
   if (S.level === 0) return;
+  if (G.cam) S.timer = Math.min(S.timer, SUGAR_FLEE);
   S.timer -= dt;
   if (S.timer > 0) return;
-  S.timer = SUGAR_INTERVAL * rand(0.7, 1.3);
-  if (Math.random() >= moveChance(S.level)) return;
+  if (G.cam) S.timer = SUGAR_FLEE;
+  else {
+    S.timer = SUGAR_INTERVAL * rand(0.7, 1.3);
+    if (Math.random() >= moveChance(S.level)) return;
+  }
   const options = neighbors(S.room);
   let next;
   if (G.cam) {
