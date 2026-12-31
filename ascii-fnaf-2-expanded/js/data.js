@@ -169,10 +169,14 @@ const everyone = level => lv(Object.fromEntries(SETUP.map(c => [c.id, level])));
 // Night 1 the masks and the music box, Night 2 the vent lights and the audio lure, Night 3 Mangle's
 // "don't shine", Night 4 the vent cover and aiming the flashlight, Night 5 the strange ones, Night 6
 // everyone. The levels are first guesses, rising a little every night.
+// Night 3 was eased on 2026-12-31 (on request: the owner got stuck on it). It had raised everyone from
+// Night 2 by two levels AND brought in four new ones at 4. Now Night 2's six only go up by one, and the
+// four new ones start low (2 or 3) so there's time to learn them. It was
+// lv({ tfr: 8, tbn: 8, pup: 7, tch: 6, bb: 6, wfr: 6, mng: 4, wfx: 4, wch: 4, gtf: 4 }).
 const NIGHTS = [
   { n: 1, levels: lv({ tfr: 5, tbn: 5, pup: 3 }) },
   { n: 2, levels: lv({ tfr: 6, tbn: 6, pup: 5, tch: 4, bb: 4, wfr: 4 }) },
-  { n: 3, levels: lv({ tfr: 8, tbn: 8, pup: 7, tch: 6, bb: 6, wfr: 6, mng: 4, wfx: 4, wch: 4, gtf: 4 }) },
+  { n: 3, levels: lv({ tfr: 7, tbn: 7, pup: 6, tch: 5, bb: 5, wfr: 5, mng: 2, wfx: 3, wch: 2, gtf: 2 }) },
   { n: 4, levels: lv({ tfr: 9, tbn: 9, pup: 8, tch: 8, bb: 7, wfr: 7, mng: 6, wfx: 6, wch: 6, gtf: 6, en2: 4, jj: 4, wbn: 4, sfr: 4 }) },
   { n: 5, levels: lv({ tfr: 10, tbn: 10, pup: 9, tch: 9, bb: 8, wfr: 8, mng: 8, wfx: 8, wch: 8, gtf: 7, en2: 6, jj: 6, wbn: 6, sfr: 6, mmm: 4, sbb: 4, wgf: 4, rwq: 4 }) },
   { n: 6, levels: lv({ tfr: 12, tbn: 12, pup: 10, tch: 10, bb: 10, wfr: 10, mng: 10, wfx: 10, wch: 10, gtf: 8, en2: 8, jj: 8, wbn: 8, sfr: 8, mmm: 7, sbb: 7, wgf: 7, rwq: 7 }) },

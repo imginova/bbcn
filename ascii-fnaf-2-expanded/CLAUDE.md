@@ -32,6 +32,8 @@ This file holds everything a new Claude session, or a person, needs to keep work
 
 **Night order (Claude's, on request):** Night 1 Toy Freddy, Toy Bonnie, the Puppet (masks, music box). Night 2 + Toy Chica, BB, Withered Freddy (vent lights, audio lure). Night 3 + Mangle, Withered Foxy, Withered Chica, Golden Toy Freddy. Night 4 + Endo-02, JJ, Withered Bonnie, Shadow Freddy (vent cover, aiming the flashlight). Night 5 + Mini Music Man, Shadow BB, Withered Golden Freddy, RWQFSFASXC. Night 6 everyone. The night card shows a one-line tip for each new character (`TIPS` in `data.js`).
 
+**Night 3 eased (2026-12-31, on request):** the owner got stuck on Night 3 (they didn't say who kept getting them). It had raised Night 2's six by two levels and added the four new ones at 4; now Night 2's six go up by one (Toy Freddy and Toy Bonnie 7, the Puppet 6, Toy Chica, BB and Withered Freddy 5) and the new ones start low (Withered Foxy 3; Mangle, Withered Chica and Golden Toy Freddy 2). Nights 4–6 and the challenges weren't changed, so the step from Night 3 to Night 4 is bigger now: ease Night 4 too if the owner gets stuck there.
+
 ## How a night works
 
 - **Clock:** 12 AM to 6 AM, `HOUR_SECONDS` (30) per hour; a night card first (the clock waits).
