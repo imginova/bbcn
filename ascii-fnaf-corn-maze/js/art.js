@@ -627,36 +627,42 @@ tint(SPRITES.dvf.cam, '\\/', 'r'); region(SPRITES.dvf.cam, 2, 6, 'w', 10, 20);
 // columns of it at a time; G.pan says which (0 = looking all the way left). Behind you is a separate
 // picture of the back wall (Shift turns around). Everything is drawn BY CODE from pieces placed at
 // [row, column], so nothing has to be counted by hand; render.js then draws whoever is there on top.
+// It was made more compact on request (2026-12-31): each wall used to be a full 84 columns with lots of
+// empty wall, so getting from one door to the other took a long pan. Now the walls are SIDE_W and the
+// front FRONT_W wide, and the side walls' posters hang under their windows.
 const VIEW_W = 84, VIEW_H = 20;
-const PANO_W = VIEW_W * 3;
+const SIDE_W = 58, FRONT_W = 64;
+const PANO_W = SIDE_W * 2 + FRONT_W;
 const PAN_MAX = PANO_W - VIEW_W;      // the furthest right you can look
 // Where each part of the room starts in the wide picture.
-const SECTION = { left: 0, front: VIEW_W, right: VIEW_W * 2 };
+const SECTION = { left: 0, front: SIDE_W, right: SIDE_W + FRONT_W };
+// Where you look at the start of a night: the desk, right in the middle of the view.
+const FRONT_PAN = SECTION.front + FRONT_W / 2 - VIEW_W / 2;
 // The side walls: each has a window and a door. [first row, first column, last row, last column] of the
-// INSIDE of the window and of the doorway (counted inside that wall's own part of the picture), and the
-// top-left corner of the poster on that wall.
+// INSIDE of the window and of the doorway (counted inside that wall's own part of the picture), the
+// top-left corner of the poster on that wall (12 wide, 6 tall), and where the window's name goes.
 const SIDE = {
-  L: { win: [4, 7, 9, 36], door: [3, 49, 15, 66], poster: [4, 71] },
-  R: { win: [4, 47, 9, 76], door: [3, 17, 15, 34], poster: [4, 3] },
+  L: { win: [4, 2, 9, 31], door: [3, 37, 15, 54], poster: [11, 2], label: [11, 17] },
+  R: { win: [4, 26, 9, 55], door: [3, 3, 15, 20], poster: [11, 44], label: [11, 28] },
 };
 // Where the four window visitors stand inside a window (columns from its left edge), so they never overlap.
 const WIN_SLOT = { pgf: 0, gif: 8, dkf: 15, ctc: 23 };
 // The posters on the front and back walls (top-left corners). Each poster is 12 wide and 6 tall.
-const FRONT_POSTER = { frontL: [2, 4], frontR: [2, 68] };
+const FRONT_POSTER = { frontL: [2, 1], frontR: [2, 51] };
 const BACK_POSTER = [2, 6];
 const POSTER_TEXT = {
   frontL: ['CORN MAZE', ' OPEN ALL', '  NIGHT!'], frontR: ['  LOST?', ' STAY IN', 'YOUR ROOM'],
   left: ['NO', 'RUNNING'], right: ['HAPPY', 'HARVEST'], back: [' PUMPKIN', '  PIE', ' $2.99'],
 };
 // Front: the monitor on the desk, the space under the desk, and the Plush Babies' spots there.
-const MONITOR_BOX = [5, 32];          // the monitor's top-left corner (it's 20 wide, 8 tall)
-const SCREEN_SPOT = [7, 35];          // the inside of its screen (14 wide, 3 tall)
+const MONITOR_BOX = [5, 22];          // the monitor's top-left corner (it's 20 wide, 8 tall)
+const SCREEN_SPOT = [7, 25];          // the inside of its screen (14 wide, 3 tall)
 const PLB_PLACE = {                   // where a Plush Baby sits at each of PLB_SPOTS (inside its part of the room)
-  desk: [10, 20], under: [14, 39], back: [12, 66],
+  desk: [10, 10], under: [14, 29], back: [12, 66],
   winL: [6, SIDE.L.win[1] + 12], doorL: [11, SIDE.L.door[1] + 7],
   winR: [6, SIDE.R.win[1] + 12], doorR: [11, SIDE.R.door[1] + 7],
 };
-const FAN_SPOT = [9, 60];
+const FAN_SPOT = [9, 45];
 const FAN_FRAMES = [[' .-. ', '(\\|/)', "('-')", '  |  '], [' .-. ', '(-+-)', "('-')", '  |  ']];
 const JIB_SPOT = [8, 33];             // the Jack in the Box's box, on the back wall's floor
 
@@ -666,7 +672,7 @@ const JIB_SPOT = [8, 33];             // the Jack in the Box's box, on the back 
 const withFrame = ([r1, c1, r2, c2], dc) => [r1 - 1, c1 - 1 + dc, r2 + 1, c2 + 1 + dc];   // a box plus its frame, moved over
 const LIGHT_SPOTS = {
   winL: withFrame(SIDE.L.win, SECTION.left), doorL: withFrame(SIDE.L.door, SECTION.left),
-  desk: [9, SECTION.front + 8, 12, SECTION.front + 30], under: [14, SECTION.front + 32, 16, SECTION.front + 51],
+  desk: [9, SECTION.front + 3, 12, SECTION.front + 20], under: [14, SECTION.front + 22, 16, SECTION.front + 41],
   doorR: withFrame(SIDE.R.door, SECTION.right), winR: withFrame(SIDE.R.win, SECTION.right),
 };
 const BACK_LIGHT_SPOTS = { back: [10, 60, 16, 74] };
@@ -694,9 +700,9 @@ function drawFloor(g) {
 
 // FRONT: posters, the monitor on the desk, the fan, the space under the desk.
 function frontGrid(fanOn, screenLines, screenCls) {
-  const g = blank(VIEW_W, VIEW_H);
-  write(g, 0, 0, '='.repeat(VIEW_W), 'wall');
-  write(g, 1, 38, '\\_____/', 'lamp');
+  const g = blank(FRONT_W, VIEW_H);
+  write(g, 0, 0, '='.repeat(FRONT_W), 'wall');
+  write(g, 1, 28, '\\_____/', 'lamp');
   for (const [id, [r, c]] of Object.entries(FRONT_POSTER)) poster(g, r, c, POSTER_TEXT[id]);
   // The monitor.
   const [mr, mc] = MONITOR_BOX;
@@ -708,13 +714,13 @@ function frontGrid(fanOn, screenLines, screenCls) {
   write(g, mr + 7, mc + 6, '[________]', 'room');
   screenLines.forEach((line, i) => write(g, SCREEN_SPOT[0] + i, SCREEN_SPOT[1] + Math.floor((14 - line.length) / 2), line, screenCls));
   // The desk: its top, the two sets of drawers, and the dark gap under it in the middle.
-  write(g, 13, 6, '[' + '='.repeat(70) + ']', 'desk');
+  write(g, 13, 2, '[' + '='.repeat(58) + ']', 'desk');
   for (let r = 14; r <= 16; r++) {
-    write(g, r, 6, '|' + (r === 15 ? '  [====]  [====]  [==]  ' : ' '.repeat(24)) + '|', 'desk');
-    write(g, r, 52, '|' + (r === 15 ? '  [==]  [====]  [====]  ' : ' '.repeat(24)) + '|', 'desk');
+    write(g, r, 2, '|' + (r === 15 ? '  [====]  [==]    ' : ' '.repeat(18)) + '|', 'desk');
+    write(g, r, 42, '|' + (r === 15 ? '    [==]  [====]  ' : ' '.repeat(18)) + '|', 'desk');
   }
-  write(g, 12, 10, 'c_|', 'room');            // a coffee cup
-  write(g, 12, 67, '[] [] ::', 'room');       // clutter
+  write(g, 12, 4, 'c_|', 'room');             // a coffee cup
+  write(g, 12, 53, '[] ::', 'room');          // clutter
   sprite(g, ...FAN_SPOT, FAN_FRAMES[fanOn ? Math.floor(performance.now() / 90) % 2 : 0], fanOn ? 'fan on' : 'fan');
   drawFloor(g);
   return g;
@@ -723,9 +729,9 @@ function frontGrid(fanOn, screenLines, screenCls) {
 // A side wall: the window (corn outside, dark unless lit), the door (shut, or a doorway that's dark
 // unless lit) and a poster.
 function sideGrid(side, winLit, doorLit, shut) {
-  const g = blank(VIEW_W, VIEW_H);
+  const g = blank(SIDE_W, VIEW_H);
   const S = SIDE[side];
-  write(g, 0, 0, '='.repeat(VIEW_W), 'wall');
+  write(g, 0, 0, '='.repeat(SIDE_W), 'wall');
   // The window.
   const [wr1, wc1, wr2, wc2] = S.win;
   write(g, wr1 - 1, wc1 - 1, '+' + '-'.repeat(wc2 - wc1 + 1) + '+', 'wood');
@@ -735,7 +741,7 @@ function sideGrid(side, winLit, doorLit, shut) {
     write(g, r, wc2 + 1, '|', 'wood');
     if (winLit) for (let c = wc1; c <= wc2; c++) if (c % 3 === 0) write(g, r, c, r === wr1 ? 'Y' : '|', r === wr1 ? 'tassel lit' : 'corn lit');
   }
-  write(g, wr2 + 2, wc1 + 10, side === 'L' ? 'LEFT WINDOW' : 'RIGHT WINDOW', 'dim');
+  write(g, ...S.label, side === 'L' ? 'LEFT WINDOW' : 'RIGHT WINDOW', 'dim');
   // The door: a frame, then either the shut door or the doorway.
   const [dr1, dc1, dr2, dc2] = S.door;
   write(g, dr1 - 1, dc1 - 1, '.' + '-'.repeat(dc2 - dc1 + 1) + '.', 'wood');
@@ -746,9 +752,8 @@ function sideGrid(side, winLit, doorLit, shut) {
   }
   write(g, dr1 - 2, dc1 + 2, side === 'L' ? 'LEFT DOOR (A)' : 'RIGHT DOOR (D)', shut ? 'door' : 'dim');
   if (shut) write(g, dr1 + 6, dc1 + 5, '[ SHUT ]', 'door');
-  // The poster (smaller ones on the side walls).
-  const [pr, pc] = S.poster;
-  poster(g, pr, pc - 1, POSTER_TEXT[side === 'L' ? 'left' : 'right'].map(l => ' ' + l));
+  // The poster, hanging under the window.
+  poster(g, ...S.poster, POSTER_TEXT[side === 'L' ? 'left' : 'right'].map(l => ' ' + l));
   drawFloor(g);
   return g;
 }
@@ -760,6 +765,7 @@ function panoGrid(left, front, right) {
     part.forEach((row, r) => row.forEach((cell, c) => { g[r][c0 + c] = cell; }));
   }
   for (const c of [SECTION.front - 1, SECTION.right]) for (let r = 1; r <= 16; r++) write(g, r, c, '|', 'wall1');
+  drawFloor(g);   // once across the whole room, so the tiles don't restart where the walls meet
   return g;
 }
 // The VIEW_W columns of a wide picture starting at column c0: the part of the room you're looking at.

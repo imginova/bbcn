@@ -46,8 +46,9 @@ const NOISE_FULL = 4;
 // ---------- looking around the office ----------
 // Like Frickbears (on request), the office is wider than the screen: hold the mouse in the outer
 // PAN_EDGE of the view (a fifth of it on each side) to look that way, at PAN_SPEED columns a second (all
-// the way from the left wall to the right wall takes about 1.2 seconds).
-const PAN_SPEED = 140;
+// the way from the left wall to the right wall takes about 0.9 seconds since the office got more compact;
+// it was 140 when the office was wider).
+const PAN_SPEED = 110;
 const PAN_EDGE = 0.2;
 
 // ---------- difficulty levels ----------

@@ -71,11 +71,13 @@ function renderGame(now) {
   $('jibWarn').hidden = !boxLow();
 }
 
-// What you're looking at, over the office picture: the back, or which part of the wide office.
+// What you're looking at, over the office picture: the back, or the part of the wide office in the middle
+// of the view.
 function lookingAt() {
   if (G.view === 'back') return 'BEHIND YOU';
-  if (G.pan < VIEW_W / 2) return 'LEFT WALL · WINDOW AND DOOR';
-  if (G.pan > PAN_MAX - VIEW_W / 2) return 'RIGHT WALL · DOOR AND WINDOW';
+  const middle = G.pan + VIEW_W / 2;
+  if (middle < SECTION.front + 8) return 'LEFT WALL · WINDOW AND DOOR';
+  if (middle > SECTION.right - 8) return 'RIGHT WALL · DOOR AND WINDOW';
   return 'FRONT · THE DESK';
 }
 
@@ -214,7 +216,7 @@ function drawHelpy(g, part) {
   const V = G.vhp;
   if (V.poster < 0 || POSTERS[V.poster].view !== part) return;
   const id = POSTERS[V.poster].id;
-  const [r, c] = id in FRONT_POSTER ? FRONT_POSTER[id] : id === 'back' ? BACK_POSTER : [SIDE[id === 'left' ? 'L' : 'R'].poster[0], SIDE[id === 'left' ? 'L' : 'R'].poster[1] - 1];
+  const [r, c] = id in FRONT_POSTER ? FRONT_POSTER[id] : id === 'back' ? BACK_POSTER : SIDE[id === 'left' ? 'L' : 'R'].poster;
   for (let i = 1; i <= 4; i++) write(g, r + i, c + 1, ' '.repeat(10), 'poster');
   sprite(g, r + 1, c + 1, SPRITES.vhp.poster, 'c-vhp');
   for (let rr = r; rr <= r + 5; rr++) for (let cc = c; cc <= c + 11; cc++) if (g[rr] && g[rr][cc]) g[rr][cc].cls += ' vhp-hit';
