@@ -266,9 +266,13 @@ pre [class*="c-"] { font-weight: 600; }
 /* Glitchtrap Handpuppet's camera flips left, under the HUD. It keeps its height even when empty, so
    the view below doesn't jump. */
 .flips { min-height: 1.5em; margin: 4px 0 0; font-size: 12px; letter-spacing: .14em; color: var(--c-ghp); text-align: center; }
-/* The flashlight on the office brightens the whole view; a power-out darkens it. */
-#officeArt.lit-view { filter: brightness(1.35); }
+/* The office picture: a crosshair, since you aim the flashlight with the mouse. A power-out darkens it. */
+#officeArt { cursor: crosshair; touch-action: none; }
 #officeArt.dark { filter: brightness(.35); }
+/* The flashlight: a soft circle of light around the pointer (render.js moves it). */
+.beam { position: absolute; left: var(--x); top: var(--y); width: 150px; height: 110px; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none; z-index: 2;
+  background: radial-gradient(ellipse at center, rgba(255, 250, 220, .3), rgba(255, 250, 220, .08) 60%, transparent 72%); }
 /* The flashlight on a camera. */
 #feed.flash { filter: brightness(1.45); }
 

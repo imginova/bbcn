@@ -68,18 +68,34 @@ let dirty = true;    // "something changed, redraw now" (render.js also redraws 
 // What you're holding down right now (input.js sets these):
 //   lightKey / lightButton / lightMouse   F, the Light button, or the right mouse button: the flashlight
 //   windKey / windButton                  W or the Wind button: winding the Jack in the Box
+//   panKey / panButton / panMouse         looking left (-1) or right (+1): the arrow keys, the Look
+//                                         buttons, or the mouse near the edge of the view
 let lightKey = false, lightButton = false, lightMouse = false;
 let windKey = false, windButton = false;
+let panKey = 0, panButton = 0, panMouse = 0;
 // Let go of everything (when pausing or starting a night, a key held at that moment would stay "held").
-function releaseAll() { lightKey = lightButton = lightMouse = windKey = windButton = false; }
+function releaseAll() { lightKey = lightButton = lightMouse = windKey = windButton = false; panKey = panButton = panMouse = 0; }
+// Where the mouse pointer is, worked out by input.js:
+//   where  'office' (over the office picture), 'view' (elsewhere over the view) or null
+//   r, c   the row and column of the character under the pointer, in the part of the picture you see
+//   x, y   the pointer's position in pixels inside the view (for drawing the light)
+const aim = { where: null, r: 0, c: 0, x: 0, y: 0 };
 
 // Is there power to use things right now? Not after a power-out.
 const powered = () => !G.powerOut;
-// Is the flashlight on? It shines on whatever you're looking at: the way you face in the office, or the
-// camera on the monitor.
+// Is the flashlight on? On the monitor it lights the camera you're watching; in the office it lights the
+// spot you point at with the mouse (on request: "aim with the mouse").
 const lightOn = () => powered() && (lightKey || lightButton || lightMouse);
-// Is the flashlight shining on that way of the office ('front', 'left', 'back' or 'right')?
-const litView = view => lightOn() && !G.cam && G.view === view;
+// Which of the spots the light can reach (LIGHT_SPOTS in art.js: a window, a doorway, the desk, under it,
+// or the back corner) the pointer is on right now, or null. The pointer's column is counted in the part of
+// the room you can see, so G.pan is added to find it in the whole wide office.
+function aimedSpot() {
+  if (G.cam || aim.where !== 'office') return null;
+  if (G.view === 'back') return spotAt(BACK_LIGHT_SPOTS, aim.r, aim.c);
+  return spotAt(LIGHT_SPOTS, aim.r, aim.c + Math.round(G.pan));
+}
+// Is the flashlight on and pointed at spot `id`?
+const litSpot = id => lightOn() && aimedSpot() === id;
 // Are you looking at camera `room` right now (monitor up, no static)? And shining the light on it?
 const onCam = room => G.cam && G.camRoom === room;
 const seeing = room => onCam(room) && performance.now() >= G.staticUntil;
@@ -121,7 +137,8 @@ function newGame(night) {
     heat: HEAT_START,              // degrees
     fan: false,                    // is the fan on?
     doors: { L: false, R: false }, // is each door closed?
-    view: 'front',                 // which way you face: 'front', 'left', 'back' or 'right'
+    view: 'office',                // 'office' (the wide room in front of you) or 'back' (turned around)
+    pan: SECTION.front,            // how far right you're looking in the wide office (0 = all the way left)
     cam: false,                    // is the monitor raised?
     camRoom: 'gate',               // which camera you are looking at
     over: false, paused: false,
@@ -177,6 +194,7 @@ const introShowing = () => performance.now() < G.introUntil;
 
 // ---------- the main rule loop ----------
 function update(dt) {
+  updatePan(dt);   // you can look around even while the night card is up
   if (introShowing()) return;
   G.t += dt;
   if (G.t >= HOUR_SECONDS * NIGHT_HOURS) return win();   // made it to 6 AM
@@ -337,7 +355,7 @@ function updatePlush(dt) {
     dirty = true;
     return;
   }
-  P.shineT = litView(PLB_SPOTS[P.spot].view) ? P.shineT + dt : 0;
+  P.shineT = litSpot(PLB_SPOTS[P.spot].id) ? P.shineT + dt : 0;
   if (P.shineT >= PLB_SHINE) { P.spot = -1; P.timer = plbWait(P.level); sfx.poof(); dirty = true; }
   else if (G.t >= P.deadline) lose(PLB);
 }
@@ -576,7 +594,7 @@ function updateGolden(dt) {
     dirty = true;
     return;
   }
-  F.shineT = litView(SIDE_VIEW[F.side]) ? F.shineT + dt : 0;
+  F.shineT = litSpot('win' + F.side) ? F.shineT + dt : 0;
   if (F.shineT >= GIF_SHINE) { sfx.gifOut(F.side); F.side = null; F.timer = gifWait(F.level); dirty = true; }
   else if (G.t >= F.deadline) lose(GIF);
 }
@@ -656,6 +674,7 @@ function powerOutStart() {
   G.powerOut = true;
   G.doors.L = G.doors.R = false;
   G.cam = false;
+  G.view = 'office';   // the dark turns you back round to face the office
   G.fan = false;
   sfx.fanOff();
   sfx.humOff();
@@ -693,13 +712,23 @@ function toggleFan() {
   dirty = true;
 }
 
-// Turn: by = -1 (left), +1 (right) or 2 (around). Turning puts the monitor down.
-function turn(by) {
+// Turn around to the back wall, or back to the office (Shift, on request). Turning puts the monitor down.
+function toggleTurn() {
   if (!ready()) return;
   G.cam = false;
-  G.view = VIEWS[(VIEWS.indexOf(G.view) + by + 4) % 4];
+  G.view = G.view === 'back' ? 'office' : 'back';
   sfx.turn();
   dirty = true;
+}
+
+// Looking left and right in the wide office: while the mouse is near an edge of the view (or an arrow
+// key or Look button is held), the view slides PAN_SPEED columns a second that way.
+function updatePan(dt) {
+  const dir = panKey || panButton || panMouse;
+  if (!dir || G.view !== 'office' || G.cam) return;
+  const before = G.pan;
+  G.pan = Math.max(0, Math.min(PAN_MAX, G.pan + dir * PAN_SPEED * dt));
+  if (G.pan !== before) dirty = true;
 }
 
 // Flipping the monitor up uses one of Glitchtrap Handpuppet's flips, if he's in. Returns false (and the
@@ -714,14 +743,14 @@ function flipUp() {
   return true;
 }
 
-// Raise or lower the monitor. Raising it turns you to face the desk.
+// Raise or lower the monitor. Raising it turns you back round to the office if you were facing the back.
 function toggleCam() {
   if (!ready()) return;
   if (G.cam) { G.cam = false; sfx.cam(); dirty = true; return; }
   if (G.powerOut) { sfx.deny(); return; }
   if (!flipUp()) return;
   G.cam = true;
-  G.view = 'front';
+  G.view = 'office';
   sfx.cam();
   camStatic(0.2);
   dirty = true;
@@ -734,7 +763,7 @@ function setCam(room) {
     if (G.powerOut) { sfx.deny(); return; }
     if (!flipUp()) return;
     G.cam = true;
-    G.view = 'front';
+    G.view = 'office';
   }
   G.camRoom = room;
   sfx.cam();

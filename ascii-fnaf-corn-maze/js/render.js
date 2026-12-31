@@ -42,7 +42,7 @@ function renderGame(now) {
   // ----- the view: office or monitor -----
   $('office').hidden = G.cam;
   $('cams').hidden = !G.cam;
-  $('viewName').textContent = G.powerOut ? 'THE POWER IS OUT' : G.cam ? '' : VIEW_NAME[G.view];
+  $('viewName').textContent = G.powerOut ? 'THE POWER IS OUT' : G.cam ? '' : lookingAt();
   if (G.cam) renderMonitor(now);
   else renderOffice();
 
@@ -64,11 +64,19 @@ function renderGame(now) {
   btn('btnLight', lightOn(), out ? 'NO POWER' : lightOn() ? 'ON' : 'HOLD', out);
   btn('btnFan', G.fan, G.fan ? 'ON' : 'OFF', out);
   btn('btnCam', G.cam, out ? 'NO POWER' : G.cam ? 'UP' : camsLocked() ? 'LOCKED' : active('ghp') ? `${G.ghp.left} LEFT` : 'DOWN', out || (camsLocked() && !G.cam));
-  const i = VIEWS.indexOf(G.view);
-  btn('btnTurnL', false, VIEW_SHORT[VIEWS[(i + 3) % 4]], false);
-  btn('btnTurnR', false, VIEW_SHORT[VIEWS[(i + 1) % 4]], false);
-  btn('btnTurnB', false, VIEW_SHORT[VIEWS[(i + 2) % 4]], false);
+  const looking = G.view === 'office' && !G.cam;
+  btn('btnLookL', panButton < 0, 'HOLD', !looking || G.pan <= 0);
+  btn('btnLookR', panButton > 0, 'HOLD', !looking || G.pan >= PAN_MAX);
+  btn('btnTurn', G.view === 'back', G.view === 'back' ? 'TO THE OFFICE' : 'TO THE BACK', false);
   $('jibWarn').hidden = !boxLow();
+}
+
+// What you're looking at, over the office picture: the back, or which part of the wide office.
+function lookingAt() {
+  if (G.view === 'back') return 'BEHIND YOU';
+  if (G.pan < VIEW_W / 2) return 'LEFT WALL · WINDOW AND DOOR';
+  if (G.pan > PAN_MAX - VIEW_W / 2) return 'RIGHT WALL · DOOR AND WINDOW';
+  return 'FRONT · THE DESK';
 }
 
 // The card shown for the first few seconds of a night, with a tip for each new character.
@@ -83,21 +91,32 @@ function introHtml() {
 }
 
 // ---------- the office ----------
+// Facing the office, the three parts of the wide room are drawn (each with whoever is there), pasted side
+// by side, and cut down to the part you're looking at (G.pan). Facing the back, just the back wall.
 function renderOffice() {
-  const v = G.view, lit = litView(v);
   let g;
-  if (v === 'front') g = frontView();
-  else if (v === 'back') g = backView();
-  else g = sideView(v === 'left' ? 'L' : 'R', lit);
-  drawPlush(g, v, lit);
-  drawHelpy(g, v);
+  if (G.view === 'back') {
+    g = backView();
+    drawPlush(g, 'back');
+    drawHelpy(g, 'back');
+  } else {
+    const left = sideView('L', litSpot('winL'), litSpot('doorL'));
+    const front = frontView();
+    const right = sideView('R', litSpot('winR'), litSpot('doorR'));
+    for (const [part, name] of [[left, 'left'], [front, 'front'], [right, 'right']]) { drawPlush(part, name); drawHelpy(part, name); }
+    g = cropGrid(panoGrid(left, front, right), Math.round(G.pan));
+  }
+  drawHints(g);
   drawBit(g, VIEW_W, 6);
   setHtml($('officeArt'), toHtml(g));
-  // The flashlight brightens the whole view; a power-out darkens it.
-  $('officeArt').classList.toggle('lit-view', lit);
-  $('officeArt').classList.toggle('dark', G.powerOut);
+  $('officeArt').classList.toggle('dark', G.powerOut);   // a power-out darkens it
+  // The flashlight's circle of light, around the pointer.
+  const beam = $('beam');
+  beam.hidden = !lightOn() || aim.where !== 'office';
+  beam.style.setProperty('--x', aim.x + 'px');
+  beam.style.setProperty('--y', aim.y + 'px');
   // The Wind button and bar, under the view while you face the Jack in the Box.
-  const onBox = v === 'back' && G.jib.level > 0;
+  const onBox = G.view === 'back' && G.jib.level > 0;
   $('wind').hidden = !onBox;
   if (onBox) {
     const w = Math.round(G.jib.wind);
@@ -129,10 +148,21 @@ function backView() {
   return g;
 }
 
-// Facing a side wall: whoever is in that doorway (only if the door is open) and at that window. In the
-// dark you only see their eyes; the light shows all of them. Jack-O Bonnie glows by himself.
-function sideView(side, lit) {
-  const g = sideGrid(side, lit, G.doors[side]);
+// The hints along the bottom of the view: which way you can still look, and Shift to turn around.
+function drawHints(g) {
+  const mid = G.view === 'back' ? 'SHIFT: TURN BACK AROUND' : 'SHIFT: TURN AROUND';
+  write(g, 19, Math.floor((VIEW_W - mid.length) / 2), mid, 'dim');
+  if (G.view === 'back') return;
+  if (G.pan > 0) write(g, 19, 1, '<< LOOK LEFT', 'dim');
+  if (G.pan < PAN_MAX) write(g, 19, VIEW_W - 14, 'LOOK RIGHT >>', 'dim');
+}
+
+// One side wall: whoever is in that doorway (only if the door is open) and at that window. In the dark
+// you only see their eyes; the flashlight pointed at the doorway or the window shows all of them. Jack-O
+// Bonnie glows by himself.
+function sideView(side, winLit, doorLit) {
+  const g = sideGrid(side, winLit, doorLit, G.doors[side]);
+  const lit = doorLit;
   const [dr1, dc1, dr2, dc2] = SIDE[side].door;
   const [wr1, wc1] = SIDE[side].win;
   const spot = DOOR_SPOT[side];
@@ -160,28 +190,29 @@ function sideView(side, lit) {
   if (active('ctc') && G.ctc.room === spot) atWin.push('ctc');
   for (const id of atWin) {
     const look = SPRITES[id].win, c = wc1 + WIN_SLOT[id];
-    if (lit) sprite(g, wr1, c, look, `c-${id}${id === 'dkf' ? ' blink' : ''}`);
+    if (winLit) sprite(g, wr1, c, look, `c-${id}${id === 'dkf' ? ' blink' : ''}`);
     else eyesOnly(g, wr1, c, look);
   }
   return g;
 }
 
-// A Plush Baby, if one is at a spot you're facing. Out at a door or window it's dark, so you only see its
-// eyes until the light finds it; on the desk, under it or behind you, the office lamp shows it.
-function drawPlush(g, v, lit) {
+// A Plush Baby, if one is in this part of the office (`part`: 'left', 'front', 'right' or 'back'). Out at
+// a door or window it's dark, so you only see its eyes until the light finds it; on the desk, under it or
+// behind you, the office lamp shows it.
+function drawPlush(g, part) {
   const P = G.plb;
-  if (P.spot < 0 || PLB_SPOTS[P.spot].view !== v) return;
-  const [r, c] = PLB_PLACE[PLB_SPOTS[P.spot].id];
-  const outside = v === 'left' || v === 'right';
-  if (outside && !lit) eyesOnly(g, r, c, SPRITES.plb.spot);
+  if (P.spot < 0 || PLB_SPOTS[P.spot].view !== part) return;
+  const id = PLB_SPOTS[P.spot].id, [r, c] = PLB_PLACE[id];
+  const outside = part === 'left' || part === 'right';
+  if (outside && !litSpot(id)) eyesOnly(g, r, c, SPRITES.plb.spot);
   else sprite(g, r, c, SPRITES.plb.spot, 'c-plb' + (P.shineT > 0 ? ' shone' : ''));
 }
 
-// Vampire Helpy on a poster you're facing. The whole poster gets `vhp-hit`, so a click anywhere on it
-// counts (input.js).
-function drawHelpy(g, v) {
+// Vampire Helpy, if he's on a poster in this part of the office. The whole poster gets `vhp-hit`, so a
+// click anywhere on it counts (input.js).
+function drawHelpy(g, part) {
   const V = G.vhp;
-  if (V.poster < 0 || POSTERS[V.poster].view !== v) return;
+  if (V.poster < 0 || POSTERS[V.poster].view !== part) return;
   const id = POSTERS[V.poster].id;
   const [r, c] = id in FRONT_POSTER ? FRONT_POSTER[id] : id === 'back' ? BACK_POSTER : [SIDE[id === 'left' ? 'L' : 'R'].poster[0], SIDE[id === 'left' ? 'L' : 'R'].poster[1] - 1];
   for (let i = 1; i <= 4; i++) write(g, r + i, c + 1, ' '.repeat(10), 'poster');
@@ -200,6 +231,7 @@ function drawBit(g, w, row) {
 // ---------- the monitor ----------
 function renderMonitor(now) {
   const room = G.camRoom;
+  $('beam').hidden = true;   // on the monitor the light lights the whole camera, so no circle
   $('feedName').textContent = `CAM ${ROOMS[room].cam} · ${ROOMS[room].name}`;
   let g;
   if (now < G.staticUntil) {

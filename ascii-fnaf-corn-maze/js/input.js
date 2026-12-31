@@ -30,9 +30,7 @@ onClick('btnAll0', () => setAllLevels(0));
 onClick('btnAll20', () => setAllLevels(MAX_LEVEL));
 onClick('btnDoorL', () => toggleDoor('L'));
 onClick('btnDoorR', () => toggleDoor('R'));
-onClick('btnTurnL', () => turn(-1));
-onClick('btnTurnR', () => turn(1));
-onClick('btnTurnB', () => turn(2));
+onClick('btnTurn', toggleTurn);
 onClick('btnCam', toggleCam);
 onClick('btnFan', toggleFan);
 onClick('btnResume', () => setPaused(false));
@@ -57,6 +55,8 @@ function holdButton(id, set) {
 }
 holdButton('btnLight', v => { lightButton = v; });
 holdButton('btnWind', v => { windButton = v; });
+holdButton('btnLookL', v => { panButton = v ? -1 : 0; });
+holdButton('btnLookR', v => { panButton = v ? 1 : 0; });
 
 // The list of nights on the title. Its buttons are rebuilt each time the title shows, so one listener
 // on the whole list catches them: closest() finds which button was clicked.
@@ -85,8 +85,33 @@ $('officeArt').addEventListener('pointerdown', e => {
   e.preventDefault();
 });
 
-// The flashlight also shines while the RIGHT mouse button is held down over the view.
+// ---------- looking around and aiming the flashlight ----------
+// Whenever the pointer moves over the view, work out two things:
+//   - is it near the left or right edge? Then look that way (panMouse, like Frickbears);
+//   - which row and column of the office picture is it on? That's where the flashlight points (aim).
+// getBoundingClientRect() gives an element's position and size on the screen in pixels.
 const view = $('viewport');
+function updateAim(e) {
+  const box = view.getBoundingClientRect();
+  aim.x = e.clientX - box.left;
+  aim.y = e.clientY - box.top;
+  const art = $('officeArt').getBoundingClientRect();
+  if (art.width && e.clientX >= art.left && e.clientX <= art.right && e.clientY >= art.top && e.clientY <= art.bottom) {
+    aim.where = 'office';
+    // How far across and down the picture the pointer is (0 to 1), times its size in characters.
+    const across = (e.clientX - art.left) / art.width;
+    aim.c = across * VIEW_W - 0.5;
+    aim.r = (e.clientY - art.top) / art.height * VIEW_H - 0.5;
+    panMouse = across < PAN_EDGE ? -1 : across > 1 - PAN_EDGE ? 1 : 0;
+  } else {
+    aim.where = e.clientX >= box.left && e.clientX <= box.right ? 'view' : null;
+    panMouse = 0;
+  }
+}
+view.addEventListener('pointermove', updateAim);
+view.addEventListener('pointerdown', updateAim);   // on a phone there's no "move" before a tap
+view.addEventListener('pointerleave', () => { aim.where = null; panMouse = 0; });
+// The flashlight also shines while the RIGHT mouse button is held down over the view.
 view.addEventListener('mousedown', e => { if (e.button === 2) { sfx.init(); lightMouse = true; e.preventDefault(); } });
 window.addEventListener('mouseup', e => { if (e.button === 2) lightMouse = false; });
 view.addEventListener('contextmenu', e => e.preventDefault());   // no right-click menu over the game
@@ -205,18 +230,18 @@ document.addEventListener('keydown', e => {
   } else if (currentScreen === 'game' && G && !G.over) {
     if (k === 'p' || k === 'Escape') { setPaused(!G.paused); return; }
     if (G.paused) return;
-    // The flashlight and Wind work while their key is HELD (released in keyup below).
+    // The flashlight, Wind and looking around work while their key is HELD (released in keyup below).
     if (k === 'f') { lightKey = true; return; }
     if (k === 'w') { windKey = true; return; }
+    if (k === 'ArrowLeft') { e.preventDefault(); panKey = -1; return; }
+    if (k === 'ArrowRight') { e.preventDefault(); panKey = 1; return; }
     // e.repeat is true for the extra presses a held-down key sends; we ignore those, so holding a key
     // doesn't open and shut a door over and over.
-    if (e.repeat) { if (k === ' ' || k.startsWith('Arrow')) e.preventDefault(); return; }
+    if (e.repeat) { if (k === ' ') e.preventDefault(); return; }
     if (k === ' ') { e.preventDefault(); toggleCam(); }
-    else if (k === 'q') toggleDoor('L');
-    else if (k === 'e') toggleDoor('R');
-    else if (k === 'a' || k === 'ArrowLeft') { e.preventDefault(); turn(-1); }
-    else if (k === 'd' || k === 'ArrowRight') { e.preventDefault(); turn(1); }
-    else if (k === 's' || k === 'ArrowDown') { e.preventDefault(); turn(2); }
+    else if (k === 'a') toggleDoor('L');     // doors on A and D, turning around on Shift (on request)
+    else if (k === 'd') toggleDoor('R');
+    else if (k === 'Shift') toggleTurn();
     else if (k === 'x') toggleFan();
     // 1 to 7 pick a camera (KEY_ROOM in data.js says which).
     else if (k in KEY_ROOM) setCam(KEY_ROOM[k]);
@@ -228,11 +253,12 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// Letting go of a held key switches the flashlight (or Wind) off.
+// Letting go of a held key switches the flashlight (or Wind, or looking around) off.
 document.addEventListener('keyup', e => {
-  const k = e.key.toLowerCase();
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'f') lightKey = false;
   else if (k === 'w') windKey = false;
+  else if ((k === 'ArrowLeft' && panKey < 0) || (k === 'ArrowRight' && panKey > 0)) panKey = 0;
 });
 
 // If the window loses focus (you clicked another window or alt-tabbed away), pause the night so

@@ -73,12 +73,10 @@ for (const from of SPOTS) {
 const GRF_ROUTE = ['gate', 'c', 'd', 'crib', 'j', 'tractor', 'rout'];
 
 // ---------- the office ----------
-// You face one of four ways: the front (desk, monitor, fan), the left wall (left door and window), the
-// back (the Jack in the Box) or the right wall (right door and window). Turning right goes round this
-// list; turning left goes round it backwards.
-const VIEWS = ['front', 'right', 'back', 'left'];
-const VIEW_NAME = { front: 'FRONT · THE DESK', left: 'LEFT · DOOR AND WINDOW', back: 'BEHIND YOU', right: 'RIGHT · DOOR AND WINDOW' };
-const SIDE_VIEW = { L: 'left', R: 'right' };
+// The office is one wide room: the left wall (a window and the left door), the front (desk, monitor, fan)
+// and the right wall (the right door and a window). You look around it with the mouse, like in
+// Frickbears (on request); Shift turns you around to the back wall (the Jack in the Box). The `view` of a
+// spot below says which of those four parts of the office it's in.
 // Where a Plush Baby can pop up (owner: "any door, window, in the back, on or under the desk"), which way
 // you have to face to see it, and which speaker its giggle comes from.
 const PLB_SPOTS = [
@@ -104,7 +102,7 @@ const POSTERS = [
 // They're in the order they join the nights, which is also the order of the custom night cards.
 const JIB = {
   id: 'jib', name: 'Jack in the Box', where: 'BEHIND YOU', inside: true,
-  desc: 'Sits in his box at the back of your office. Turn around (S) and hold Wind to keep him wound, or he pops out.',
+  desc: 'Sits in his box at the back of your office. Turn around (Shift) and hold Wind to keep him wound, or he pops out.',
   how: 'popped out of his box',
 };
 const GRF = {
@@ -211,7 +209,7 @@ const newOn = n => SETUP.filter((c, i) => NIGHTS[n - 1].levels[i] > 0 && (n === 
 const goneOn = n => n === 1 ? [] : SETUP.filter((c, i) => NIGHTS[n - 1].levels[i] === 0 && NIGHTS[n - 2].levels[i] > 0);
 // A one-line tip for each new character, shown on the night card when they first appear.
 const TIPS = {
-  jib: 'turn around (S), hold Wind (W)', grf: 'shut the RIGHT door when he runs; watch him to slow him',
+  jib: 'turn around (Shift), hold Wind (W)', grf: 'shut the RIGHT door when he runs; watch him to slow him',
   plb: 'find it, shine the light (F)', job: 'close the door he\'s at; the fan (X) cools you',
   vhp: 'click him on the poster', pkb: 'shine his pumpkin on the edge cameras', drb: 'shut his door; noise speeds him up',
   spb: 'close the door on the pile (costs 3%)', dkf: 'shut the door on the side he charges from',
@@ -229,19 +227,21 @@ const TIPS = {
 // Night 4 to harder than Night 6: each themed one pushes its theme high with a crowd behind it.
 // The list is in rough order of difficulty, easiest first, and All 20 must stay last (the maximum).
 // No two challenges may have exactly the same levels, or the second could never be matched.
+// History: every challenge went to v2 on 2026-12-31, when the office became one wide room you look around
+// with the mouse and the flashlight started needing aiming (both take a little longer than before).
 const PRESETS = [
-  { name: 'Back to work', v: 1, levels: lv({ jib: 8, grf: 8, plb: 8, job: 7, vhp: 7, pkb: 7, drb: 6, spb: 6, dkf: 6, ctc: 5, mpb: 5, gif: 5, pgf: 5 }) },
-  { name: 'Door duty', v: 1, levels: lv({ grf: 15, drb: 15, job: 14, spb: 14, dkf: 14, pgf: 12, jib: 8, plb: 8 }) },
-  { name: 'Window shopping', v: 1, levels: lv({ gif: 16, pgf: 16, dkf: 14, ctc: 12, plb: 10, jib: 8, grf: 8 }) },
-  { name: 'Plush pile', v: 1, levels: lv({ plb: 16, spb: 16, mpb: 16, jib: 10, vhp: 10, grf: 8, pkb: 8 }) },
-  { name: 'Quiet please', v: 1, levels: lv({ ctc: 16, drb: 16, bit: 15, job: 12, jib: 10, grf: 8, plb: 8 }) },
-  { name: 'Pumpkin patch', v: 1, levels: lv({ pkb: 16, mpb: 15, ghp: 12, hgt: 12, grf: 10, jib: 8, vhp: 8 }) },
-  { name: 'Glitched', v: 1, levels: lv({ hgt: 16, ghp: 15, bit: 15, vhp: 14, pkb: 10, mpb: 10, jib: 8, grf: 8 }) },
-  { name: 'Fox hunt', v: 1, levels: lv({ grf: 18, pgf: 18, bit: 18, gif: 12, drb: 10, jib: 8, plb: 8 }) },
-  { name: 'Everyone at 10', v: 1, levels: everyone(10) },
-  { name: 'Night 7', v: 1, levels: lv({ jib: 13, grf: 13, plb: 13, job: 12, vhp: 12, pkb: 12, drb: 12, spb: 12, dkf: 12, ctc: 11, mpb: 11, gif: 11, pgf: 11, hgt: 10, ghp: 10, bit: 10 }) },
-  { name: 'Everyone at 15', v: 1, levels: everyone(15) },
-  { name: 'All 20', v: 1, levels: everyone(20) },
+  { name: 'Back to work', v: 2, levels: lv({ jib: 8, grf: 8, plb: 8, job: 7, vhp: 7, pkb: 7, drb: 6, spb: 6, dkf: 6, ctc: 5, mpb: 5, gif: 5, pgf: 5 }) },
+  { name: 'Door duty', v: 2, levels: lv({ grf: 15, drb: 15, job: 14, spb: 14, dkf: 14, pgf: 12, jib: 8, plb: 8 }) },
+  { name: 'Window shopping', v: 2, levels: lv({ gif: 16, pgf: 16, dkf: 14, ctc: 12, plb: 10, jib: 8, grf: 8 }) },
+  { name: 'Plush pile', v: 2, levels: lv({ plb: 16, spb: 16, mpb: 16, jib: 10, vhp: 10, grf: 8, pkb: 8 }) },
+  { name: 'Quiet please', v: 2, levels: lv({ ctc: 16, drb: 16, bit: 15, job: 12, jib: 10, grf: 8, plb: 8 }) },
+  { name: 'Pumpkin patch', v: 2, levels: lv({ pkb: 16, mpb: 15, ghp: 12, hgt: 12, grf: 10, jib: 8, vhp: 8 }) },
+  { name: 'Glitched', v: 2, levels: lv({ hgt: 16, ghp: 15, bit: 15, vhp: 14, pkb: 10, mpb: 10, jib: 8, grf: 8 }) },
+  { name: 'Fox hunt', v: 2, levels: lv({ grf: 18, pgf: 18, bit: 18, gif: 12, drb: 10, jib: 8, plb: 8 }) },
+  { name: 'Everyone at 10', v: 2, levels: everyone(10) },
+  { name: 'Night 7', v: 2, levels: lv({ jib: 13, grf: 13, plb: 13, job: 12, vhp: 12, pkb: 12, drb: 12, spb: 12, dkf: 12, ctc: 11, mpb: 11, gif: 11, pgf: 11, hgt: 10, ghp: 10, bit: 10 }) },
+  { name: 'Everyone at 15', v: 2, levels: everyone(15) },
+  { name: 'All 20', v: 2, levels: everyone(20) },
 ];
 
 // One line of flavour text per challenge, shown under the list when it's picked.
