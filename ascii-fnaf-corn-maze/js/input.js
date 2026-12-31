@@ -1,0 +1,255 @@
+/* =====================================================================
+   input.js: mouse and keyboard CONTROLS.
+
+   Nothing here decides what happens in the game. It only listens for
+   clicks, key presses and mouse movement, and calls the right function
+   from game.js or screens.js.
+
+   addEventListener('click', fn) means "whenever this is clicked, run fn".
+   ===================================================================== */
+
+// ---------- buttons ----------
+// onClick(id, fn): run fn when the button with that id is clicked.
+// The blur() at the end takes keyboard focus off a button you CLICKED, so pressing
+// Space afterwards raises the monitor instead of clicking that button again.
+// (e.detail counts mouse clicks; it is 0 when the "click" came from the keyboard.)
+const onClick = (id, fn) => $(id).addEventListener('click', e => {
+  sfx.init();
+  fn(e);
+  if (e.detail) e.currentTarget.blur();
+});
+
+onClick('btnMute', toggleMute);
+onClick('btnHowTitle', openHowto);
+onClick('btnHowSetup', openHowto);
+onClick('btnHowPause', openHowto);
+onClick('btnHowClose', closeHowto);
+onClick('btnStart', startCustom);
+onClick('btnBack', () => show('title'));
+onClick('btnAll0', () => setAllLevels(0));
+onClick('btnAll20', () => setAllLevels(MAX_LEVEL));
+onClick('btnDoorL', () => toggleDoor('L'));
+onClick('btnDoorR', () => toggleDoor('R'));
+onClick('btnTurnL', () => turn(-1));
+onClick('btnTurnR', () => turn(1));
+onClick('btnTurnB', () => turn(2));
+onClick('btnCam', toggleCam);
+onClick('btnFan', toggleFan);
+onClick('btnResume', () => setPaused(false));
+onClick('btnQuit', () => { showPause(false); goBack(); });
+onClick('btnAgainWin', winNext);
+onClick('btnLevelsWin', goBack);
+onClick('btnRetry', () => startNight(lastNight));
+onClick('btnLevelsLose', goBack);
+
+// The buttons that only work while HELD (the flashlight and Wind). "pointer" events cover mouse, touch
+// and pen alike; setPointerCapture keeps the button held even if the pointer slides off it.
+function holdButton(id, set) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => {
+    sfx.init();
+    set(true);
+    b.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdButton('btnLight', v => { lightButton = v; });
+holdButton('btnWind', v => { windButton = v; });
+
+// The list of nights on the title. Its buttons are rebuilt each time the title shows, so one listener
+// on the whole list catches them: closest() finds which button was clicked.
+$('nightList').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  sfx.init();
+  if (b.id === 'btnCustom') openCustom();
+  else playNight(Number(b.dataset.night));
+});
+
+// One listener for the whole camera map. Its data-room="..." attribute (in index.html) says which room it is.
+$('map').addEventListener('click', e => {
+  const b = e.target.closest('button[data-room]');
+  if (!b) return;
+  setCam(b.dataset.room);
+  if (e.detail) b.blur();
+});
+
+// Vampire Helpy on a poster: click him. The picture is redrawn many times a second, so we react the
+// moment the button goes DOWN.
+$('officeArt').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !e.target.closest('.vhp-hit')) return;
+  sfx.init();
+  tapHelpy();
+  e.preventDefault();
+});
+
+// The flashlight also shines while the RIGHT mouse button is held down over the view.
+const view = $('viewport');
+view.addEventListener('mousedown', e => { if (e.button === 2) { sfx.init(); lightMouse = true; e.preventDefault(); } });
+window.addEventListener('mouseup', e => { if (e.button === 2) lightMouse = false; });
+view.addEventListener('contextmenu', e => e.preventDefault());   // no right-click menu over the game
+
+// ---------- custom night cards ----------
+// The − and + buttons change a level; clicking anywhere else on a card selects it.
+$('rows').addEventListener('click', e => {
+  const step = e.target.closest('.step');
+  if (step) {
+    // A mouse or finger already changed the level on pointerdown (see the hold-to-repeat code below).
+    // e.detail is 0 when the "click" came from the keyboard (Enter/Space on a focused button).
+    if (e.detail) step.blur();
+    else changeLevel(Number(step.dataset.i), Number(step.dataset.d));
+    return;
+  }
+  const row = e.target.closest('.lvrow');
+  if (row) { sel = Number(row.dataset.i); renderSetup(); }
+});
+
+// Pointing at a card shows how that character works in the info box; moving off the grid goes back
+// to the selected card. "pointerover" fires each time the pointer moves onto a new element.
+$('rows').addEventListener('pointerover', e => {
+  const row = e.target.closest('.lvrow');
+  const i = row ? Number(row.dataset.i) : -1;
+  if (i !== hoverCard) { hoverCard = i; renderWho(); }
+});
+$('rows').addEventListener('pointerleave', () => { hoverCard = -1; renderWho(); });
+
+// The same on the pause panel's cards (it has no "selected" card, so leaving shows the hint again).
+$('pauseRoster').addEventListener('pointerover', e => {
+  const card = e.target.closest('.mini-card');
+  if (card) $('pauseInfo').innerHTML = whoHtml(Number(card.dataset.i));
+});
+
+// Holding − or + keeps changing the level, like holding down a key: one step straight away,
+// then after a short pause (400 ms) one step every 70 ms until you let go or it hits 0 / 20.
+let holdTimer = 0;
+function stopHold() { clearTimeout(holdTimer); holdTimer = 0; }
+function startHold(i, d) {
+  stopHold();
+  changeLevel(i, d);
+  const repeat = delay => {
+    holdTimer = setTimeout(() => {
+      const before = levels[i];
+      changeLevel(i, d);
+      if (levels[i] !== before) repeat(70);   // stop repeating once it can't go any further
+    }, delay);
+  };
+  repeat(400);
+}
+$('rows').addEventListener('pointerdown', e => {
+  const step = e.target.closest('.step');
+  if (!step || e.button !== 0) return;   // e.button 0 = the main mouse button (or a finger)
+  sfx.init();
+  startHold(Number(step.dataset.i), Number(step.dataset.d));
+});
+// Letting go anywhere, sliding off the button, or leaving the window stops the repeat.
+for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, stopHold);
+$('rows').addEventListener('pointerout', e => { if (e.target.closest('.step')) stopHold(); });
+$('rows').addEventListener('contextmenu', e => { if (e.target.closest('.step')) e.preventDefault(); });   // no long-press menu on phones
+
+// The challenge buttons under the cards. data-preset="2" means PRESETS[2].
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('[data-preset]');
+  if (!b) return;
+  sfx.init();
+  applyPreset(PRESETS[Number(b.dataset.preset)]);
+  if (e.detail) b.blur();
+});
+
+// Clicking the dark area around the How to play panel closes it.
+$('howto').addEventListener('click', e => { if (e.target.id === 'howto') closeHowto(); });
+
+// ---------- keyboard ----------
+// One listener for every key press. What a key does depends on which screen is showing.
+// e.key is the key's name: 'a', 'Enter', ' ' (Space), 'ArrowUp', ...
+// e.preventDefault() stops the browser's own reaction (like Space scrolling the page).
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;   // leave shortcuts like Ctrl+R alone
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;   // 'A' and 'a' do the same thing
+  // Let a focused button handle its own Space/Enter.
+  if ((k === ' ' || k === 'Enter') && e.target instanceof HTMLButtonElement) return;
+  sfx.init();
+  if (k === 'm') { toggleMute(); return; }
+
+  // The How to play panel is open: only Esc / Enter (close it) do anything.
+  if (!$('howto').hidden) {
+    if (k === 'Escape' || k === 'Enter') { e.preventDefault(); closeHowto(); }
+    return;
+  }
+
+  // Game over is showing (but not during the jumpscare itself).
+  if (!$('scare').hidden) {
+    if ($('scareMsg').hidden) return;
+    if (k === 'Enter' || k === 'r') { e.preventDefault(); startNight(lastNight); }
+    else if (k === 'c' || k === 'Escape') goBack();
+    return;
+  }
+
+  if (currentScreen === 'title') {
+    if (k === 'Enter') { e.preventDefault(); playNight(nextNight()); }
+    else if (/^[1-6]$/.test(k)) playNight(Number(k));
+    else if (k === 'c') openCustom();
+    else if (k === 'h') openHowto();
+
+  } else if (currentScreen === 'setup') {
+    // % SETUP.length wraps around: going down from the last card lands on the first.
+    if (k === 'ArrowUp' || k === 'w') { e.preventDefault(); sel = (sel + SETUP.length - 1) % SETUP.length; renderSetup(); }
+    else if (k === 'ArrowDown' || k === 's') { e.preventDefault(); sel = (sel + 1) % SETUP.length; renderSetup(); }
+    else if (k === 'ArrowLeft' || k === 'a') { e.preventDefault(); changeLevel(sel, -1); }
+    else if (k === 'ArrowRight' || k === 'd') { e.preventDefault(); changeLevel(sel, 1); }
+    else if (k === 'Enter') { e.preventDefault(); startCustom(); }
+    else if (k === 'Escape') show('title');
+    else if (k === 'h') openHowto();
+
+  } else if (currentScreen === 'game' && G && !G.over) {
+    if (k === 'p' || k === 'Escape') { setPaused(!G.paused); return; }
+    if (G.paused) return;
+    // The flashlight and Wind work while their key is HELD (released in keyup below).
+    if (k === 'f') { lightKey = true; return; }
+    if (k === 'w') { windKey = true; return; }
+    // e.repeat is true for the extra presses a held-down key sends; we ignore those, so holding a key
+    // doesn't open and shut a door over and over.
+    if (e.repeat) { if (k === ' ' || k.startsWith('Arrow')) e.preventDefault(); return; }
+    if (k === ' ') { e.preventDefault(); toggleCam(); }
+    else if (k === 'q') toggleDoor('L');
+    else if (k === 'e') toggleDoor('R');
+    else if (k === 'a' || k === 'ArrowLeft') { e.preventDefault(); turn(-1); }
+    else if (k === 'd' || k === 'ArrowRight') { e.preventDefault(); turn(1); }
+    else if (k === 's' || k === 'ArrowDown') { e.preventDefault(); turn(2); }
+    else if (k === 'x') toggleFan();
+    // 1 to 7 pick a camera (KEY_ROOM in data.js says which).
+    else if (k in KEY_ROOM) setCam(KEY_ROOM[k]);
+    else if (k === 'h') openHowto();
+
+  } else if (currentScreen === 'win') {
+    if (k === 'Enter' || k === 'r') { e.preventDefault(); winNext(); }
+    else if (k === 'c' || k === 'Escape') goBack();
+  }
+});
+
+// Letting go of a held key switches the flashlight (or Wind) off.
+document.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'f') lightKey = false;
+  else if (k === 'w') windKey = false;
+});
+
+// If the window loses focus (you clicked another window or alt-tabbed away), pause the night so
+// nothing gets you while you're not looking. A key held down at that moment would never be seen being
+// released, so everything held lets go too (setPaused does that).
+window.addEventListener('blur', () => {
+  if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);
+});
+
+// Switching to another tab pauses the game and puts the sound engine to sleep, so a copy of the
+// game left open in the background uses (almost) no computer power. Coming back wakes the sound;
+// the game itself stays paused until you unpause it.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (currentScreen === 'game' && G && !G.over && !G.paused) setPaused(true);
+    sfx.sleep();
+  } else {
+    sfx.wake();
+  }
+});
