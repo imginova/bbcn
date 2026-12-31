@@ -1,0 +1,177 @@
+/* =====================================================================
+   style.css: how the MENUS look (colors, fonts, sizes, layout).
+
+   The fight itself is drawn on a <canvas> by js/render.js, so this
+   file only styles the menu screens around it.
+
+   Look: a 32-bit handheld game. Dark blue backgrounds, chunky pixel
+   borders, and the "Press Start 2P" pixel font from Google Fonts.
+   Dark on purpose, so there is no light theme.
+   ===================================================================== */
+
+:root {
+  --bg: #0d1026;        /* page background */
+  --panel: #1b2150;     /* boxes */
+  --panel-2: #262e6b;
+  --line: #5b66c9;      /* pixel borders */
+  --fg: #f4f4ff;
+  --dim: #9da3d6;
+  --gold: #ffd23f;
+  --red: #ff4d5e;
+  /* One color per player slot, like Smash (P1 red, then blue, yellow, green). */
+  --p1: #ff4d5e;
+  --p2: #4d8cff;
+  --p3: #ffcc33;
+  --p4: #45d16b;
+}
+
+/* Without this, hidden screens would still show when index.html is
+   double-clicked (the Artifact wrapper adds the same rule itself). */
+[hidden] { display: none !important; }
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+.app { max-width: 1180px; margin: 0 auto; padding: 16px; }
+
+h1, h2 { font-weight: normal; text-align: center; margin: 12px 0; }
+h1 { font-size: 40px; color: var(--gold); text-shadow: 4px 4px 0 #b2391f, 8px 8px 0 #000; letter-spacing: 2px; }
+h1 span { display: block; color: var(--fg); font-size: 28px; text-shadow: 3px 3px 0 #3c49b6, 6px 6px 0 #000; }
+h2 { font-size: 18px; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+
+/* Pixel art canvases must stay sharp when stretched. */
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+
+button, select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel-2);
+  border: 3px solid var(--line);
+  box-shadow: 4px 4px 0 #000;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+button:hover, button:focus-visible { background: #3442a0; outline: none; }
+button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+button.big { background: #b2391f; border-color: var(--gold); font-size: 14px; }
+button.big:hover { background: #d6472a; }
+select { padding: 6px 8px; }
+
+.screen { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.menu { display: flex; flex-direction: column; gap: 12px; align-items: stretch; min-width: 260px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.dim { color: var(--dim); }
+.fan { color: var(--dim); font-size: 9px; max-width: 640px; text-align: center; }
+
+.title #titleArt { width: min(100%, 768px); height: auto; }
+
+/* ----- Character select ----- */
+.roster {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 760px);
+}
+.fighter-card {
+  background: var(--panel);
+  border: 3px solid var(--line);
+  padding: 6px 4px 4px;
+  text-align: center;
+  font-size: 8px;
+  cursor: pointer;
+  position: relative;
+}
+.fighter-card canvas { width: 100%; height: auto; background: #0a0c1e; }
+.fighter-card:hover { border-color: var(--gold); }
+.fighter-card .tags { position: absolute; top: 2px; left: 2px; display: flex; gap: 2px; }
+.fighter-card .tag { padding: 1px 3px; color: #000; font-size: 7px; }
+
+.slots { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
+.slot {
+  background: var(--panel);
+  border: 3px solid var(--line);
+  width: 200px;
+  padding: 8px;
+  display: flex; flex-direction: column; gap: 6px; align-items: center;
+  font-size: 9px;
+}
+.slot canvas { width: 128px; height: 128px; background: #0a0c1e; }
+.slot .who { font-size: 10px; }
+.slot.off { opacity: 0.5; }
+.slot.active { border-color: var(--gold); }
+.slot .controls { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.slot .controls button { padding: 4px 6px; font-size: 8px; box-shadow: 2px 2px 0 #000; }
+.p1 { color: var(--p1); } .p2 { color: var(--p2); } .p3 { color: var(--p3); } .p4 { color: var(--p4); }
+
+.rules { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 10px; }
+.rules label { display: flex; gap: 6px; align-items: center; }
+
+/* ----- Stage select ----- */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.stage-card { background: var(--panel); border: 3px solid var(--line); padding: 6px; cursor: pointer; font-size: 9px; text-align: center; }
+.stage-card canvas { width: 100%; height: auto; margin-bottom: 4px; }
+.stage-card:hover { border-color: var(--gold); }
+.stage-card .series { color: var(--dim); font-size: 7px; }
+
+/* ----- The fight ----- */
+.fight { padding: 0; }
+#game {
+  width: min(100%, calc((100vh - 40px) * 16 / 9));
+  height: auto;
+  background: #000;
+  border: 3px solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+}
+
+/* ----- Results ----- */
+.results { border-collapse: collapse; font-size: 10px; }
+.results th, .results td { border: 2px solid var(--line); padding: 6px 10px; text-align: center; }
+.results th { color: var(--gold); }
+#resArt { width: min(100%, 768px); height: auto; }
+
+/* ----- Overlays (pause, how to play) ----- */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(5, 6, 20, 0.85);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  z-index: 10;
+}
+.box {
+  background: var(--panel);
+  border: 4px solid var(--line);
+  box-shadow: 8px 8px 0 #000;
+  padding: 16px 20px;
+  max-height: 100%;
+  overflow: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.box.wide { max-width: 820px; font-size: 10px; align-items: stretch; }
+.box ul { padding-left: 18px; }
+.box li { margin-bottom: 6px; }
+.keys { border-collapse: collapse; font-size: 9px; width: 100%; }
+.keys th, .keys td { border: 2px solid var(--line); padding: 4px 6px; }
+.keys th { color: var(--gold); }
+
+/* Phones: fewer columns, smaller title, nothing wider than the screen. */
+@media (max-width: 640px) {
+  body { font-size: 10px; }
+  h1 { font-size: 28px; }
+  h1 span { font-size: 20px; }
+  .roster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slot { width: 46%; }
+  .slot canvas { width: 96px; height: 96px; }
+  .keys { font-size: 7px; }
+}

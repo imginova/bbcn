@@ -1,0 +1,182 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel Brawl</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  =====================================================================
+  index.html: the page STRUCTURE (what is on the screen).
+
+  Pixel Brawl is an unofficial fan game: a Smash Bros-style platform
+  fighter with GBA / SNES-style pixel art. Every fighter and stage
+  belongs to its owners (Nintendo, SEGA, The Pokemon Company, Bandai
+  Namco, jacknjellify, AnimationEpic, DiEM, raxdflipnote). All the art
+  is hand-made pixel by pixel in the js/fighters and js/stages files;
+  nothing is ripped from the real games.
+
+  This file only lists the pieces of the page: the menu screens and the
+  <canvas> the fight is drawn on. How they look lives in style.css, and
+  what they do lives in the js/ folder (loaded at the very bottom, in
+  order: a file can only use what the files above it made).
+
+  There is no <!doctype>, <html>, <head> or <body> here on purpose:
+  the Artifact publisher (and the website build) wrap the page in those.
+
+  Screens (only one is visible at a time; the others are `hidden`):
+    #scr-title   the menu
+    #scr-select  pick your fighter and the CPUs
+    #scr-stage   pick a stage
+    #scr-fight   the fight itself (the canvas)
+    #scr-results who won
+  plus #howto ("How to play") and #pause, which cover the window.
+  =====================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<div class="app">
+
+  <!-- ===== Title ===== -->
+  <section id="scr-title" class="screen title">
+    <canvas id="titleArt" width="384" height="120"></canvas>
+    <h1>PIXEL<span>BRAWL</span></h1>
+    <div class="menu">
+      <button id="btnPlay" class="big">Fight!</button>
+      <button id="btnHow">How to play</button>
+      <button id="btnSound">Sound: on</button>
+      <button id="btnMusic">Music: on</button>
+    </div>
+    <p class="fan">Unofficial fan game. Not affiliated with Nintendo, SEGA, The Pok&eacute;mon Company, Bandai Namco,
+      jacknjellify, AnimationEpic, DiEM or raxdflipnote. All pixel art is hand-made.</p>
+  </section>
+
+  <!-- ===== Character select ===== -->
+  <section id="scr-select" class="screen" hidden>
+    <h2>Choose your fighter</h2>
+    <div id="roster" class="roster"></div>
+    <div id="slots" class="slots"></div>
+    <div class="rules">
+      <label>Rules
+        <select id="ruleMode">
+          <option value="stock">Stock</option>
+          <option value="time">Time</option>
+        </select>
+      </label>
+      <label id="lblStocks">Stocks
+        <select id="ruleStocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      </label>
+      <label id="lblTime" hidden>Minutes
+        <select id="ruleTime"><option>2</option><option selected>3</option><option>5</option></select>
+      </label>
+      <label><input type="checkbox" id="ruleBall" checked> Smash Ball</label>
+    </div>
+    <div class="row">
+      <button id="btnSelBack">Back</button>
+      <button id="btnSelNext" class="big">Pick a stage</button>
+    </div>
+  </section>
+
+  <!-- ===== Stage select ===== -->
+  <section id="scr-stage" class="screen" hidden>
+    <h2>Choose a stage</h2>
+    <div id="stageList" class="stages"></div>
+    <div class="row">
+      <button id="btnStageBack">Back</button>
+    </div>
+  </section>
+
+  <!-- ===== The fight ===== -->
+  <section id="scr-fight" class="screen fight" hidden>
+    <canvas id="game" width="1152" height="648"></canvas>
+  </section>
+
+  <!-- ===== Results ===== -->
+  <section id="scr-results" class="screen" hidden>
+    <h2 id="resTitle">GAME!</h2>
+    <canvas id="resArt" width="384" height="96"></canvas>
+    <table id="resTable" class="results"></table>
+    <div class="row">
+      <button id="btnAgain" class="big">Rematch</button>
+      <button id="btnResSelect">Change fighters</button>
+    </div>
+  </section>
+
+  <!-- ===== Pause ===== -->
+  <div id="pause" class="overlay" hidden>
+    <div class="box">
+      <h2>PAUSED</h2>
+      <div class="menu">
+        <button id="btnResume" class="big">Resume</button>
+        <button id="btnQuit">Quit to fighter select</button>
+      </div>
+      <p class="dim">P or Esc to resume</p>
+    </div>
+  </div>
+
+  <!-- ===== How to play ===== -->
+  <div id="howto" class="overlay" hidden>
+    <div class="box wide">
+      <h2>How to play</h2>
+      <p>Knock the other fighters off the stage! Every hit raises their <b>damage %</b>, and the higher it is,
+        the farther they fly. Fly past the edge of the screen and you lose a <b>stock</b> (a life).</p>
+      <table class="keys">
+        <tr><th></th><th>Keyboard</th><th>Also</th><th>Gamepad</th></tr>
+        <tr><td>Move</td><td>W A S D</td><td>Arrow keys</td><td>Left stick / D-pad</td></tr>
+        <tr><td>Run</td><td>Tap a direction twice</td><td></td><td>Push the stick all the way</td></tr>
+        <tr><td>Jump (twice in the air)</td><td>Space</td><td>C</td><td>X / Y</td></tr>
+        <tr><td>Attack</td><td>J</td><td>Z</td><td>A</td></tr>
+        <tr><td>Special</td><td>K</td><td>X</td><td>B</td></tr>
+        <tr><td>Shield (+ direction: dodge)</td><td>L</td><td>V</td><td>Shoulder buttons</td></tr>
+        <tr><td>Grab (then a direction: throw)</td><td>I</td><td>B</td><td>Z / R1</td></tr>
+        <tr><td>Smash attack (hold to charge)</td><td>U + direction</td><td>Shift + direction</td><td>Right stick</td></tr>
+        <tr><td>Taunt</td><td>T</td><td></td><td>D-pad up</td></tr>
+        <tr><td>Pause</td><td>P or Esc</td><td></td><td>Start</td></tr>
+      </table>
+      <ul>
+        <li><b>Attack</b> alone is a jab; with a direction it's a <b>tilt</b>; while running it's a <b>dash attack</b>; in the air it's an <b>aerial</b> (neutral, forward, back, up or down).</li>
+        <li><b>Smash attacks:</b> hold U or Shift with a direction (or press a direction and Attack at the same moment). Keep Attack held to charge it up.</li>
+        <li><b>Specials:</b> Special alone, or with left/right, up or down: four moves per fighter. <b>Up special</b> is usually how you get back to the stage.</li>
+        <li><b>Edges:</b> fall near a ledge to grab it. Then press up to climb, Attack to climb and hit, Shield to roll, Jump to jump.</li>
+        <li><b>Smash Ball:</b> hit the glowing ball until it breaks, then press Special for a <b>Final Smash</b>.</li>
+        <li><b>Shield</b> blocks hits but shrinks; if it breaks you're dizzy. <b>Grabs</b> go through shields.</li>
+      </ul>
+      <div class="row"><button id="btnHowClose" class="big">Got it</button></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/helpers.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/registry.js"></script>
+<script src="js/fighters/mario.js"></script>
+<script src="js/stages/mushroom.js"></script>
+<script src="js/fighters/bandana-dee.js"></script>
+<script src="js/stages/dedede-gate.js"></script>
+<script src="js/fighters/knuckles.js"></script>
+<script src="js/stages/angel-island.js"></script>
+<script src="js/fighters/gliscor.js"></script>
+<script src="js/stages/route-206.js"></script>
+<script src="js/fighters/agumon.js"></script>
+<script src="js/stages/file-island.js"></script>
+<script src="js/fighters/pencil.js"></script>
+<script src="js/stages/goiky.js"></script>
+<script src="js/fighters/test-tube.js"></script>
+<script src="js/stages/secret-lab.js"></script>
+<script src="js/fighters/tan-tanner.js"></script>
+<script src="js/stages/twins-room.js"></script>
+<script src="js/fighters/giggle.js"></script>
+<script src="js/stages/roys-lair.js"></script>
+<script src="js/fighters/gambling-guy.js"></script>
+<script src="js/stages/flipnote-casino.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/fighter.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/input.js"></script>
+<script src="js/render.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/main.js"></script>
