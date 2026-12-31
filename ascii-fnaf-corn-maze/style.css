@@ -1,0 +1,389 @@
+/* =====================================================================
+   style.css: how everything LOOKS (colors, fonts, sizes, layout).
+
+   CSS never changes what the game DOES; it only styles the HTML in
+   index.html. Each rule is "selector { property: value; }":
+     .monitor   means "every element with class="monitor""
+     #scare     means "the element with id="scare""
+     button     means "every <button>"
+
+   Layout: one control panel, centered. A top bar, then the active
+   screen. In game: HUD strip, ASCII view, control strip.
+   The layout and the small art font come from ASCII FNAF: Line 2 (on
+   request, through the other expanded games); the look is a harvest
+   night: a dark office in the corn, warm orange lamp light and green
+   camera screens. It's deliberately dark only.
+   ===================================================================== */
+
+/* ---------- design tokens ----------
+   "--name: value" defines a CSS variable; var(--name) uses it.
+   Change a color here and it changes everywhere it is used. */
+:root {
+  --bg: #080806;
+  --panel: #100f0b;
+  --line: #34301f;
+  --fg: #ece6d4;      /* warm white: the screens' text */
+  --dim: #9a917a;
+  --faint: #302c1e;
+  --danger: #ff4a4a;
+  --neon: #f0a03a;    /* harvest orange: the lamp light */
+  --screen: #9fd86a;  /* the green security camera screens */
+  /* One color per character (the c- classes below use them). The second colors (eyes, flames,
+     flowers...) are the accent masks in art.js. */
+  --c-jib: #e85a5a;   /* Jack in the Box: a red box, yellow stars, a white face */
+  --c-grf: #9a3a30;   /* Grimm Foxy: grim dark red (red eye) */
+  --c-plb: #f2a6cc;   /* Plush Babies: soft pink */
+  --c-job: #ff7a1a;   /* Jack-O Bonnie: burning orange (yellow eyes, flames) */
+  --c-vhp: #e8e4f0;   /* Vampire Helpy: a white bear (red eyes, fangs) */
+  --c-pkb: #f08a2a;   /* Pumpkin Bonnie: pumpkin orange (purple ears, green stalk) */
+  --c-drb: #6aa04a;   /* Dreadbear: Frankenstein green (grey bolts) */
+  --c-spb: #a8a290;   /* Scrap Plushbabies: dusty grey */
+  --c-dkf: #f4f4f4;   /* Drawkill Freddy: a black-and-white ink sketch */
+  --c-ctc: #ffd23a;   /* Catrina Toy Chica: yellow (pink flowers, white face paint) */
+  --c-mpb: #f5c0d6;   /* Masked Plush Babies: pale pink (red eyes when they wake) */
+  --c-gif: #d89a20;   /* Golden Ignited Freddy: burnt gold (glowing red eyes) */
+  --c-pgf: #a050e0;   /* Purple Grimm Foxy: purple (yellow eyes) */
+  --c-hgt: #c9c04a;   /* Hard Mode Glitchtrap: a sickly yellow-green rabbit */
+  --c-ghp: #b4a46a;   /* Glitchtrap Handpuppet: faded yellow felt */
+  --c-bit: #ff5a3a;   /* 8-bit Grimm Foxy: bright pixel red */
+  --c-dvf: #d02a2a;   /* Devil Freddy: devil red (horns) */
+  --c-heat: #ff4a4a;  /* passing out from the heat */
+  --font-display: "VT323", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* The ASCII art's font size: small, like ASCII FNAF: Line 2 (on request), so the pictures can have more
+     detail. The office row is 84 characters wide, so the size is the screen width shared by 85 characters,
+     at most 11px. */
+  --art: min(11px, calc((100vw - 60px) / 85));
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+body {
+  background: var(--bg);
+  /* A faint warm glow from above, like the office's lamp. */
+  background-image: radial-gradient(ellipse at 50% -10%, rgba(240, 160, 58, .08), transparent 60%);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 24px;
+  overflow-x: hidden;
+}
+* { box-sizing: border-box; }
+
+/* The game hides screens with the HTML `hidden` attribute. Browsers hide those by default,
+   but any rule that sets `display` (like `#scare { display: flex }`) would win and show
+   them anyway. !important makes `hidden` always win. */
+[hidden] { display: none !important; }
+
+.app { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.topbar .id { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar button { white-space: nowrap; flex: none; }
+
+/* The control panel: dark old wood with a thin orange lamp light along the top edge. */
+.monitor {
+  position: relative;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--neon);
+  background: linear-gradient(180deg, #16130c, var(--panel) 30%, #0a0906);
+  padding: 18px;
+  overflow: hidden;
+  box-shadow: inset 0 0 90px rgba(0,0,0,.7), 0 -1px 18px rgba(240,160,58,.16);
+}
+/* Faint scanlines laid on top, like an old security screen. */
+.monitor::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.2) 2px 3px);
+  will-change: transform;   /* its own layer, so it isn't repainted every time something under it changes */
+}
+
+button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: rgba(255,255,255,.015);
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+  cursor: pointer;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+button:hover { border-color: var(--fg); }
+button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button:disabled:hover { border-color: var(--line); }
+button.primary { background: var(--neon); color: #1a0f02; border-color: var(--neon); font-weight: 600; }
+button.primary:hover { background: transparent; color: var(--neon); }
+kbd { font: inherit; font-size: 11px; color: var(--dim); border: 1px solid var(--faint); padding: 0 5px; margin-left: 6px; }
+button.primary kbd { color: inherit; border-color: currentColor; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1; text-wrap: balance; }
+/* clamp(smallest, preferred, largest): 13vw is 13% of the window width, so the title shrinks on phones. */
+h1 { font-size: clamp(40px, 13vw, 108px); letter-spacing: .06em; text-shadow: 0 0 18px rgba(240,160,58,.45); }
+h2 { font-size: clamp(34px, 7vw, 50px); letter-spacing: .06em; }
+p { margin: 0; }
+.eyebrow { color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+.keys { color: var(--dim); font-size: 12px; }
+.sub { color: var(--dim); max-width: 62ch; }
+
+/* ---------- ASCII art ----------
+   Every drawing lives in a <pre> ("preformatted") block, which keeps spaces and line breaks
+   exactly as written. A monospace font makes every character the same width, so columns line up. */
+pre.art { font-family: var(--font-mono); font-size: var(--art); line-height: 1.16; margin: 0; white-space: pre; }
+/* Speed: `contain` tells the browser that what happens inside these boxes can't move anything outside
+   them, so when a picture or a number changes it only has to work out that one box again. */
+pre.art, .hud, .controls { contain: layout style; }
+/* Clicking the game shouldn't highlight the ASCII pictures as text. */
+pre.art, .viewport, .hud, .controls, .map, .feed-head, .icon, .trio, .lvrow .ctrl, #scare pre {
+  user-select: none; -webkit-user-select: none;
+}
+/* Each character's color. b.c-grf makes "Grimm Foxy" in a sentence bold in his color too. */
+.c-jib { color: var(--c-jib); } .c-grf { color: var(--c-grf); } .c-plb { color: var(--c-plb); }
+.c-job { color: var(--c-job); } .c-vhp { color: var(--c-vhp); } .c-pkb { color: var(--c-pkb); }
+.c-drb { color: var(--c-drb); } .c-spb { color: var(--c-spb); } .c-dkf { color: var(--c-dkf); }
+.c-ctc { color: var(--c-ctc); } .c-mpb { color: var(--c-mpb); } .c-gif { color: var(--c-gif); }
+.c-pgf { color: var(--c-pgf); } .c-hgt { color: var(--c-hgt); } .c-ghp { color: var(--c-ghp); }
+.c-bit { color: var(--c-bit); } .c-dvf { color: var(--c-dvf); } .c-heat { color: var(--c-heat); }
+/* Jack-O Bonnie burns, so he glows (and shows even in a dark doorway). */
+.glow { text-shadow: 0 0 6px #ff7a1a, 0 0 12px #ff4a00; }
+/* [class*="c-"] means "any element whose class contains c-": every character's drawing is bold. */
+pre [class*="c-"] { font-weight: 600; }
+/* Accent colors: a second color on parts of the drawings (the masks in art.js), mostly the eyes.
+   They come after the character colors above, so on a cell with both classes the accent wins. */
+.acc-red { color: #ff3b3b; text-shadow: 0 0 5px #ff3b3b; } .acc-orange { color: #ffa21f; } .acc-yellow { color: #ffe14a; text-shadow: 0 0 5px #ffe14a; }
+.acc-green { color: #7dff9a; text-shadow: 0 0 5px #7dff9a; } .acc-blue { color: #6fb7ff; text-shadow: 0 0 5px #6fb7ff; } .acc-violet { color: #b04dff; }
+.acc-pink { color: #ff4fa3; } .acc-gold { color: #ffc94a; } .acc-sky { color: #9fe3ff; text-shadow: 0 0 4px #9fe3ff; }
+.acc-white { color: #ffffff; text-shadow: 0 0 5px #fff; } .acc-grey { color: #b9c2cc; }
+.acc-black { color: #0a0a0a; text-shadow: 0 0 1px #fff, 0 0 1px #fff, 0 0 2px #fff; }
+/* A character's tiny 3-line face on the menus (ICONS in art.js). */
+.icon { display: inline-block; white-space: pre; font-family: var(--font-mono); font-weight: 600; font-size: 13px; line-height: 1.05; }
+.icon.big { font-size: 15px; justify-self: center; }
+/* Just the middle line of the face, for one-line places like the "Best:" line. */
+.face-mini { white-space: pre; font-family: var(--font-mono); font-weight: 600; }
+.alert, .blink { animation: blink 0.8s steps(2) infinite; }
+.alert { color: var(--danger) !important; }
+.dim { color: var(--dim); }
+
+/* ---------- the place itself (classes used by art.js and render.js) ---------- */
+.room { color: #9a937e; }                     /* furniture and the monitor: warm grey */
+.wall { color: #a89c7e; } .wall1 { color: #857a5e; }
+.floor { color: #3e3a2c; }
+.desk { color: #a07a4a; }                     /* the wooden desk */
+.wood { color: #8a6a40; }                     /* wooden frames, signs and posts */
+.lamp { color: #fff3c4; text-shadow: 0 0 8px #ffe9a0; }
+.sign { color: var(--neon); text-shadow: 0 0 6px var(--neon); }
+.poster { color: #d9b77a; }                   /* posters on the walls */
+.screen { color: var(--screen); text-shadow: 0 0 5px var(--screen); }
+.door { color: #c8bca0; text-shadow: 0 0 2px #fff; }   /* a shut door */
+.fan { color: #9a937e; } .fan.on { color: #d8d0b8; }
+/* The corn maze. */
+.corn { color: #4f7a2e; } .corn.dark { color: #2f4a1c; }
+.tassel { color: #c9a83a; }                   /* the tops of the corn stalks */
+.dirt { color: #5a4a30; }
+.straw { color: #d8b45a; }                    /* the scarecrow */
+.hay { color: #c9a04a; }
+.rust { color: #a0583a; }                     /* the old tractor */
+.pumpkin { color: #e8822a; }
+/* Things in the flashlight are brighter. */
+.lit { filter: brightness(1.5); }
+/* In a dark doorway or window, only glowing eyes show. */
+.night-eyes { color: #f4f6ff; font-weight: 600; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
+/* Someone caught in the flashlight. */
+.shone { text-shadow: 0 0 10px #fff; }
+/* Vampire Helpy's poster can be clicked. */
+.vhp-hit { cursor: pointer; }
+
+/* ---------- title ---------- */
+.title { display: flex; flex-direction: column; gap: 18px; padding-block: 24px; }
+.title .tag-line { font-size: 16px; max-width: 52ch; }
+/* "CORN MAZE" under the big title. */
+.title .line-tag { font-family: var(--font-display); font-size: 30px; letter-spacing: .4em; color: var(--neon); margin-top: -16px; text-shadow: 0 0 10px rgba(240,160,58,.5); }
+.trio { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.trio .icon { font-size: 15px; }
+.menu { display: flex; flex-wrap: wrap; gap: 10px; }
+.nights button.done { border-color: #ffc94a; }
+
+/* ---------- setup ---------- */
+.setup { display: flex; flex-direction: column; gap: 18px; }
+/* The character cards: as many 120px-or-wider columns as fit. */
+.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.lvrow {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 6px 8px;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.012);
+  cursor: pointer;
+  text-align: center;
+}
+.lvrow:hover { border-color: var(--dim); }
+.lvrow.sel { border-color: var(--neon); background: rgba(240,160,58,.06); }
+.lvrow.off .icon, .lvrow.off .name { opacity: .45; }   /* switched off for tonight */
+.lvrow .name { font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; min-height: 2.4em; display: grid; place-items: center; }
+/* How many times this character has got you, in the card's top right corner (only once it has). */
+.lvrow .kills { position: absolute; top: 4px; right: 6px; color: var(--danger); font-size: 11px; }
+.ctrl { display: flex; align-items: center; gap: 6px; }
+.ctrl button { padding: 2px 9px; font-size: 18px; line-height: 1; touch-action: none; user-select: none; -webkit-user-select: none; }   /* hold to repeat on phones too */
+.lv { font-family: var(--font-display); font-size: 26px; font-weight: 400; line-height: 1; min-width: 3ch; font-variant-numeric: tabular-nums; }
+/* The info box under the grid (and on the pause panel): how the pointed-at character works. */
+.who-box { border: 1px solid var(--line); padding: 10px 12px; min-height: 6.2em; color: var(--fg); font-size: 13px; line-height: 1.45; text-align: left; }
+.who-box b { font-weight: 600; letter-spacing: .06em; }
+.who-box .kills { color: var(--danger); }
+.setup-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.presets .lab { color: var(--dim); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin-right: 4px; }
+.presets button { padding: 6px 10px; font-size: 12px; }
+.presets button.picked { border-color: var(--neon); background: rgba(240,160,58,.1); }
+.flavor { color: var(--dim); font-style: italic; min-height: 1.5em; margin-top: -8px; }
+.flavor b { color: var(--fg); font-style: normal; }
+/* A beaten challenge (or night): a gold ✓ and a gold border. */
+.tick { color: #ffc94a; font-weight: 600; }
+.presets button.done { border-color: #ffc94a; }
+.score b { color: var(--fg); font-weight: 600; }
+.best { color: var(--dim); }
+.best b { color: var(--fg); font-weight: 600; }
+
+/* ---------- game ---------- */
+.hud { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 18px; font-variant-numeric: tabular-nums; }
+.clock-box { display: flex; flex-direction: column; gap: 2px; }
+.clock-box .lab { color: var(--dim); font-size: 11px; letter-spacing: .14em; }
+.clock { font-family: var(--font-display); font-size: 38px; line-height: 1; color: var(--screen); text-shadow: 0 0 10px rgba(143,227,138,.45); }
+.meter { display: flex; align-items: baseline; gap: 8px; font-size: 12px; letter-spacing: .06em; }
+.meter .lab { color: var(--dim); font-size: 11px; letter-spacing: .14em; }
+.meter b { font-family: var(--font-display); font-size: 26px; font-weight: 400; min-width: 4ch; text-align: right; }
+.meter .bars { white-space: pre; }
+.low { color: var(--danger) !important; }
+.viewport { position: relative; display: flex; justify-content: center; margin-top: 14px; min-height: calc(var(--art) * 1.16 * 20); }
+.office { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.warm { color: var(--neon) !important; }
+/* Which way you're facing, over the office picture. */
+.view-name { color: var(--dim); font-size: 11px; letter-spacing: .2em; min-height: 1.5em; }
+/* Glitchtrap Handpuppet's camera flips left, under the HUD. It keeps its height even when empty, so
+   the view below doesn't jump. */
+.flips { min-height: 1.5em; margin: 4px 0 0; font-size: 12px; letter-spacing: .14em; color: var(--c-ghp); text-align: center; }
+/* The flashlight on the office brightens the whole view; a power-out darkens it. */
+#officeArt.lit-view { filter: brightness(1.35); }
+#officeArt.dark { filter: brightness(.35); }
+/* The flashlight on a camera. */
+#feed.flash { filter: brightness(1.45); }
+
+/* The "NIGHT 3" card at the start of a night, over the view, with a tip for each new character. */
+.intro { position: absolute; inset: 0; z-index: 4; background: rgba(8,8,6,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; }
+.intro h2 { color: var(--screen); text-shadow: 0 0 12px rgba(159,216,106,.4); }
+.intro .tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+
+/* The raised monitor: the camera feed, its buttons and the map side by side. */
+.cams { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; width: 100%; }
+.feed { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.feed-head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; letter-spacing: .12em; color: var(--screen); }
+.rec { color: var(--danger); }
+.rec::before { content: "\25CF  "; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* Devil Freddy's schedule, under the entrance camera. */
+.schedule { border: 1px solid var(--line); padding: 8px 10px; font-size: 12px; max-width: calc(var(--art) * 0.62 * 60 + 20px); }
+.schedule b:first-child { color: var(--c-dvf); letter-spacing: .1em; }
+.schedule ul { margin: 4px 0 0; padding-left: 16px; columns: 2; column-gap: 18px; }
+.schedule .in { color: var(--danger); font-size: 10px; letter-spacing: .1em; }
+.wind { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.wind .bars { white-space: pre; font-variant-numeric: tabular-nums; }
+.warn { color: var(--c-jib); font-weight: 600; animation: blink 0.8s steps(2) infinite; }
+/* The maze map: 5 spots across, the entrance above and your office below. Only some spots have a
+   camera; the dashed "?" boxes are spots you can't see. */
+.map {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-areas:
+    ". . gate . ."
+    "scare b c d crib"
+    "f g cross i j"
+    "patch l hay n tractor"
+    ". lout you rout .";
+  gap: 5px;
+  width: min(340px, 100%);
+}
+.map button { padding: 6px 2px; font-size: 10px; line-height: 1.3; letter-spacing: .02em; text-transform: none; }
+.map button[aria-current="true"] { background: var(--screen); color: var(--bg); border-color: var(--screen); }
+.map .blind, .map .you { display: grid; place-items: center; font-size: 10px; color: var(--faint); border: 1px dashed var(--faint); padding: 6px 2px; }
+.map .door-spot { color: var(--dim); }
+.map .you { grid-area: you; color: var(--dim); }
+
+/* The four buttons in a row. */
+.controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.controls button { padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+.controls button .state { font-size: 11px; color: var(--dim); letter-spacing: .12em; }
+.controls button.on { border-color: var(--screen); background: rgba(143,227,138,.1); }
+.controls button.on .state { color: var(--screen); }
+.controls button:disabled { opacity: .35; cursor: not-allowed; }
+.hint { margin-top: 10px; text-align: center; }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 5;
+  background: rgba(8,8,6,.93);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  padding: 20px; text-align: center;
+  overflow-y: auto;   /* a long roster can scroll */
+}
+/* "safe center" centres the pause panel, but starts at the top if it's taller than the screen. */
+#pause { justify-content: safe center; gap: 12px; }
+#pause > * { flex-shrink: 0; }
+#pause .who-box { width: min(560px, 100%); min-height: 4.6em; }
+.mini-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 680px; }
+.mini-card { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 84px; padding: 6px 2px; border: 1px solid var(--line); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+.mini-card:hover { border-color: var(--fg); }
+.mini-card .icon { font-size: 11px; }
+.mini-card b { font-weight: 600; line-height: 1.2; }
+.mini-card .lvtag { color: var(--dim); }
+
+/* ---------- end screens ---------- */
+.endcard { display: flex; flex-direction: column; gap: 16px; padding-block: 20px; }
+.endcard .big { font-family: var(--font-display); font-size: clamp(64px, 16vw, 128px); line-height: .9; color: var(--screen); text-shadow: 0 0 18px rgba(143,227,138,.4); }
+.endcard .lvls { font-size: 16px; display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; }
+
+#scare {
+  position: fixed; inset: 0; z-index: 50;
+  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  text-align: center;
+}
+/* The jumpscare drawings are shown big. */
+#scareArt { font-size: min(3.6vw, 5.2vh); line-height: 1.1; text-shadow: 0 0 10px currentColor; }
+#scareMsg { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 60ch; }
+#scareMsg h2 { color: var(--danger); }
+.shake { animation: shake .07s linear infinite; }
+@keyframes shake { 0% { transform: translate(0,0) } 25% { transform: translate(-7px,4px) } 50% { transform: translate(6px,-5px) } 75% { transform: translate(-4px,-4px) } }
+
+/* ---------- help ---------- */
+#howto { position: fixed; inset: 0; z-index: 40; background: rgba(8,8,6,.95); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.howto-card { max-width: 680px; width: 100%; border: 1px solid var(--line); border-top: 2px solid var(--neon); background: var(--panel); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.howto-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.howto-card table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.howto-card td { border-top: 1px solid var(--line); padding: 6px 8px 6px 0; vertical-align: top; }
+.howto-card td:first-child { color: var(--dim); white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+
+/* ---------- small screens ----------
+   @media rules only apply when their condition is true. This one kicks in on phones (560px wide or less). */
+@media (max-width: 560px) {
+  .monitor { padding: 12px; }
+  .rows { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .lvrow .icon.big { font-size: 12px; }
+  .ctrl button { padding: 2px 7px; }
+  .lv { font-size: 22px; }
+  .mini-card { width: 66px; font-size: 9px; }
+  .mini-card .icon { font-size: 10px; }
+  .controls { gap: 5px; }
+  .controls button { font-size: 10px; padding: 8px 2px; }
+  .controls kbd { display: none; }
+  .clock { font-size: 30px; }
+}
+/* Some players turn on "reduce motion" in their system settings; respect it by switching off shaking and blinking. */
+@media (prefers-reduced-motion: reduce) {
+  .shake, .rec::before, .alert, .blink, .warn { animation: none; }
+}

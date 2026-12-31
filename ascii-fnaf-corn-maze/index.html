@@ -1,0 +1,253 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCII FNAF: Corn Maze</title>
+<!--
+  =====================================================================
+  index.html: the page STRUCTURE (what is on the screen).
+
+  ASCII FNAF: Corn Maze is a fan game. It is not affiliated with Scott
+  Cawthon or Five Nights at Freddy's; the characters belong to their
+  creators.
+
+  This file only lists the pieces of the page: screens, buttons, empty
+  boxes the game draws into. How they look lives in style.css, and what
+  they do lives in the js/ folder (loaded at the very bottom).
+
+  Note: there is no <!doctype>, <html>, <head> or <body> here on purpose.
+  tools/build.js wraps the page in those for the website, and browsers
+  also cope fine when you double-click this file to open it locally.
+  The two <meta> lines at the very top are for that local case:
+  "charset utf-8" makes symbols like ✓ display correctly, and
+  "viewport" makes it fit a phone screen.
+
+  The game has four screens, and only one is visible at a time
+  (the others carry the `hidden` attribute):
+    #scr-title  title screen with the list of nights
+    #scr-setup  custom night: set each character's level
+    #scr-game   the night itself (HUD, office or monitor, controls)
+    #scr-win    6 AM, you survived
+  plus #scare (jumpscare and game over) and #howto ("How to play"),
+  which cover the whole window.
+  =====================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<div class="app">
+  <div class="topbar">
+    <span class="id">ASCII FNAF: Corn Maze · a fan game</span>
+    <button id="btnMute" type="button" aria-pressed="false">Sound on</button>
+  </div>
+
+  <div class="monitor">
+
+    <!-- TITLE -->
+    <section id="scr-title" class="title">
+      <p class="eyebrow">Night guard · 12 AM to 6 AM</p>
+      <h1>ASCII FNAF</h1>
+      <p class="line-tag">CORN MAZE</p>
+      <p class="tag-line">A security office in the middle of a corn maze. Two doors with a window by each, a few scattered cameras, a fan, a flashlight, and a Jack in the Box behind you. Sixteen of them, a few more every night for six nights, then a custom night. Devil Freddy at the entrance knows who's coming.</p>
+      <p class="trio" id="titleTags" aria-hidden="true"></p>
+      <!-- Night 1 to 6 and the custom night, filled by renderTitle() in screens.js. -->
+      <div class="menu nights" id="nightList"></div>
+      <div class="menu">
+        <button id="btnHowTitle" type="button">How to play <kbd>H</kbd></button>
+      </div>
+      <p class="keys">Turn sound on (headphones help): most of them warn you with a sound from where they are.</p>
+      <p class="keys">An unofficial fan game. Not affiliated with Scott Cawthon or Five Nights at Freddy's.</p>
+    </section>
+
+    <!-- SETUP -->
+    <section id="scr-setup" class="setup" hidden>
+      <p class="eyebrow">Night 7</p>
+      <h2>CUSTOM NIGHT</h2>
+      <p class="sub">Set each one from level 0 to 20. Level 0 switches it off for the night; at 20 it acts at every chance it gets and gives you the least time to react. Or pick a ready-made challenge. (Devil Freddy has no level: he's always at the entrance with the schedule.)</p>
+      <div class="rows" id="rows"></div>
+      <!-- How the card you point at (or the selected one) works; filled by renderWho() in screens.js. -->
+      <p class="who-box" id="who" aria-live="polite"></p>
+      <div class="presets" id="presets"></div>
+      <!-- The picked challenge's flavour text (FLAVOR in data.js); empty when no challenge is picked. -->
+      <p class="flavor" id="presetFlavor"></p>
+      <p class="score" id="scoreLine"></p>
+      <div class="setup-actions">
+        <button id="btnStart" type="button" class="primary">Start night <kbd>Enter</kbd></button>
+        <button id="btnAll0" type="button">All 0</button>
+        <button id="btnAll20" type="button">All 20</button>
+        <button id="btnHowSetup" type="button">How to play</button>
+        <button id="btnBack" type="button">Back</button>
+      </div>
+      <p class="best" id="bestLine"></p>
+      <p class="keys">Point at a card to see how that character works · ↑ ↓ pick a character · ← → change its level (or hold − / +) · Enter starts · Esc goes back</p>
+    </section>
+
+    <!-- GAME -->
+    <section id="scr-game" hidden>
+      <div class="hud">
+        <div class="clock-box"><span class="lab" id="nightTag">NIGHT 1</span><div class="clock" id="clock">12:00 AM</div></div>
+        <div class="meter"><span class="lab">POWER</span><b id="pow">100%</b><span class="bars" id="powbar"></span></div>
+        <div class="meter"><span class="lab">TEMP</span><b id="temp">65°</b></div>
+        <div class="meter"><span class="lab">NOISE</span><span class="bars" id="noise"></span></div>
+      </div>
+      <!-- Glitchtrap Handpuppet's camera flips left, while he's in. -->
+      <p class="flips" id="flips"></p>
+
+      <div class="viewport" id="viewport">
+        <div class="office" id="office">
+          <p class="view-name" id="viewName">FRONT</p>
+          <pre class="art" id="officeArt" aria-hidden="true"></pre>
+          <!-- Facing the back: the Jack in the Box's wind bar and button. -->
+          <div class="wind" id="wind" hidden>
+            <span class="bars" id="windBar"></span>
+            <button id="btnWind" type="button" class="hold">Wind (hold) <kbd>W</kbd></button>
+          </div>
+        </div>
+        <!-- THE MONITOR: raised with the Camera button. A camera feed, Devil Freddy's schedule and the map. -->
+        <div class="cams" id="cams" hidden>
+          <div class="feed">
+            <div class="feed-head"><span id="feedName">CAM 1 · MAZE ENTRANCE</span><span class="rec">REC</span></div>
+            <pre class="art" id="feed"></pre>
+            <div class="schedule" id="schedule" hidden></div>
+          </div>
+          <!-- The maze map: only some spots have a camera. The dashed boxes are spots you can't see. -->
+          <div class="map" id="map">
+            <button type="button" data-room="gate" style="grid-area:gate">CAM 1<br>Entrance</button>
+            <button type="button" data-room="scare" style="grid-area:scare">CAM 2<br>Scarecrow</button>
+            <span class="blind" style="grid-area:b">?</span>
+            <span class="blind" style="grid-area:c">?</span>
+            <span class="blind" style="grid-area:d">?</span>
+            <button type="button" data-room="crib" style="grid-area:crib">CAM 3<br>Corn crib</button>
+            <span class="blind" style="grid-area:f">?</span>
+            <span class="blind" style="grid-area:g">?</span>
+            <button type="button" data-room="cross" style="grid-area:cross">CAM 4<br>Crossroads</button>
+            <span class="blind" style="grid-area:i">?</span>
+            <span class="blind" style="grid-area:j">?</span>
+            <button type="button" data-room="patch" style="grid-area:patch">CAM 5<br>Pumpkins</button>
+            <span class="blind" style="grid-area:l">?</span>
+            <button type="button" data-room="hay" style="grid-area:hay">CAM 6<br>Hay bales</button>
+            <span class="blind" style="grid-area:n">?</span>
+            <button type="button" data-room="tractor" style="grid-area:tractor">CAM 7<br>Tractor</button>
+            <span class="blind door-spot" style="grid-area:lout">L door</span>
+            <span class="you">YOU</span>
+            <span class="blind door-spot" style="grid-area:rout">R door</span>
+          </div>
+        </div>
+        <!-- The "NIGHT 3" card at the start of a night (render.js introHtml). -->
+        <div class="intro" id="intro" hidden></div>
+      </div>
+
+      <div class="controls">
+        <button id="btnDoorL" type="button"><span>Left door<kbd>Q</kbd></span><span class="state" id="stDoorL">OPEN</span></button>
+        <button id="btnTurnL" type="button"><span>Turn left<kbd>A</kbd></span><span class="state" id="stTurnL">LEFT DOOR</span></button>
+        <button id="btnTurnR" type="button"><span>Turn right<kbd>D</kbd></span><span class="state" id="stTurnR">RIGHT DOOR</span></button>
+        <button id="btnDoorR" type="button"><span>Right door<kbd>E</kbd></span><span class="state" id="stDoorR">OPEN</span></button>
+        <button id="btnLight" type="button" class="hold"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stLight">HOLD</span></button>
+        <button id="btnCam" type="button"><span>Camera<kbd>Space</kbd></span><span class="state" id="stCam">DOWN</span></button>
+        <button id="btnTurnB" type="button"><span>Turn around<kbd>S</kbd></span><span class="state"><span id="stTurnB">BACK</span><span class="warn" id="jibWarn" hidden> · WIND!</span></span></button>
+        <button id="btnFan" type="button"><span>Fan<kbd>X</kbd></span><span class="state" id="stFan">OFF</span></button>
+      </div>
+      <p class="keys hint">A / D turn · S turn around · Q / E doors · hold F (or the right mouse button) for the flashlight · Space cameras · 1–7 pick a camera · X fan · hold W to wind (facing the back) · P pauses · M sound</p>
+
+      <div class="overlay" id="pause" hidden>
+        <h2>PAUSED</h2>
+        <div class="menu">
+          <button id="btnResume" type="button" class="primary">Resume <kbd>P</kbd></button>
+          <button id="btnHowPause" type="button">How to play</button>
+          <button id="btnQuit" type="button">Quit</button>
+        </div>
+        <!-- Who is on tonight, filled by showPause() in screens.js. -->
+        <p class="eyebrow">On tonight</p>
+        <p class="who-box" id="pauseInfo"></p>
+        <div class="mini-roster" id="pauseRoster"></div>
+      </div>
+    </section>
+
+    <!-- WIN -->
+    <section id="scr-win" class="endcard" hidden>
+      <p class="eyebrow" id="winTitle">Shift complete</p>
+      <div class="big">6:00 AM</div>
+      <p id="winMsg">You made it to morning.</p>
+      <div class="lvls" id="winLevels"></div>
+      <p class="best" id="winBest"></p>
+      <div class="menu">
+        <button id="btnAgainWin" type="button" class="primary">Next night <kbd>Enter</kbd></button>
+        <button id="btnLevelsWin" type="button">Title <kbd>C</kbd></button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- JUMPSCARE / GAME OVER -->
+<div id="scare" hidden>
+  <pre class="art" id="scareArt"></pre>
+  <div id="scareMsg" hidden>
+    <h2>GAME OVER</h2>
+    <p id="loseMsg"></p>
+    <div class="menu">
+      <button id="btnRetry" type="button" class="primary">Retry <kbd>Enter</kbd></button>
+      <button id="btnLevelsLose" type="button">Title <kbd>C</kbd></button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY -->
+<div id="howto" hidden>
+  <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="howtoTitle">
+    <h2 id="howtoTitle">HOW TO PLAY</h2>
+    <ul>
+      <li>Survive from 12 AM to 6 AM. Each hour lasts 30 real seconds. Beat a night to open the next; beat Night 6 to open the custom night.</li>
+      <li><b>Your office</b> sits in the middle of a corn maze. Face the front (desk and monitor), turn to the left or right wall (a door and a window each), or turn around to the back.</li>
+      <li><b>Power</b> runs down while you use things: the monitor, each closed door, the fan and the flashlight. At 0% everything shuts off.</li>
+      <li><b>Heat</b> rises all night. The fan (X) cools the office. At 120° you pass out.</li>
+      <li><b>Noise</b>: everything you run makes noise (and winding the box). Some of them follow it.</li>
+      <li><b>The flashlight</b> (hold F) shines on whatever you're looking at: the way you face, or the camera you're watching. Doorways and windows are dark: without the light you only see eyes.</li>
+      <li><b>The cameras</b> only cover part of the maze. <b class="c-dvf">Devil Freddy</b> stands at the entrance (CAM 1) with the schedule of who comes in tonight, and a whistle blows each time someone enters.</li>
+      <li><b class="c-jib">Jack in the Box</b>: turn around and hold Wind (W) to keep his box wound.</li>
+      <li><b class="c-grf">Grimm Foxy</b> takes the long way to the RIGHT door, faster while you don't watch him. Shut it when he runs at you.</li>
+      <li><b class="c-plb">Plush Babies</b> pop up at a door, a window, behind you, or on or under the desk, with a giggle. Shine the light on them.</li>
+      <li><b class="c-job">Jack-O Bonnie</b> stands in a doorway and heats the office. Close that door to send him off.</li>
+      <li><b class="c-vhp">Vampire Helpy</b> turns up on a poster with a squeak. Click him.</li>
+      <li><b class="c-pkb">Pumpkin Bonnie</b> hides in a pumpkin on one of the edge cameras (2, 3, 5 or 7), which changes now and then. Shine the light on it.</li>
+      <li><b class="c-drb">Dreadbear</b> stomps to a door, faster the noisier you are. Shut it on him.</li>
+      <li><b class="c-spb">Scrap Plushbabies</b> pile up at open doors. Too many and they get in. Closing the door clears them, but costs 3% power each time.</li>
+      <li><b class="c-dkf">Drawkill Freddy</b> charges up on one side (a rising buzz). Shut that door before he charges.</li>
+      <li><b class="c-ctc">Catrina Toy Chica</b> follows noise through the maze. Outside a door (a guitar strum), keep quiet: doors don't stop her.</li>
+      <li><b class="c-mpb">Masked Plush Babies</b> sit on the cameras. When one glows and shakes (a rattle), find it and shine it.</li>
+      <li><b class="c-gif">Golden Ignited Freddy</b> appears at a window (a low hum). Flash him.</li>
+      <li><b class="c-pgf">Purple Grimm Foxy</b> goes between the doors; you only see him through the windows. Shut the door he's at before he lunges.</li>
+      <li><b class="c-hgt">Hard Mode Glitchtrap</b> switches your camera now and then. <b class="c-ghp">Glitchtrap Handpuppet</b> only lets you flip the cameras up so many times; then they're locked for the night.</li>
+      <li><b class="c-bit">8-bit Grimm Foxy</b> charges at your screen. Flash the light. He comes more often when it's noisy.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <tr><td>Turn left / right</td><td>A / D (or the arrow keys), or the buttons</td></tr>
+        <tr><td>Turn around</td><td>S (or ↓), or the button</td></tr>
+        <tr><td>Left / right door</td><td>Q / E, or the buttons (they work whichever way you face)</td></tr>
+        <tr><td>Flashlight</td><td>Hold F, the right mouse button or the button</td></tr>
+        <tr><td>Monitor up / down</td><td>Space, or the Camera button</td></tr>
+        <tr><td>Pick a camera</td><td>1 to 7, or click a camera on the map</td></tr>
+        <tr><td>Fan</td><td>X, or the button</td></tr>
+        <tr><td>Wind the Jack in the Box</td><td>Hold W or the Wind button, facing the back</td></tr>
+        <tr><td>Pause / sound</td><td>P or Esc / M, or the button at the top</td></tr>
+      </table>
+    </div>
+    <div class="menu"><button id="btnHowClose" type="button" class="primary">Got it <kbd>Esc</kbd></button></div>
+  </div>
+</div>
+
+<!--
+  The game's code, split by job. ORDER MATTERS: each file can use
+  things defined in the files above it, so the basics load first and
+  main.js (which starts the game) loads last.
+-->
+<script src="js/helpers.js"></script>  <!-- tiny tools: $, store, pick, rand, byLevel -->
+<script src="js/config.js"></script>   <!-- numbers to tweak: power, heat, noise, timing, difficulty -->
+<script src="js/data.js"></script>     <!-- the maze, the characters, the nights and the challenges -->
+<script src="js/sound.js"></script>    <!-- every sound effect, generated in code -->
+<script src="js/art.js"></script>      <!-- ASCII pictures and the tools that draw them -->
+<script src="js/game.js"></script>     <!-- the rules: doors, turning, the light, winning, losing -->
+<script src="js/render.js"></script>   <!-- draws the night onto the screen -->
+<script src="js/screens.js"></script>  <!-- switching screens, the nights, custom night, how to play -->
+<script src="js/input.js"></script>    <!-- mouse and keyboard controls -->
+<script src="js/main.js"></script>     <!-- the game loop, and starting everything up -->
