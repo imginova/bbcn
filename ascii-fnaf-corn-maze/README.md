@@ -1,6 +1,6 @@
 # ASCII FNAF: Corn Maze
 
-A fan game in the style of Five Nights at Freddy's, drawn in ASCII art and played in the browser. It's the owner's own game: a security office in the middle of a **corn maze**, with **sixteen** characters plus Devil Freddy. You have two doors with a window by each, seven cameras that only cover part of the maze, a fan for the heat, a flashlight, and a Jack in the Box behind you. You can turn to face the front, either door, or the back. Everything you use costs power and makes noise, and some of them follow the noise. There are **six nights**, with new characters joining each night, then a **custom night** where every character gets its own level from 0 to 20. The rules for each character are in the game's **How to play**.
+A fan game in the style of Five Nights at Freddy's, drawn in ASCII art and played in the browser. It's the owner's own game: a security office in the middle of a **corn maze**, with **sixteen** characters plus Devil Freddy. You have two doors with a window by each, seven cameras that only cover part of the maze, a fan for the heat, a flashlight, and a Jack in the Box behind you. Like Frickbears, the office is wider than the screen: move the mouse to the edges to look along it, Shift turns you around, A and D work the doors, and you aim the flashlight with the mouse. Everything you use costs power and makes noise, and some of them follow the noise. There are **six nights**, with new characters joining each night, then a **custom night** where every character gets its own level from 0 to 20. The rules for each character are in the game's **How to play**.
 
 It's the third game of the expanded FNAF series (after [ASCII FNAF 1: Expanded](../ascii-fnaf-1-expanded/) and [ASCII FNAF 2: Expanded](../ascii-fnaf-2-expanded/)), with its own saves.
 
@@ -23,7 +23,7 @@ The game is split into files by job, the same way as FNAF 2: Expanded (whose cod
 | `js/config.js` | **The numbers to tweak**: power, heat, noise, timings and how hard each level is |
 | `js/data.js` | The maze and how its spots join up, which spots have cameras, the 16 characters and Devil Freddy, the six nights and the challenges |
 | `js/sound.js` | Every sound effect, generated in code (there are no sound files) |
-| `js/art.js` | The ASCII pictures: the maze cameras, the four ways you can face in the office, and every character's drawings |
+| `js/art.js` | The ASCII pictures: the maze cameras, the wide office (left wall, desk, right wall) and the back wall, and every character's drawings |
 | `js/game.js` | The rules: what each character does, doors, turning, the flashlight, power, heat, noise, winning and losing |
 | `js/render.js` | Draws the night onto the screen (never changes the rules) |
 | `js/screens.js` | Switching screens, the list of nights, the custom night grid, the pause panel, the win and game over screens |

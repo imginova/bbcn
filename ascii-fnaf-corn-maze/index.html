@@ -133,21 +133,23 @@
             <span class="blind door-spot" style="grid-area:rout">R door</span>
           </div>
         </div>
+        <!-- The flashlight's circle of light; render.js moves it to the pointer. -->
+        <div class="beam" id="beam" hidden></div>
         <!-- The "NIGHT 3" card at the start of a night (render.js introHtml). -->
         <div class="intro" id="intro" hidden></div>
       </div>
 
       <div class="controls">
-        <button id="btnDoorL" type="button"><span>Left door<kbd>Q</kbd></span><span class="state" id="stDoorL">OPEN</span></button>
-        <button id="btnTurnL" type="button"><span>Turn left<kbd>A</kbd></span><span class="state" id="stTurnL">LEFT DOOR</span></button>
-        <button id="btnTurnR" type="button"><span>Turn right<kbd>D</kbd></span><span class="state" id="stTurnR">RIGHT DOOR</span></button>
-        <button id="btnDoorR" type="button"><span>Right door<kbd>E</kbd></span><span class="state" id="stDoorR">OPEN</span></button>
+        <button id="btnDoorL" type="button"><span>Left door<kbd>A</kbd></span><span class="state" id="stDoorL">OPEN</span></button>
+        <button id="btnLookL" type="button" class="hold"><span>Look left<kbd>←</kbd></span><span class="state" id="stLookL">HOLD</span></button>
+        <button id="btnLookR" type="button" class="hold"><span>Look right<kbd>→</kbd></span><span class="state" id="stLookR">HOLD</span></button>
+        <button id="btnDoorR" type="button"><span>Right door<kbd>D</kbd></span><span class="state" id="stDoorR">OPEN</span></button>
         <button id="btnLight" type="button" class="hold"><span>Flashlight<kbd>F</kbd></span><span class="state" id="stLight">HOLD</span></button>
         <button id="btnCam" type="button"><span>Camera<kbd>Space</kbd></span><span class="state" id="stCam">DOWN</span></button>
-        <button id="btnTurnB" type="button"><span>Turn around<kbd>S</kbd></span><span class="state"><span id="stTurnB">BACK</span><span class="warn" id="jibWarn" hidden> · WIND!</span></span></button>
+        <button id="btnTurn" type="button"><span>Turn around<kbd>Shift</kbd></span><span class="state"><span id="stTurn">TO THE BACK</span><span class="warn" id="jibWarn" hidden> · WIND!</span></span></button>
         <button id="btnFan" type="button"><span>Fan<kbd>X</kbd></span><span class="state" id="stFan">OFF</span></button>
       </div>
-      <p class="keys hint">A / D turn · S turn around · Q / E doors · hold F (or the right mouse button) for the flashlight · Space cameras · 1–7 pick a camera · X fan · hold W to wind (facing the back) · P pauses · M sound</p>
+      <p class="keys hint">Move the mouse to the edges to look left and right (or hold ← / →) · A / D doors · Shift turn around · hold F (or the right mouse button) to shine the flashlight where you point · Space cameras · 1–7 pick a camera · X fan · hold W to wind (facing the back) · P pauses · M sound</p>
 
       <div class="overlay" id="pause" hidden>
         <h2>PAUSED</h2>
@@ -197,11 +199,11 @@
     <h2 id="howtoTitle">HOW TO PLAY</h2>
     <ul>
       <li>Survive from 12 AM to 6 AM. Each hour lasts 30 real seconds. Beat a night to open the next; beat Night 6 to open the custom night.</li>
-      <li><b>Your office</b> sits in the middle of a corn maze. Face the front (desk and monitor), turn to the left or right wall (a door and a window each), or turn around to the back.</li>
+      <li><b>Your office</b> sits in the middle of a corn maze. It's wider than the screen, like Frickbears: move the mouse to the left or right edge to look along the left wall (a window and the left door), the desk in front, or the right wall (the right door and a window). Shift turns you around to the back wall.</li>
       <li><b>Power</b> runs down while you use things: the monitor, each closed door, the fan and the flashlight. At 0% everything shuts off.</li>
       <li><b>Heat</b> rises all night. The fan (X) cools the office. At 120° you pass out.</li>
       <li><b>Noise</b>: everything you run makes noise (and winding the box). Some of them follow it.</li>
-      <li><b>The flashlight</b> (hold F) shines on whatever you're looking at: the way you face, or the camera you're watching. Doorways and windows are dark: without the light you only see eyes.</li>
+      <li><b>The flashlight</b> (hold F or the right mouse button) shines where you point the mouse: a window, a doorway, the desk or under it. On the cameras it lights the camera you're watching. Doorways and windows are dark: without the light you only see eyes.</li>
       <li><b>The cameras</b> only cover part of the maze. <b class="c-dvf">Devil Freddy</b> stands at the entrance (CAM 1) with the schedule of who comes in tonight, and a whistle blows each time someone enters.</li>
       <li><b class="c-jib">Jack in the Box</b>: turn around and hold Wind (W) to keep his box wound.</li>
       <li><b class="c-grf">Grimm Foxy</b> takes the long way to the RIGHT door, faster while you don't watch him. Shut it when he runs at you.</li>
@@ -221,10 +223,10 @@
     </ul>
     <div class="table-wrap">
       <table>
-        <tr><td>Turn left / right</td><td>A / D (or the arrow keys), or the buttons</td></tr>
-        <tr><td>Turn around</td><td>S (or ↓), or the button</td></tr>
-        <tr><td>Left / right door</td><td>Q / E, or the buttons (they work whichever way you face)</td></tr>
-        <tr><td>Flashlight</td><td>Hold F, the right mouse button or the button</td></tr>
+        <tr><td>Look left / right</td><td>Move the mouse to the edge of the view, or hold ← / → or the Look buttons</td></tr>
+        <tr><td>Turn around</td><td>Shift, or the button</td></tr>
+        <tr><td>Left / right door</td><td>A / D, or the buttons (they work whichever way you're looking, even turned around)</td></tr>
+        <tr><td>Flashlight</td><td>Hold F, the right mouse button or the button, and point with the mouse</td></tr>
         <tr><td>Monitor up / down</td><td>Space, or the Camera button</td></tr>
         <tr><td>Pick a camera</td><td>1 to 7, or click a camera on the map</td></tr>
         <tr><td>Fan</td><td>X, or the button</td></tr>

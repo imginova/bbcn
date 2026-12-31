@@ -43,6 +43,13 @@ const JACKO_HEAT = 1.5;    // extra degrees per second while Jack-O Bonnie stand
 // noise, Dreadbear walks faster with it, and 8-bit Grimm Foxy comes more often (owner).
 const NOISE_FULL = 4;
 
+// ---------- looking around the office ----------
+// Like Frickbears (on request), the office is wider than the screen: hold the mouse in the outer
+// PAN_EDGE of the view (a fifth of it on each side) to look that way, at PAN_SPEED columns a second (all
+// the way from the left wall to the right wall takes about 1.2 seconds).
+const PAN_SPEED = 140;
+const PAN_EDGE = 0.2;
+
 // ---------- difficulty levels ----------
 const MIN_LEVEL = 0;       // level 0 switches a character off for the night
 const MAX_LEVEL = 20;

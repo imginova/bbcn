@@ -26,9 +26,10 @@ function loop(now) {
 
   if (currentScreen === 'game' && G && !G.over) {
     if (!G.paused) update(dt * speed);
-    // Redraw about 15 times a second, or straight away if something important changed.
+    // Redraw about 15 times a second, or straight away if something important changed (and every
+    // frame while the flashlight is on in the office, so its circle of light keeps up with the mouse).
     sinceRender += dt;
-    if (!G.over && (dirty || sinceRender > 1 / 15)) {
+    if (!G.over && (dirty || (lightOn() && !G.cam) || sinceRender > 1 / 15)) {
       renderGame(now);
       dirty = false;
       sinceRender = 0;
