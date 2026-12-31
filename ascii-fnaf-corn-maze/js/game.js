@@ -138,7 +138,7 @@ function newGame(night) {
     fan: false,                    // is the fan on?
     doors: { L: false, R: false }, // is each door closed?
     view: 'office',                // 'office' (the wide room in front of you) or 'back' (turned around)
-    pan: SECTION.front,            // how far right you're looking in the wide office (0 = all the way left)
+    pan: FRONT_PAN,                // how far right you're looking in the wide office (0 = all the way left)
     cam: false,                    // is the monitor raised?
     camRoom: 'gate',               // which camera you are looking at
     over: false, paused: false,
